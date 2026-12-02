@@ -45,3 +45,14 @@ Mixed CRLF/LF repositories are common on Windows checkouts. Any agent doing
 scripted multi-file edits hits this, and the symptom (a whole-file diff)
 undermines exactly the review step that is meant to prove the change is
 narrow.
+
+## Further instance (2026-12-03)
+
+FaithMap role-based navigation change: a Python script opened files with
+`newline=''` (so CRLF was preserved) but matched LF-only search strings, so
+its exact-match assertion failed against a CRLF file and it wrote nothing.
+The safe failure came from the assertion; without it the edit would have
+been silently skipped. The fix was to use the editor tool, which handles
+CRLF. The same root cause: a scripted edit on a mixed-EOL Windows checkout
+must normalise or detect line endings in both directions, for matching as
+well as for writing. (Checkout uses core.autocrlf=true; repo stores LF.)
