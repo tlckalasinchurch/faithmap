@@ -13,7 +13,10 @@ import {
   type ReportForm,
 } from '@/lib/mini-report';
 import { StatusBadge } from '@/components/StatusBadge';
+import { afterSubmitText } from '@/lib/mini-report-steps';
+import { CheckCircle2 } from '@/components/icons';
 import { BigButton, Field, Loading, Notice, ScreenTitle } from './ui';
+import { MiniReportWizard } from './MiniReportWizard';
 
 type Mark = 'present' | 'absent' | 'excused';
 const MARK_TH: Record<Mark, string> = { present: 'มา', absent: 'ไม่มา', excused: 'ลา' };
@@ -140,10 +143,11 @@ function ReportEditor({
   const [message, setMessage] = useState<{ tone: 'error' | 'info'; text: string } | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [reviewNote, setReviewNote] = useState('');
-  const [confirmSubmit, setConfirmSubmit] = useState(false);
+  const [submittedOk, setSubmittedOk] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  // silent = refresh after a save without swapping in the loading screen (which would reset the step).
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const res = await apiRequest<{ detail: Detail | null }>(
         `/api/v1/reports?periodId=${period.id}&groupId=${groupId}`
@@ -196,14 +200,12 @@ function ReportEditor({
 
   function set<K extends keyof ReportForm>(key: K, value: ReportForm[K]) {
     setForm((f) => ({ ...f, [key]: value }));
-    setConfirmSubmit(false);
   }
   function mark(memberId: string, m: Mark) {
     setForm((f) => ({ ...f, attendance: { ...f.attendance, [memberId]: m } }));
-    setConfirmSubmit(false);
   }
 
-  async function send(body: Record<string, unknown>, okText: string) {
+  async function send(body: Record<string, unknown>, okText: string): Promise<boolean> {
     setBusy(true);
     setMessage(null);
     try {
@@ -214,14 +216,15 @@ function ReportEditor({
         idempotencyKey: retryKeys.current.keyFor(body),
       });
       retryKeys.current.succeeded();
-      setConfirmSubmit(false);
       setReviewNote('');
       setErrors([]);
       await reload();
-      await load();
+      await load(true);
       setMessage({ tone: 'info', text: okText }); // after the screen shows the new status
+      return true;
     } catch (e) {
       setMessage({ tone: 'error', text: e instanceof Error ? e.message : 'ทำรายการไม่สำเร็จ' });
+      return false;
     } finally {
       setBusy(false);
     }
@@ -244,16 +247,9 @@ function ReportEditor({
   }
 
   async function submit() {
-    const errs = validateReportForm(form);
-    const unmarked = form.meetingHeld ? groupMembers.filter((m) => !form.attendance[m.id]).length : 0;
-    if (unmarked > 0) errs.push(`ยังไม่ได้เช็คชื่อสมาชิก ${unmarked} คน`);
-    setErrors(errs);
-    if (errs.length) return;
-    if (!confirmSubmit) {
-      setConfirmSubmit(true);
-      return;
-    }
-    await send(groupBody('submit'), 'ส่งรายงานแล้ว');
+    // The wizard has checked every step; the server checks again and decides.
+    const ok = await send(groupBody('submit'), 'ส่งรายงานแล้ว');
+    if (ok) setSubmittedOk(true);
   }
 
   async function review(decision: 'forward' | 'request_revision') {
@@ -308,14 +304,14 @@ function ReportEditor({
         <>
           <div className="space-y-2">
             <StatusBadge status={status} isBlocked={report?.isBlocked} isLate={listItem?.isLate} />
-            <p className="text-lg">{MINI_STATUS_TH[status] ?? status}</p>
+            {!caps.canEdit && <p className="text-lg">{MINI_STATUS_TH[status] ?? status}</p>}
           </div>
-          {status === 'needs_revision' && report?.revisionReason && (
+          {!caps.canEdit && status === 'needs_revision' && report?.revisionReason && (
             <Notice tone="warn">ส่งกลับให้แก้ไข เหตุผล: {report.revisionReason}</Notice>
           )}
           {report?.isBlocked && <Notice tone="warn">รายงานนี้ถูกระงับ: {report.blockedReason ?? 'ติดต่อผู้ดูแลระบบ'}</Notice>}
-          {message && <Notice tone={message.tone}>{message.text}</Notice>}
-          {errors.length > 0 && (
+          {!caps.canEdit && !submittedOk && message && <Notice tone={message.tone}>{message.text}</Notice>}
+          {!caps.canEdit && errors.length > 0 && (
             <Notice tone="error">
               <ul className="list-disc space-y-1 pl-5">
                 {errors.map((e) => (
@@ -324,14 +320,43 @@ function ReportEditor({
               </ul>
             </Notice>
           )}
-          {caps.readOnly && status !== 'not_submitted' && (
+          {submittedOk && !caps.canEdit && (
+            <div className="space-y-4 rounded-[0.875rem] border border-fm-edge bg-fm-ok-soft p-5" role="status">
+              <p className="flex items-start gap-3 text-2xl font-semibold text-fm-ink">
+                <CheckCircle2 className="mt-1 h-7 w-7 shrink-0" aria-hidden="true" />
+                <span>ส่งรายงานแล้ว ขอบคุณครับ/ค่ะ</span>
+              </p>
+              <p className="text-lg text-fm-ink">{afterSubmitText(report?.requiresSupervisorReview ?? listItem?.requiresSupervisorReview ?? false)}</p>
+              <BigButton tone="paper" onClick={onBack}>
+                กลับรายการรายงาน
+              </BigButton>
+            </div>
+          )}
+          {!submittedOk && caps.readOnly && status !== 'not_submitted' && (
             <Notice tone="info">รายงานนี้อยู่ในสถานะที่แก้ไขไม่ได้ คุณดูข้อมูลได้อย่างเดียว</Notice>
           )}
           {caps.readOnly && status === 'not_submitted' && (
             <Notice tone="info">กลุ่มนี้ยังไม่ได้ส่งรายงาน และคุณไม่ได้เป็นผู้รับผิดชอบกลุ่มนี้</Notice>
           )}
 
-          {(report || caps.canEdit) && (
+          {caps.canEdit && (
+            <MiniReportWizard
+              period={period}
+              members={groupMembers.map((m) => ({ id: m.id, displayName: m.displayName }))}
+              form={form}
+              set={set}
+              mark={mark}
+              busy={busy}
+              revisionReason={status === 'needs_revision' ? (report?.revisionReason ?? null) : null}
+              hasDraft={status === 'draft'}
+              message={message}
+              serverErrors={errors}
+              onSaveDraft={saveDraft}
+              onSubmit={submit}
+            />
+          )}
+
+          {!caps.canEdit && !submittedOk && report && (
             <form
               className="space-y-5"
               onSubmit={(e) => {
@@ -423,20 +448,6 @@ function ReportEditor({
                 </>
               )}
             </form>
-          )}
-
-          {caps.canEdit && (
-            <div className="space-y-3">
-              <BigButton tone="paper" onClick={() => void saveDraft()} disabled={busy}>
-                บันทึกฉบับร่าง
-              </BigButton>
-              {confirmSubmit && (
-                <Notice tone="warn">กดยืนยันอีกครั้งเพื่อส่งรายงาน หลังส่งแล้วจะแก้ไขไม่ได้จนกว่าจะถูกส่งกลับ</Notice>
-              )}
-              <BigButton onClick={() => void submit()} disabled={busy}>
-                {confirmSubmit ? 'ยืนยันส่งรายงาน' : 'ส่งรายงาน'}
-              </BigButton>
-            </div>
           )}
 
           {(caps.canReview || caps.canApprove) && (

@@ -81,10 +81,14 @@ function toCount(v: string): number {
   return Number.isInteger(n) ? n : NaN; // 1.5 and text are errors, never rounded
 }
 
-/** Returns Thai messages. An empty list means the form can be submitted. */
-export function validateReportForm(f: ReportForm): string[] {
+/** Step 1 check: a meeting that was not held needs a reason (the server requires it to submit). */
+export function validateMeetingStatus(f: ReportForm): string[] {
+  return !f.meetingHeld && !f.notHeldReason.trim() ? ['กรุณาบอกเหตุผลที่ไม่ได้จัดการประชุม'] : [];
+}
+
+/** Step 2 checks: counts, offering and note length. */
+export function validateCountsAndNotes(f: ReportForm): string[] {
   const errors: string[] = [];
-  if (!f.meetingHeld && !f.notHeldReason.trim()) errors.push('กรุณาบอกเหตุผลที่ไม่ได้จัดการประชุม');
   for (const [label, v] of [
     ['จำนวนผู้เยี่ยมใหม่', f.newVisitorsCount],
     ['จำนวนผู้เยี่ยมซ้ำ', f.returningVisitorsCount],
@@ -103,6 +107,11 @@ export function validateReportForm(f: ReportForm): string[] {
     if (v.length > REPORT_TEXT_MAX) errors.push(`${label}ยาวเกิน ${REPORT_TEXT_MAX} ตัวอักษร`);
   }
   return errors;
+}
+
+/** Returns Thai messages. An empty list means the form can be submitted. */
+export function validateReportForm(f: ReportForm): string[] {
+  return [...validateMeetingStatus(f), ...validateCountsAndNotes(f)];
 }
 
 /**

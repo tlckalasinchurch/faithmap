@@ -2,15 +2,15 @@
 
 # FaithMap — Kalasin House Mission Network
 
-FaithMap is a mobile-first house mission group management, 3-step weekly reporting, pastoral care tracking, and Sunday 20:30 meeting intelligence platform built for the Kalasin church pilot network. It enables Group Leaders, Care Leaders/Coordinators, Body Leaders, Pastors, and System Administrators to submit weekly mission reports in under 3 minutes, verify and unlock reports, monitor 18-district Kalasin geographic progress, track member baptism/discipleship journeys and confidential pastoral alerts, and govern multi-role group responsibilities.
+FaithMap is a Mission Management Platform for church leaders. It helps them see what is happening in the mission field, where leadership should pay attention, and what to do next. It covers mobile-first house mission group management, 3-step weekly reporting, pastoral care tracking, and Sunday 20:30 meeting intelligence, built for the Kalasin church pilot network. It enables Group Leaders, Care Leaders/Coordinators, Body Leaders, Pastors, and System Administrators to submit weekly mission reports in under 3 minutes, verify and unlock reports, monitor 18-district Kalasin geographic progress, track member baptism/discipleship journeys and confidential pastoral alerts, and govern multi-role group responsibilities.
 
 ## Platform
 
-web
+web and LINE (LINE MINI App / LIFF), one API for both
 
 ## Users & Context
 
-- **Primary Users:** Next-generation Gen Z and Gen Alpha youth leaders, house group leaders, care coordinators, body leaders, and pastors across Kalasin province (`กาฬสินธุ์`).
+- **Primary Users:** Church leaders only: house group leaders, care leaders and coordinators, body leaders, pastors, and system administrators across Kalasin province (`กาฬสินธุ์`). The Pastor (`mission_leader`) is the primary strategic reader and sees aggregate, non-PII information only (`DEC-06`). Many leaders are older or not technical, so nothing may need training.
 - **Context of Use:** Used primarily on smartphones right after weekly house group fellowships and during the Sunday 20:30 provincial leadership huddle, as well as on desktop/tablet for regional oversight and administration.
 - **Core Jobs to Be Done:**
   1. Submit 3-step weekly house group mission reports (Attendance, Discipleship & Giving, Prayer & Pastoral Care Signals) in under 3 minutes with offline draft resilience.
@@ -22,7 +22,7 @@ web
 
 ## Voice, Tone & Aesthetic Direction
 
-- **Visual World:** **Kinetic Pop Bento & Neo-Brutalist Tactile** (Gen Z / Gen Alpha Club & Creator Studio energy).
-- **Personality:** Energetic, tactile, fearless, high-craft, joyful, and unmistakably modern — rejecting clinical hospital teal, stiff corporate ERP tables, and bureaucratic form layouts.
-- **Material & Surface Language:** Crisp dark-ink structural borders (`2px solid #141413`), tactile offset hard shadows (`4px 4px 0px #141413`) that physically depress on click/tap, modular Bento grid cards, bold pill stickers/badges, and high-contrast warm paper/canvas grounds paired with Electric Acid Lime (`#CCFF00`), Cyber Violet (`#6D28D9` / `#7C3AED`), Punch Coral (`#FF4D6D`), and Solar Amber (`#FFB703`) accents.
+- **Visual World:** **Direction C — Shepherd's Briefing.** The home screen is a short written briefing in plain Thai (what is happening, where to look, what to do next), not a metrics dashboard. Authoritative reference: `DESIGN.md`.
+- **Personality:** Calm, warm, trustworthy, pastoral, and clear. It rejects generic SaaS dashboards, card grids, gamified streaks, and technical jargon.
+- **Material & Surface Language:** Warm paper ground, 1px borders and no shadows, one deep-teal accent used only for the primary action and focus, soft status fills that always carry an icon and a Thai word, and a single Thai-first family (IBM Plex Sans Thai). Tokens are defined in `src/app/globals.css` and `DESIGN.md`.
 - **Non-Negotiable Ergonomics:** Minimum `48px` touch targets, `>= 16px` Thai body typography with generous line-height for effortless Thai vowel/tone-mark legibility, WCAG AA contrast across every badge and button, and zero Web Push dependencies (`DEC-07`).

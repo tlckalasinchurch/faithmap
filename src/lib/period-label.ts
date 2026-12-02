@@ -20,6 +20,12 @@ function parts(value: string): DateParts | null {
   return { day: Number(m[3]), month, year: Number(m[1]) + BUDDHIST_ERA_OFFSET };
 }
 
+/** "16 พ.ย. 2569" for one date (Buddhist year); the input unchanged when it is not a date. */
+export function formatThaiDate(value: string): string {
+  const d = parts(value);
+  return d ? `${d.day} ${d.month} ${d.year}` : value;
+}
+
 /** "16–22 พ.ย. 2569", "30 พ.ย. – 6 ธ.ค. 2569", "28 ธ.ค. 2569 – 3 ม.ค. 2570"; null if unparseable. */
 export function formatPeriodRange(startDate: string, endDate: string): string | null {
   const a = parts(startDate);

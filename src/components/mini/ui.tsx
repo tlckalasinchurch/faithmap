@@ -2,6 +2,14 @@
 
 import type { ReactNode } from 'react';
 
+/** The tone names are kept for existing callers; each maps to a class that exists in globals.css. */
+const TONE_CLASS = {
+  lime: 'fm-btn-primary',
+  paper: 'fm-btn-secondary',
+  coral: 'fm-btn-danger',
+  violet: 'fm-btn-secondary',
+} as const;
+
 /** Shared large-type building blocks. Every tap target is at least 56px high. */
 export function BigButton({
   children,
@@ -21,7 +29,7 @@ export function BigButton({
       type={type}
       onClick={onClick}
       disabled={disabled}
-      className={`fm-btn fm-btn-${tone} min-h-[56px] w-full text-lg font-bold`}
+      className={`fm-btn ${TONE_CLASS[tone]} min-h-[56px] w-full text-lg font-bold`}
     >
       {children}
     </button>

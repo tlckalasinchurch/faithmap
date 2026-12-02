@@ -1,12 +1,15 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiRequest } from '@/lib/api-client';
 import type { WorkspacePayload } from '@/lib/types';
 import { getMiniNav, miniRoleLabel, type MiniNavKey } from '@/lib/mini-nav';
 import type { LiffAdapter } from '@/lib/liff/adapter';
 import { LineRedirecting, lineLink } from '@/lib/liff/line-auth-client';
 import { StatusBadge } from '@/components/StatusBadge';
+import { BriefingView } from '@/components/briefing/BriefingView';
+import { buildBriefing } from '@/lib/briefing';
+import { formatPeriodLabel } from '@/lib/period-label';
 import { BigButton, Loading, Notice, ScreenTitle } from './ui';
 
 const DAYS = ['', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์', 'อาทิตย์'];
@@ -38,6 +41,10 @@ export function Home({
   const nav = getMiniNav(data.actor);
   const unread = data.notifications.filter((n) => !n.readAt).length;
   const noRole = nav.length <= 2;
+  const briefing = useMemo(() => buildBriefing(data, new Date()), [data]);
+  // LINE has one reports screen that covers submitting and reviewing. It has no approval queue,
+  // pastoral screen or meeting brief, so a briefing item that points there gets no button.
+  const hasReports = nav.some((i) => i.key === 'reports');
   return (
     <section className="space-y-5">
       <div>
@@ -47,6 +54,16 @@ export function Home({
       </div>
       {noRole && (
         <Notice tone="info">บัญชีของคุณกำลังรอรับหน้าที่ เมื่อผู้ดูแลระบบมอบหมายแล้ว เมนูอื่นจะแสดงที่นี่</Notice>
+      )}
+      {!noRole && (
+        <BriefingView
+          title={formatPeriodLabel(data.overview.selectedPeriod)}
+          briefing={briefing}
+          headingLevel="h2"
+          compact
+          canOpen={(t) => hasReports && (t.tab === 'report' || t.tab === 'approvals')}
+          onOpen={() => go('reports')}
+        />
       )}
       <nav aria-label="เมนูหลัก" className="grid grid-cols-2 gap-3">
         {nav

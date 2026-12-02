@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatPeriodLabel, formatPeriodRange } from '@/lib/period-label';
+import { formatPeriodLabel, formatPeriodRange, formatThaiDate } from '@/lib/period-label';
 
 /** Users read "สัปดาห์ 16–22 พ.ย. 2569", not the ISO week key "2026-W47". */
 describe('period label', () => {
@@ -27,5 +27,15 @@ describe('period label', () => {
 
   it('accepts timestamps by reading only their date part', () => {
     expect(formatPeriodRange('2026-11-16T00:00:00+07:00', '2026-11-22T23:59:59+07:00')).toBe('16–22 พ.ย. 2569');
+  });
+
+  it('writes one date in Thai with the Buddhist year', () => {
+    expect(formatThaiDate('2026-11-16')).toBe('16 พ.ย. 2569');
+    expect(formatThaiDate('2027-01-03T00:00:00+07:00')).toBe('3 ม.ค. 2570');
+  });
+
+  it('returns the input unchanged when it is not a date', () => {
+    expect(formatThaiDate('')).toBe('');
+    expect(formatThaiDate('soon')).toBe('soon');
   });
 });
