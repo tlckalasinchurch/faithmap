@@ -30,6 +30,7 @@ import { KalasinMapTab } from './KalasinMapTab';
 import { PastoralCareTab } from './PastoralCareTab';
 import { GovernanceTab } from './GovernanceTab';
 import { DataIngestionTab } from './DataIngestionTab';
+import { clearAllOfflineDrafts } from '@/lib/offline-drafts';
 
 interface AuthState {
   authenticated: boolean;
@@ -160,6 +161,8 @@ export function FaithMapApp() {
     if (typeof window !== 'undefined') {
       window.sessionStorage.setItem('fm_manual_login', '1');
     }
+    // DEC-06: draft backups hold prayer requests and care notes; drop them before signing out.
+    await clearAllOfflineDrafts();
     await apiRequest('/api/v1/auth', {
       method: 'POST',
       body: { action: 'logout' },

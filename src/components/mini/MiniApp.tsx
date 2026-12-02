@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { apiRequest } from '@/lib/api-client';
+import { clearAllOfflineDrafts } from '@/lib/offline-drafts';
 import type { WorkspacePayload } from '@/lib/types';
 import type { MiniNavKey } from '@/lib/mini-nav';
 import { createLiffAdapter, type LiffAdapter } from '@/lib/liff/adapter';
@@ -51,6 +52,8 @@ export function MiniApp() {
     try {
       await apiRequest('/api/v1/auth', { method: 'POST', body: { action: 'logout' } });
     } finally {
+      // DEC-06: no draft backup may outlive the session on a shared phone.
+      await clearAllOfflineDrafts();
       setData(null);
       setView('home');
       setPhase('auth');

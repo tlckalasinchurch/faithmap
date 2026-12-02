@@ -22,7 +22,7 @@ import {
   isGroupLeaderForGroup,
   isSupervisorForGroup,
 } from '../authz/policy';
-import { dispatchNotification } from '../notifications/service';
+import { deliverQueuedLineDispatches, dispatchNotification } from '../notifications/service';
 import { isUsableAccount, type ActorContext } from '../identity/service';
 import { getBangkokParts, getMondaySundayPeriodBounds, isPastDeadline } from '../time/bangkok';
 
@@ -670,7 +670,7 @@ export async function submitReport(
   const readiness = await evaluateBodyApprovalReadiness(db, grp.bodyId, actor.user.id);
   const blocked = !readiness.ready;
 
-  return db.transaction(async (tx) => {
+  const submitted = await db.transaction(async (tx) => {
     const tdb = tx as unknown as FaithMapDb;
     let saved: typeof weeklyReports.$inferSelect;
     const prevStatus = existing?.status ?? 'not_submitted';
@@ -810,6 +810,9 @@ export async function submitReport(
 
     return saved;
   });
+  // Send LINE pushes only after the transaction has committed.
+  await deliverQueuedLineDispatches(db);
+  return submitted;
 }
 
 export async function reviewReportBySupervisor(
@@ -893,6 +896,7 @@ export async function reviewReportBySupervisor(
         sendLine: true,
       });
     }
+    await deliverQueuedLineDispatches(db);
     return updated!;
   }
 
@@ -929,6 +933,7 @@ export async function reviewReportBySupervisor(
     });
   }
 
+  await deliverQueuedLineDispatches(db);
   return updated!;
 }
 
@@ -1019,6 +1024,7 @@ export async function approveReportByBodyLeader(
         sendLine: true,
       });
     }
+    await deliverQueuedLineDispatches(db);
     return updated!;
   }
 
@@ -1062,6 +1068,7 @@ export async function approveReportByBodyLeader(
     });
   }
 
+  await deliverQueuedLineDispatches(db);
   return updated!;
 }
 
@@ -1135,5 +1142,6 @@ export async function unblockReportByAdmin(
     });
   }
 
+  await deliverQueuedLineDispatches(db);
   return updated!;
 }

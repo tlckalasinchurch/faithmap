@@ -21,6 +21,7 @@ import {
   loadOfflineDraft,
   saveOfflineDraft,
 } from '@/lib/offline-drafts';
+import { createRetryKeyKeeper } from '@/lib/idempotency';
 import type { WorkspacePayload } from '@/lib/types';
 import { StatusBadge } from './StatusBadge';
 
@@ -75,6 +76,7 @@ export function WeeklyReportTab({
   );
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
+  const submitKeys = useRef(createRetryKeyKeeper());
   const [meetingHeld, setMeetingHeld] = useState(true);
   const [notHeldReason, setNotHeldReason] = useState('');
   const [meetingDate, setMeetingDate] = useState(period.startDate);
@@ -318,6 +320,12 @@ export function WeeklyReportTab({
     setSubmitting(true);
     setStatusMessage(null);
     const payload = buildPayload();
+    const body = {
+      action: 'submit',
+      periodId: period.id,
+      groupId: selectedGroupId,
+      payload,
+    };
 
     try {
       const res = await apiRequest<{
@@ -329,17 +337,11 @@ export function WeeklyReportTab({
         };
       }>('/api/v1/reports', {
         method: 'POST',
-        idempotencyKey:
-          typeof crypto !== 'undefined' && crypto.randomUUID
-            ? crypto.randomUUID()
-            : `sub-${Date.now()}`,
-        body: {
-          action: 'submit',
-          periodId: period.id,
-          groupId: selectedGroupId,
-          payload,
-        },
+        // Same body again after a failure = same key, so the server replays instead of acting twice.
+        idempotencyKey: submitKeys.current.keyFor(body),
+        body,
       });
+      submitKeys.current.succeeded();
       setVersion(res.report.version);
       setReportStatus(res.report.status);
       setIsBlocked(res.report.isBlocked);

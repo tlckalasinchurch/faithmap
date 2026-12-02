@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, isNull } from 'drizzle-orm';
 import type { FaithMapDb } from '@/server/db/client';
 import { lineDispatches, notifications, users } from '@/server/db/schema';
 
@@ -56,37 +56,9 @@ export async function dispatchNotification(
     return;
   }
 
-  const channelToken = process.env.LINE_OA_CHANNEL_ACCESS_TOKEN;
-  let status: 'sent' | 'simulated_sent' | 'failed' = 'simulated_sent';
-  let providerResponse: Record<string, unknown> = { mode: 'simulated_no_token' };
-
-  if (channelToken) {
-    try {
-      const resp = await fetch('https://api.line.me/v2/bot/message/push', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${channelToken}`,
-        },
-        body: JSON.stringify({
-          to: userRow.lineUserId,
-          messages: [{ type: 'text', text: `[FaithMap] ${input.title}\n${input.body}` }],
-        }),
-        signal: AbortSignal.timeout(5000),
-      });
-      if (resp.ok) {
-        status = 'sent';
-        providerResponse = { status: resp.status };
-      } else {
-        status = 'failed';
-        providerResponse = { status: resp.status, body: await resp.text() };
-      }
-    } catch (err) {
-      status = 'failed';
-      providerResponse = { error: err instanceof Error ? err.message : String(err) };
-    }
-  }
-
+  // Outbox: only queue here. This function is often called inside a DB transaction,
+  // so it must never call LINE. deliverQueuedLineDispatches() sends after commit.
+  // The unique dedupe key means a second dispatch of the same message queues nothing.
   await db
     .insert(lineDispatches)
     .values({
@@ -95,11 +67,122 @@ export async function dispatchNotification(
       category: input.category,
       messageText: `[FaithMap] ${input.title}\n${input.body}`,
       dedupeKey: lineDedupeKey,
-      status,
-      providerResponse,
-      dispatchedAt: new Date(),
+      status: 'queued',
+      attemptCount: 0,
     })
     .onConflictDoNothing();
+}
+
+/** A queued push that fails this many times is marked `failed` and not tried again. */
+export const MAX_LINE_DELIVERY_ATTEMPTS = 3;
+const LINE_PUSH_URL = 'https://api.line.me/v2/bot/message/push';
+const DELIVERY_BATCH_LIMIT = 20;
+
+export interface LineDeliveryResult {
+  sent: number;
+  simulated: number;
+  failed: number;
+}
+
+/**
+ * Sends queued LINE pushes. Call it AFTER the transaction that queued them has committed.
+ * Never throws: a failure is recorded on the row and retried on a later call, up to
+ * MAX_LINE_DELIVERY_ATTEMPTS. Each row is claimed first, so two callers cannot send it twice.
+ */
+export async function deliverQueuedLineDispatches(
+  db: FaithMapDb,
+  limit = DELIVERY_BATCH_LIMIT
+): Promise<LineDeliveryResult> {
+  const result: LineDeliveryResult = { sent: 0, simulated: 0, failed: 0 };
+  let queued: Array<typeof lineDispatches.$inferSelect>;
+  try {
+    queued = await db
+      .select()
+      .from(lineDispatches)
+      .where(eq(lineDispatches.status, 'queued'))
+      .orderBy(asc(lineDispatches.createdAt))
+      .limit(limit);
+  } catch {
+    return result;
+  }
+
+  const channelToken = process.env.LINE_OA_CHANNEL_ACCESS_TOKEN;
+
+  for (const row of queued) {
+    try {
+      const attempt = row.attemptCount + 1;
+      const claimed = await db
+        .update(lineDispatches)
+        .set({ attemptCount: attempt })
+        .where(
+          and(
+            eq(lineDispatches.id, row.id),
+            eq(lineDispatches.status, 'queued'),
+            eq(lineDispatches.attemptCount, row.attemptCount)
+          )
+        )
+        .returning({ id: lineDispatches.id });
+      if (claimed.length === 0) continue; // another caller has it
+
+      if (!channelToken) {
+        await db
+          .update(lineDispatches)
+          .set({
+            status: 'simulated_sent',
+            providerResponse: { mode: 'simulated_no_token' },
+            dispatchedAt: new Date(),
+          })
+          .where(eq(lineDispatches.id, row.id));
+        result.simulated += 1;
+        continue;
+      }
+
+      let providerResponse: Record<string, unknown>;
+      let ok = false;
+      try {
+        const resp = await fetch(LINE_PUSH_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${channelToken}`,
+          },
+          body: JSON.stringify({
+            to: row.lineUserId,
+            messages: [{ type: 'text', text: row.messageText }],
+          }),
+          signal: AbortSignal.timeout(5000),
+        });
+        ok = resp.ok;
+        providerResponse = ok
+          ? { status: resp.status }
+          : { status: resp.status, body: (await resp.text()).slice(0, 500) };
+      } catch (err) {
+        providerResponse = { error: (err instanceof Error ? err.message : String(err)).slice(0, 500) };
+      }
+
+      if (ok) {
+        await db
+          .update(lineDispatches)
+          .set({ status: 'sent', providerResponse, dispatchedAt: new Date() })
+          .where(eq(lineDispatches.id, row.id));
+        result.sent += 1;
+      } else {
+        await db
+          .update(lineDispatches)
+          .set({
+            status: attempt >= MAX_LINE_DELIVERY_ATTEMPTS ? 'failed' : 'queued',
+            providerResponse,
+          })
+          .where(eq(lineDispatches.id, row.id));
+        result.failed += 1;
+      }
+    } catch {
+      // A database error on one row must not stop the rest or reach the caller.
+      result.failed += 1;
+    }
+  }
+
+  return result;
 }
 
 export async function listUserNotifications(db: FaithMapDb, userId: string, limit = 50) {

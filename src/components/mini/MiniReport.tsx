@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createRetryKeyKeeper } from '@/lib/idempotency';
 import { apiRequest } from '@/lib/api-client';
 import type { WorkspacePayload } from '@/lib/types';
 import {
@@ -132,6 +133,7 @@ function ReportEditor({
 
   const [loading, setLoading] = useState(true);
   const [detail, setDetail] = useState<Detail | null>(null);
+  const retryKeys = useRef(createRetryKeyKeeper());
   const [form, setForm] = useState<ReportForm>(() => emptyForm(period.startDate));
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: 'error' | 'info'; text: string } | null>(null);
@@ -207,8 +209,10 @@ function ReportEditor({
       await apiRequest('/api/v1/reports', {
         method: 'POST',
         body,
-        idempotencyKey: crypto.randomUUID(),
+        // Same body again after a failure = same key, so the server replays instead of acting twice.
+        idempotencyKey: retryKeys.current.keyFor(body),
       });
+      retryKeys.current.succeeded();
       setConfirmSubmit(false);
       setReviewNote('');
       setErrors([]);

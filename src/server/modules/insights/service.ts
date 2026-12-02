@@ -21,7 +21,7 @@ import {
   maskDisplayPiiName,
   maskPhoneNumber,
 } from '../authz/policy';
-import { dispatchNotification } from '../notifications/service';
+import { deliverQueuedLineDispatches, dispatchNotification } from '../notifications/service';
 import type { ActorContext } from '../identity/service';
 import { ensureActiveReportingPeriod } from '../reporting/service';
 
@@ -527,5 +527,6 @@ export async function executeCutoffCheckJob(db: FaithMapDb, now: Date = new Date
     }
   }
 
+  await deliverQueuedLineDispatches(db);
   return { checkedAt: now.toISOString(), transitionedPeriods: transitioned, remindersSent };
 }

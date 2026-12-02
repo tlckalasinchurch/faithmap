@@ -22,7 +22,7 @@ import {
   isGroupLeaderForGroup,
   assertCanManageBodyScope,
 } from '../authz/policy';
-import { dispatchNotification } from '../notifications/service';
+import { deliverQueuedLineDispatches, dispatchNotification } from '../notifications/service';
 import {
   isUsableAccount,
   type AccountStatus,
@@ -423,7 +423,7 @@ export async function assignLeadershipRole(
   const isPrimary = input.isPrimary ?? true;
   const now = new Date();
 
-  return db.transaction(async (tx) => {
+  const assigned = await db.transaction(async (tx) => {
     const tdb = tx as unknown as FaithMapDb;
 
     // Deactivate duplicate active role for same user+scope
@@ -541,6 +541,9 @@ export async function assignLeadershipRole(
 
     return created!;
   });
+  // Send LINE pushes only after the transaction has committed.
+  await deliverQueuedLineDispatches(db);
+  return assigned;
 }
 
 export async function revokeAssignment(

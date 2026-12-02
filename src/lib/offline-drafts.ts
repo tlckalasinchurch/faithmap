@@ -53,11 +53,23 @@ export async function saveOfflineDraft(record: OfflineDraftRecord): Promise<void
   }
 }
 
+/**
+ * Drafts on the device hold prayer requests and care notes (DEC-06).
+ * One reporting week plus a day: an older backup is never offered again.
+ */
+export const OFFLINE_DRAFT_MAX_AGE_MS = 8 * 24 * 60 * 60 * 1000;
+
+function isStale(record: OfflineDraftRecord, now = Date.now()): boolean {
+  const saved = Date.parse(record.savedAt);
+  return !Number.isFinite(saved) || now - saved > OFFLINE_DRAFT_MAX_AGE_MS;
+}
+
 export async function loadOfflineDraft(
   periodId: string,
   groupId: string
 ): Promise<OfflineDraftRecord | null> {
   const key = buildDraftKey(periodId, groupId);
+  let found: OfflineDraftRecord | null = null;
   try {
     const db = await openOfflineDb();
     const row = await new Promise<OfflineDraftRecord | undefined>((resolve, reject) => {
@@ -67,16 +79,53 @@ export async function loadOfflineDraft(
       req.onerror = () => reject(req.error);
     });
     db.close();
-    if (row) return row;
+    if (row) found = row;
   } catch {
     // fallback to localStorage
   }
 
-  try {
-    const raw = localStorage.getItem(`${LS_PREFIX}${key}`);
-    return raw ? (JSON.parse(raw) as OfflineDraftRecord) : null;
-  } catch {
+  if (!found) {
+    try {
+      const raw = localStorage.getItem(`${LS_PREFIX}${key}`);
+      found = raw ? (JSON.parse(raw) as OfflineDraftRecord) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  if (found && isStale(found)) {
+    await clearOfflineDraft(periodId, groupId);
     return null;
+  }
+  return found;
+}
+
+/**
+ * Removes every draft backup from this device. Call on logout, so the next person
+ * on a shared phone cannot read prayer requests or care notes (DEC-06). Never throws.
+ */
+export async function clearAllOfflineDrafts(): Promise<void> {
+  try {
+    const keys: string[] = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(LS_PREFIX)) keys.push(k);
+    }
+    for (const k of keys) localStorage.removeItem(k);
+  } catch {
+    // storage unavailable
+  }
+  try {
+    const db = await openOfflineDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  } catch {
+    // IndexedDB unavailable
   }
 }
 
