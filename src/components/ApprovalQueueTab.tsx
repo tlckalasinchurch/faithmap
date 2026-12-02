@@ -75,7 +75,7 @@ export function ApprovalQueueTab({
 
   return (
     <div className="space-y-6">
-      <section className="fm-panel-ink p-6">
+      <section className="fm-panel-deep p-6">
         <h1 className="font-display text-3xl font-extrabold text-fm-canvas">
           คิวตรวจทานและอนุมัติรายงาน · {formatPeriodLabel(workspace.overview.selectedPeriod)}
         </h1>
@@ -99,9 +99,9 @@ export function ApprovalQueueTab({
             key={f.id}
             type="button"
             onClick={() => setStatusFilter(f.id)}
-            className={`min-h-[44px] rounded-xl border-2 border-fm-ink px-3.5 py-1.5 text-sm font-extrabold ${
+            className={`min-h-[44px] rounded-xl border border-fm-edge px-3.5 py-1.5 text-sm font-extrabold ${
               statusFilter === f.id
-                ? 'bg-fm-ink text-fm-lime'
+                ? 'bg-fm-ink text-fm-accent-soft'
                 : 'bg-fm-paper text-fm-ink'
             }`}
           >
@@ -138,7 +138,7 @@ export function ApprovalQueueTab({
                     <h2 className="font-display text-2xl font-extrabold text-fm-ink">
                       {report.groupName}
                     </h2>
-                    <span className="rounded-lg border-2 border-fm-ink bg-fm-paper-tint px-2.5 py-0.5 text-sm font-bold text-fm-ink">
+                    <span className="rounded-lg border border-fm-edge bg-fm-paper-tint px-2.5 py-0.5 text-sm font-bold text-fm-ink">
                       {report.bodyName}
                     </span>
                   </div>
@@ -157,7 +157,7 @@ export function ApprovalQueueTab({
                       เส้นทาง: ผู้นำกลุ่ม → ผู้ตรวจทาน (แคร์/ประสานงาน) → หัวหน้าบอดี้
                     </span>
                   ) : (
-                    <span className="fm-sticker bg-fm-lime text-fm-ink">
+                    <span className="fm-sticker bg-fm-accent-soft text-fm-ink">
                       เส้นทางตรง: ไม่มีผู้ตรวจทาน → หัวหน้าบอดี้อนุมัติได้ทันที
                     </span>
                   )}
@@ -165,7 +165,7 @@ export function ApprovalQueueTab({
               </div>
 
               {report.isDraftHidden ? (
-                <div className="mt-4 flex items-center gap-3 rounded-xl border-2 border-fm-ink bg-fm-paper-tint p-4 text-base font-bold text-fm-ink">
+                <div className="mt-4 flex items-center gap-3 rounded-xl border border-fm-edge bg-fm-paper-tint p-4 text-base font-bold text-fm-ink">
                   <EyeOff className="h-5 w-5 shrink-0" aria-hidden="true" />
                   <span>
                     ผู้นำกลุ่มกำลังแก้ไขฉบับร่างส่วนตัว ข้อมูลรายละเอียดยังไม่เปิดให้ดูจนกว่าจะกดส่งรายงาน
@@ -173,7 +173,7 @@ export function ApprovalQueueTab({
                 </div>
               ) : (
                 <div className="mt-4 space-y-3">
-                  <div className="tabular-nums grid grid-cols-2 divide-x-2 divide-fm-ink rounded-xl border-2 border-fm-ink bg-fm-canvas text-base sm:grid-cols-4">
+                  <div className="tabular-nums grid grid-cols-2 divide-x-2 divide-fm-ink rounded-xl border border-fm-edge bg-fm-canvas text-base sm:grid-cols-4">
                     <div className="p-3">
                       <div className="text-sm font-bold text-fm-ink-secondary">สถานะประชุม</div>
                       <div className="mt-0.5 font-extrabold text-fm-ink">
@@ -182,13 +182,13 @@ export function ApprovalQueueTab({
                     </div>
                     <div className="p-3">
                       <div className="text-sm font-bold text-fm-ink-secondary">ผู้เข้าร่วมรวม</div>
-                      <div className="mt-0.5 font-mono font-extrabold text-fm-ink">
+                      <div className="mt-0.5 tabular-nums font-extrabold text-fm-ink">
                         {report.totalAttendees} คน
                       </div>
                     </div>
                     <div className="p-3">
                       <div className="text-sm font-bold text-fm-ink-secondary">ผู้เยี่ยมใหม่</div>
-                      <div className="mt-0.5 font-mono font-extrabold text-fm-violet">
+                      <div className="mt-0.5 tabular-nums font-extrabold text-fm-info">
                         {report.newVisitorsCount} คน
                       </div>
                     </div>
@@ -211,14 +211,14 @@ export function ApprovalQueueTab({
                     </p>
                   )}
                   {report.revisionReason && (
-                    <p className="rounded-xl border-2 border-fm-ink bg-fm-amber-soft p-3 text-base font-bold text-fm-ink">
+                    <p className="rounded-xl border border-fm-edge bg-fm-warn-soft p-3 text-base font-bold text-fm-ink">
                       <strong>เหตุผลส่งกลับแก้ไข:</strong> {report.revisionReason}
                     </p>
                   )}
                   {report.isBlocked && (
-                    <div className="flex items-start gap-2.5 rounded-xl border-2 border-fm-ink bg-fm-coral-soft p-3.5 text-base font-bold text-fm-coral-ink">
+                    <div className="flex items-start gap-2.5 rounded-xl border border-fm-edge bg-fm-danger-soft p-3.5 text-base font-bold text-fm-danger-ink">
                       <ShieldAlert
-                        className="mt-0.5 h-5 w-5 shrink-0 text-fm-coral"
+                        className="mt-0.5 h-5 w-5 shrink-0 text-fm-danger"
                         aria-hidden="true"
                       />
                       <div>
@@ -231,7 +231,7 @@ export function ApprovalQueueTab({
               )}
 
               {(canReview || canApproveRole || (isAdmin && report.isBlocked)) && (
-                <div className="mt-4 space-y-3 border-t-2 border-dashed border-fm-ink/30 pt-4">
+                <div className="mt-4 space-y-3 border-t-2 border-dashed border-fm-edge/30 pt-4">
                   <input
                     ref={(el) => {
                       noteInputRefs.current[report.id] = el;
@@ -244,11 +244,11 @@ export function ApprovalQueueTab({
                     }}
                     placeholder="หมายเหตุการตรวจทาน / เหตุผลในการส่งกลับขอแก้ไข…"
                     className={`fm-input w-full ${
-                      reasonErrorId === report.id ? 'border-fm-coral ring-2 ring-fm-coral' : ''
+                      reasonErrorId === report.id ? 'border-fm-danger ring-2 ring-fm-danger' : ''
                     }`}
                   />
                   {reasonErrorId === report.id && (
-                    <p className="text-sm font-extrabold text-fm-coral">
+                    <p className="text-sm font-extrabold text-fm-danger">
                       กรุณาระบุเหตุผลในการส่งกลับขอแก้ไขก่อนกดปุ่มนี้
                     </p>
                   )}
@@ -272,7 +272,7 @@ export function ApprovalQueueTab({
                               `ตรวจทานรายงาน ${report.groupName} และส่งต่อหัวหน้าบอดี้แล้ว`
                             )
                           }
-                          className="fm-btn fm-btn-violet text-base"
+                          className="fm-btn fm-btn-secondary text-base"
                         >
                           <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
                           <span>ผ่านการตรวจทาน → ส่งต่อหัวหน้าบอดี้</span>
@@ -298,7 +298,7 @@ export function ApprovalQueueTab({
                               `ส่งกลับรายงาน ${report.groupName} ให้ผู้นำกลุ่มแก้ไขแล้ว`
                             );
                           }}
-                          className="fm-btn bg-fm-amber text-base text-fm-ink"
+                          className="fm-btn bg-fm-warn text-base text-fm-ink"
                         >
                           <RotateCcw className="h-5 w-5" aria-hidden="true" />
                           <span>ส่งกลับขอแก้ไข</span>
@@ -309,7 +309,7 @@ export function ApprovalQueueTab({
                     {canApproveRole && (
                       <>
                         {isSelfSubmitter ? (
-                          <span className="inline-flex min-h-[48px] items-center rounded-xl border-2 border-fm-ink bg-fm-coral-soft px-4 text-sm font-extrabold text-fm-coral-ink">
+                          <span className="inline-flex min-h-[48px] items-center rounded-xl border border-fm-edge bg-fm-danger-soft px-4 text-sm font-extrabold text-fm-danger-ink">
                             ผู้ส่งรายงานไม่สามารถอนุมัติรายงานของตนเองได้
                           </span>
                         ) : (
@@ -330,7 +330,7 @@ export function ApprovalQueueTab({
                                   `อนุมัติรายงาน ${report.groupName} เรียบร้อยแล้ว`
                                 )
                               }
-                              className="fm-btn fm-btn-lime text-base"
+                              className="fm-btn fm-btn-primary text-base"
                             >
                               <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
                               <span>อนุมัติรายงาน</span>
@@ -351,7 +351,7 @@ export function ApprovalQueueTab({
                                   `หัวหน้าบอดี้ส่งกลับ ${report.groupName} เพื่อแก้ไขแล้ว`
                                 )
                               }
-                              className="fm-btn bg-fm-amber text-base text-fm-ink"
+                              className="fm-btn bg-fm-warn text-base text-fm-ink"
                             >
                               <RotateCcw className="h-5 w-5" aria-hidden="true" />
                               <span>ส่งกลับแก้ไข</span>
@@ -376,7 +376,7 @@ export function ApprovalQueueTab({
                             `ปลดล็อกรายงาน ${report.groupName} เรียบร้อยแล้ว`
                           )
                         }
-                        className="fm-btn fm-btn-coral text-base"
+                        className="fm-btn fm-btn-danger text-base"
                       >
                         <Unlock className="h-5 w-5" aria-hidden="true" />
                         <span>ปลดล็อกให้ส่งต่อได้</span>
@@ -386,7 +386,7 @@ export function ApprovalQueueTab({
                     <button
                       type="button"
                       onClick={() => onOpenReportForGroup(report.groupId)}
-                      className="fm-btn fm-btn-paper text-base"
+                      className="fm-btn fm-btn-secondary text-base"
                     >
                       <span>เปิดหน้าแบบฟอร์ม</span>
                     </button>

@@ -3,8 +3,8 @@ import type { ReactNode } from 'react';
 export type NoticeTone = 'success' | 'error';
 
 const toneClass: Record<NoticeTone, string> = {
-  success: 'bg-fm-emerald-soft text-fm-ink',
-  error: 'bg-fm-coral-soft text-fm-coral-ink',
+  success: 'bg-fm-ok-soft text-fm-ink',
+  error: 'bg-fm-danger-soft text-fm-danger-ink',
 };
 
 /**

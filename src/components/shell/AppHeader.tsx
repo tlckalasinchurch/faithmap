@@ -30,10 +30,10 @@ export function AppHeader({
   demo: { accounts: DemoAccountOption[]; currentUserId: string; onSwitch: (userId: string) => void } | null;
 }) {
   return (
-    <header className="sticky top-0 z-30 border-b-2 border-fm-ink bg-fm-ink text-fm-canvas">
+    <header className="sticky top-0 z-30 border-b-2 border-fm-edge bg-fm-ink text-fm-canvas">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div className="flex min-w-0 flex-wrap items-center gap-3">
-          <span className="font-display inline-flex items-center gap-2 rounded-xl border-2 border-fm-ink bg-fm-lime px-3.5 py-1 text-xl font-extrabold tracking-tight text-fm-ink">
+          <span className="font-display inline-flex items-center gap-2 rounded-xl border border-fm-edge bg-fm-accent-soft px-3.5 py-1 text-xl font-extrabold tracking-tight text-fm-ink">
             <Sparkles className="h-5 w-5" aria-hidden="true" />
             <span>FaithMap</span>
           </span>
@@ -49,7 +49,7 @@ export function AppHeader({
               aria-label="สลับบทบาทผู้ใช้งานทดสอบ"
               value={demo.currentUserId}
               onChange={(e) => demo.onSwitch(e.target.value)}
-              className="min-h-[48px] min-w-0 flex-1 rounded-xl border-2 border-fm-lime sm:max-w-[260px] sm:flex-none bg-fm-ink-secondary px-3 text-base font-bold text-fm-canvas"
+              className="min-h-[48px] min-w-0 flex-1 rounded-xl border border-fm-accent sm:max-w-[260px] sm:flex-none bg-fm-ink-secondary px-3 text-base font-bold text-fm-canvas"
             >
               {demo.accounts.map((acc) => (
                 <option key={acc.id} value={acc.id} className="bg-fm-ink text-fm-canvas">
@@ -63,13 +63,13 @@ export function AppHeader({
             type="button"
             onClick={onOpenInbox}
             aria-label={unreadCount > 0 ? `เปิดกล่องแจ้งเตือน ยังไม่อ่าน ${unreadCount} รายการ` : 'เปิดกล่องแจ้งเตือน'}
-            className="relative inline-flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center rounded-xl border-2 border-fm-canvas bg-fm-ink-secondary px-3 font-bold text-fm-canvas transition hover:bg-fm-violet"
+            className="relative inline-flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center rounded-xl border border-fm-canvas bg-fm-ink-secondary px-3 font-bold text-fm-canvas transition hover:bg-fm-info"
           >
             <Bell className="h-5 w-5" aria-hidden="true" />
             {unreadCount > 0 && (
               <span
                 aria-hidden="true"
-                className="ml-1.5 rounded-full border border-fm-ink bg-fm-lime px-2 py-0.5 font-mono text-sm font-extrabold tabular-nums text-fm-ink"
+                className="ml-1.5 rounded-full border border-fm-edge bg-fm-accent-soft px-2 py-0.5 tabular-nums text-sm font-extrabold tabular-nums text-fm-ink"
               >
                 {unreadCount}
               </span>
@@ -80,7 +80,7 @@ export function AppHeader({
             type="button"
             onClick={onLogout}
             aria-label="ออกจากระบบ"
-            className="inline-flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center gap-1.5 rounded-xl border-2 border-fm-canvas bg-fm-ink-secondary px-3.5 text-base font-bold text-fm-canvas transition hover:bg-fm-coral"
+            className="inline-flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-fm-canvas bg-fm-ink-secondary px-3.5 text-base font-bold text-fm-canvas transition hover:bg-fm-danger"
           >
             <LogOut className="h-5 w-5" aria-hidden="true" />
             <span className="hidden sm:inline">ออก</span>
@@ -88,7 +88,7 @@ export function AppHeader({
         </div>
       </div>
 
-      <div className="border-t border-fm-ink-secondary bg-fm-dock">
+      <div className="border-t border-fm-edge-secondary bg-fm-ink">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5">
           <nav
             aria-label="เมนูหลัก FaithMap"
@@ -102,10 +102,10 @@ export function AppHeader({
                   type="button"
                   aria-current={isActive ? 'page' : undefined}
                   onClick={() => onNavigate(id)}
-                  className={`flex min-h-[48px] shrink-0 items-center gap-2 rounded-xl border-2 px-3 py-2 text-base font-extrabold transition ${
+                  className={`flex min-h-[48px] shrink-0 items-center gap-2 rounded-xl border px-3 py-2 text-base font-extrabold transition ${
                     isActive
-                      ? 'border-fm-ink bg-fm-lime text-fm-ink shadow-[3px_3px_0px_#1d4ed8]'
-                      : 'border-fm-ink-secondary bg-fm-ink-secondary text-fm-canvas hover:border-fm-lime'
+                      ? 'border-fm-edge bg-fm-accent-soft text-fm-ink shadow-[3px_3px_0px_#1d4ed8]'
+                      : 'border-fm-edge-secondary bg-fm-ink-secondary text-fm-canvas hover:border-fm-accent'
                   }`}
                 >
                   <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />

@@ -31,12 +31,12 @@ export function BigButton({
 export function Notice({ tone, children }: { tone: 'error' | 'info' | 'warn'; children: ReactNode }) {
   const style =
     tone === 'error'
-      ? 'bg-fm-coral-soft border-fm-coral'
+      ? 'bg-fm-danger-soft border-fm-danger'
       : tone === 'warn'
-        ? 'bg-fm-amber-soft border-fm-amber-ink'
-        : 'bg-fm-violet-soft border-fm-violet';
+        ? 'bg-fm-warn-soft border-fm-warn-ink'
+        : 'bg-fm-info-soft border-fm-info';
   return (
-    <div role={tone === 'error' ? 'alert' : 'status'} className={`border-2 p-4 text-lg leading-relaxed text-fm-ink ${style}`}>
+    <div role={tone === 'error' ? 'alert' : 'status'} className={`border p-4 text-lg leading-relaxed text-fm-ink ${style}`}>
       {children}
     </div>
   );

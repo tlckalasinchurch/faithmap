@@ -67,8 +67,8 @@ export function NotificationDrawer({
       }}
       className="fixed inset-0 z-50 flex justify-end bg-fm-ink/70"
     >
-      <div ref={panelRef} className="flex h-full w-full max-w-md flex-col border-l-4 border-fm-ink bg-fm-canvas">
-        <div className="flex items-center justify-between border-b-2 border-fm-ink bg-fm-lime p-4">
+      <div ref={panelRef} className="flex h-full w-full max-w-md flex-col border-l-4 border-fm-edge bg-fm-canvas">
+        <div className="flex items-center justify-between border-b-2 border-fm-edge bg-fm-accent-soft p-4">
           <div>
             <h2 id="fm-inbox-title" className="font-display text-xl font-extrabold text-fm-ink">
               กล่องแจ้งเตือน
@@ -80,15 +80,15 @@ export function NotificationDrawer({
             type="button"
             aria-label="ปิดกล่องแจ้งเตือน"
             onClick={onClose}
-            className="fm-btn fm-btn-paper min-h-[48px] min-w-[48px] p-2"
+            className="fm-btn fm-btn-secondary min-h-[48px] min-w-[48px] p-2"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
         {unreadCount > 0 && (
-          <div className="border-b-2 border-fm-ink bg-fm-paper-tint p-3">
-            <button type="button" onClick={onMarkAllRead} className="fm-btn fm-btn-violet w-full">
+          <div className="border-b-2 border-fm-edge bg-fm-paper-tint p-3">
+            <button type="button" onClick={onMarkAllRead} className="fm-btn fm-btn-secondary w-full">
               <CheckCheck className="h-4 w-4" aria-hidden="true" />
               <span>ทำเครื่องหมายว่าอ่านแล้วทั้งหมด ({unreadCount})</span>
             </button>
@@ -104,14 +104,14 @@ export function NotificationDrawer({
             notifications.map((n) => (
               <li
                 key={n.id}
-                className={`p-4 ${n.readAt ? 'bg-fm-paper text-fm-ink-secondary' : 'bg-fm-violet-soft text-fm-ink'}`}
+                className={`p-4 ${n.readAt ? 'bg-fm-paper text-fm-ink-secondary' : 'bg-fm-info-soft text-fm-ink'}`}
               >
                 <p className="text-base font-extrabold">
                   {!n.readAt && <span className="sr-only">ยังไม่อ่าน: </span>}
                   {n.title}
                 </p>
                 <p className="mt-1 text-base font-medium">{n.body}</p>
-                <p className="mt-1.5 font-mono text-sm font-bold tabular-nums text-fm-ink-secondary">
+                <p className="mt-1.5 tabular-nums text-sm font-bold tabular-nums text-fm-ink-secondary">
                   {new Date(n.createdAt).toLocaleString('th-TH')}
                 </p>
               </li>

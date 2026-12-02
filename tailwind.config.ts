@@ -7,48 +7,43 @@ const config: Config = {
   ],
   theme: {
     extend: {
-      // FaithMap Studio palette. Values mirror the --fm-* custom properties in
+      // FaithMap palette. Values mirror the --fm-* custom properties in
       // src/app/globals.css (a test keeps the two in step). Hex, not var(), so
       // Tailwind opacity modifiers such as bg-fm-ink/70 keep working.
       colors: {
         fm: {
-          canvas: '#f0f4f8',
+          canvas: '#faf9f6',
           paper: '#ffffff',
-          'paper-tint': '#e2e8f0',
-          ink: '#141413',
-          'ink-secondary': '#27272a',
-          'ink-muted': '#3f3f46',
-          dock: '#18181b',
-          lime: '#c8ff00',
-          'lime-hover': '#b4eb00',
-          violet: '#1d4ed8',
-          'violet-hover': '#1e40af',
-          'violet-soft': '#dbeafe',
-          coral: '#be123c',
-          'coral-hover': '#9f1239',
-          'coral-soft': '#ffe4e6',
-          'coral-ink': '#881337',
-          amber: '#ffb703',
-          'amber-soft': '#fef3c7',
-          'amber-ink': '#b45309',
-          emerald: '#047857',
-          'emerald-soft': '#d1fae5',
+          'paper-tint': '#f1efe9',
+          border: '#e4e2dc',
+          edge: '#68757f',
+          ink: '#1c242b',
+          'ink-secondary': '#33414c',
+          'ink-muted': '#52606d',
+          accent: '#0f5b63',
+          'accent-hover': '#0b4a51',
+          'accent-soft': '#d9ecee',
+          info: '#1e40af',
+          'info-hover': '#1e3a8a',
+          'info-soft': '#dbeafe',
+          danger: '#9f1239',
+          'danger-hover': '#881337',
+          'danger-soft': '#ffe4e6',
+          'danger-ink': '#881337',
+          warn: '#ffb703',
+          'warn-soft': '#fef3c7',
+          'warn-ink': '#7a4100',
+          ok: '#166534',
+          'ok-soft': '#dcfce7',
           // LINE sign-in plate: brand green darkened to pass AA with white text.
           line: '#007530',
           'line-hover': '#005c25',
         },
       },
-      boxShadow: {
-        fm: '4px 4px 0px #141413',
-        'fm-sm': '2px 2px 0px #141413',
-        'fm-lg': '6px 6px 0px #141413',
-        'fm-violet': '4px 4px 0px #1d4ed8',
-      },
-      // next/font exposes the loaded faces as CSS variables (src/app/layout.tsx).
+      // next/font exposes the loaded face as CSS variables (src/app/layout.tsx).
       fontFamily: {
         sans: ['var(--font-sans)', 'system-ui', '-apple-system', 'sans-serif'],
         display: ['var(--font-display)', 'var(--font-sans)', 'sans-serif'],
-        mono: ['var(--font-mono)', 'monospace'],
       },
       minHeight: {
         touch: '48px',

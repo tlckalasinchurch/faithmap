@@ -122,7 +122,7 @@ export function PastoralCareTab({
   return (
     <div className="space-y-6">
       {isPiiMaskedView && (
-        <section className="fm-panel flex items-start gap-3.5 bg-fm-violet-soft p-5 text-fm-ink">
+        <section className="fm-panel flex items-start gap-3.5 bg-fm-info-soft p-5 text-fm-ink">
           <Lock className="mt-0.5 h-6 w-6 shrink-0" aria-hidden="true" />
           <div>
             <h1 className="font-display text-xl font-extrabold text-fm-ink">
@@ -141,7 +141,7 @@ export function PastoralCareTab({
 
       {/* Visitor Registration Bento Form (DEC-10 PDPA) */}
       <form onSubmit={handleRegisterVisitor} className="fm-panel overflow-hidden">
-        <div className="flex items-center justify-between gap-3 border-b-2 border-fm-ink bg-fm-lime px-6 py-4">
+        <div className="flex items-center justify-between gap-3 border-b-2 border-fm-edge bg-fm-accent-soft px-6 py-4">
           <h2 className="font-display text-2xl font-extrabold text-fm-ink">
             บันทึกผู้เยี่ยมใหม่
           </h2>
@@ -186,20 +186,20 @@ export function PastoralCareTab({
             />
           </div>
 
-          <div className="flex flex-col justify-between gap-3 border-t-2 border-dashed border-fm-ink/30 pt-4 sm:flex-row sm:items-center">
+          <div className="flex flex-col justify-between gap-3 border-t-2 border-dashed border-fm-edge/30 pt-4 sm:flex-row sm:items-center">
             <label className="flex min-h-[48px] cursor-pointer items-center gap-3 text-base font-bold text-fm-ink">
               <input
                 type="checkbox"
                 checked={consent}
                 onChange={(e) => setConsent(e.target.checked)}
-                className="h-5 w-5 accent-fm-violet"
+                className="h-5 w-5 accent-fm-accent"
               />
               <span>ผู้เยี่ยมยินยอมให้เก็บเบอร์โทรเพื่อติดต่อเยี่ยมเยียน</span>
             </label>
             <button
               type="submit"
               disabled={busy || !groupId}
-              className="fm-btn fm-btn-violet text-base"
+              className="fm-btn fm-btn-secondary text-base"
             >
               <span>บันทึกผู้เยี่ยมใหม่</span>
             </button>
@@ -209,11 +209,11 @@ export function PastoralCareTab({
 
       {/* Follow-Up Queue Ledger */}
       <section className="fm-panel overflow-hidden">
-        <div className="flex items-center justify-between gap-3 border-b-2 border-fm-ink bg-fm-paper-tint px-6 py-4">
+        <div className="flex items-center justify-between gap-3 border-b-2 border-fm-edge bg-fm-paper-tint px-6 py-4">
           <h2 className="font-display text-2xl font-extrabold text-fm-ink">
             คิวงานเยี่ยมติดตามอภิบาล ({workspace.followUps.length} รายการ)
           </h2>
-          <ClipboardList className="h-6 w-6 text-fm-violet" aria-hidden="true" />
+          <ClipboardList className="h-6 w-6 text-fm-info" aria-hidden="true" />
         </div>
 
         <div className="divide-y-2 divide-fm-ink">
@@ -236,7 +236,7 @@ export function PastoralCareTab({
                         type="button"
                         disabled={busy}
                         onClick={() => handleFollowUpStatus(f.id, 'in_progress')}
-                        className="fm-btn bg-fm-violet-soft px-3.5 py-1.5 text-sm text-fm-ink"
+                        className="fm-btn bg-fm-info-soft px-3.5 py-1.5 text-sm text-fm-ink"
                       >
                         <span>กำลังติดตาม</span>
                       </button>
@@ -245,14 +245,14 @@ export function PastoralCareTab({
                       type="button"
                       disabled={busy}
                       onClick={() => handleFollowUpStatus(f.id, 'completed')}
-                      className="fm-btn fm-btn-lime px-4 py-1.5 text-sm"
+                      className="fm-btn fm-btn-primary px-4 py-1.5 text-sm"
                     >
                       <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                       <span>เยี่ยมสำเร็จ</span>
                     </button>
                   </>
                 ) : (
-                  <span className="fm-sticker bg-fm-lime text-fm-ink">
+                  <span className="fm-sticker bg-fm-accent-soft text-fm-ink">
                     ดำเนินการเสร็จสิ้น
                   </span>
                 )}
@@ -265,7 +265,7 @@ export function PastoralCareTab({
       {/* Visitors & Members Split Ledgers */}
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="fm-panel overflow-hidden">
-          <div className="flex items-center justify-between gap-2 border-b-2 border-fm-ink bg-fm-violet-soft px-6 py-4">
+          <div className="flex items-center justify-between gap-2 border-b-2 border-fm-edge bg-fm-info-soft px-6 py-4">
             <h2 className="font-display text-2xl font-extrabold text-fm-ink">
               ทำเนียบผู้เยี่ยม ({workspace.visitors.length})
             </h2>
@@ -286,7 +286,7 @@ export function PastoralCareTab({
                   </div>
                 </div>
                 {v.convertedMemberId ? (
-                  <span className="fm-sticker bg-fm-lime text-fm-ink">
+                  <span className="fm-sticker bg-fm-accent-soft text-fm-ink">
                     โอนเป็นสมาชิกแล้ว
                   </span>
                 ) : (
@@ -295,7 +295,7 @@ export function PastoralCareTab({
                       type="button"
                       disabled={busy}
                       onClick={() => handleConvertVisitor(v.id, v.firstOriginGroupId)}
-                      className="fm-btn fm-btn-paper px-3.5 py-1.5 text-sm"
+                      className="fm-btn fm-btn-secondary px-3.5 py-1.5 text-sm"
                     >
                       <span>รับเป็นสมาชิกกลุ่ม</span>
                     </button>
@@ -307,7 +307,7 @@ export function PastoralCareTab({
         </section>
 
         <section className="fm-panel overflow-hidden">
-          <div className="flex items-center justify-between gap-2 border-b-2 border-fm-ink bg-fm-amber-soft px-6 py-4">
+          <div className="flex items-center justify-between gap-2 border-b-2 border-fm-edge bg-fm-warn-soft px-6 py-4">
             <h2 className="font-display text-2xl font-extrabold text-fm-ink">
               สมาชิกกลุ่มพันธกิจบ้าน ({workspace.members.length})
             </h2>

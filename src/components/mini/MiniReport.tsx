@@ -93,14 +93,14 @@ export function MiniReports({ data, reload }: { data: WorkspacePayload; reload: 
       )}
       <ul className="space-y-3">
         {emptyLeaderGroups.map((g) => (
-          <li key={g.id} className="space-y-2 border-2 border-fm-ink bg-white p-4">
+          <li key={g.id} className="space-y-2 border border-fm-edge bg-white p-4">
             <p className="text-xl font-bold">{g.nameTh}</p>
             <p className="text-lg text-fm-ink-secondary">{MINI_STATUS_TH.not_submitted}</p>
             <BigButton onClick={() => setOpenGroupId(g.id)}>เริ่มรายงาน</BigButton>
           </li>
         ))}
         {data.reports.map((r) => (
-          <li key={r.id} className="space-y-2 border-2 border-fm-ink bg-white p-4">
+          <li key={r.id} className="space-y-2 border border-fm-edge bg-white p-4">
             <p className="text-xl font-bold">{r.groupName}</p>
             <p className="text-lg text-fm-ink-secondary">{r.district}</p>
             <StatusBadge status={r.status} isBlocked={r.isBlocked} isLate={r.isLate} />
@@ -379,7 +379,7 @@ function ReportEditor({
                     {groupMembers.length === 0 && <Notice tone="info">กลุ่มนี้ยังไม่มีรายชื่อสมาชิก</Notice>}
                     <ul className="space-y-3">
                       {groupMembers.map((m) => (
-                        <li key={m.id} className="space-y-2 border-2 border-fm-ink bg-white p-3">
+                        <li key={m.id} className="space-y-2 border border-fm-edge bg-white p-3">
                           <p className="text-xl font-bold">{m.displayName}</p>
                           <div className="grid grid-cols-3 gap-2" role="group" aria-label={`สถานะของ ${m.displayName}`}>
                             {(Object.keys(MARK_TH) as Mark[]).map((k) => (
@@ -388,7 +388,7 @@ function ReportEditor({
                                 type="button"
                                 aria-pressed={form.attendance[m.id] === k}
                                 onClick={() => mark(m.id, k)}
-                                className={`fm-btn min-h-[56px] text-lg font-bold ${form.attendance[m.id] === k ? 'fm-btn-lime' : 'fm-btn-paper'}`}
+                                className={`fm-btn min-h-[56px] text-lg font-bold ${form.attendance[m.id] === k ? 'fm-btn-primary' : 'fm-btn-secondary'}`}
                               >
                                 {MARK_TH[k]}
                               </button>
@@ -440,7 +440,7 @@ function ReportEditor({
           )}
 
           {(caps.canReview || caps.canApprove) && (
-            <div className="space-y-3 border-t-2 border-fm-ink pt-4">
+            <div className="space-y-3 border-t-2 border-fm-edge pt-4">
               <ScreenTitle>ตรวจรายงาน</ScreenTitle>
               <Field label="หมายเหตุ (จำเป็นเมื่อส่งกลับ)">
                 <textarea className="fm-input min-h-[120px] w-full text-lg" maxLength={4000} value={reviewNote} onChange={(e) => setReviewNote(e.target.value)} />

@@ -1,38 +1,25 @@
 import type { Metadata, Viewport } from 'next';
-import { Kanit, Noto_Sans_Thai, JetBrains_Mono } from 'next/font/google';
+import { IBM_Plex_Sans_Thai } from 'next/font/google';
 import './globals.css';
 
-const kanit = Kanit({
-  subsets: ['thai', 'latin'],
-  weight: ['600', '700', '800'],
-  variable: '--font-display',
-  display: 'swap',
-});
-
-const notoSansThai = Noto_Sans_Thai({
+// One Thai-first family for everything: legible tone marks, steady weights, numerals that align.
+const plexThai = IBM_Plex_Sans_Thai({
   subsets: ['thai', 'latin'],
   weight: ['400', '500', '600', '700'],
   variable: '--font-sans',
   display: 'swap',
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ['latin'],
-  weight: ['500', '700'],
-  variable: '--font-mono',
-  display: 'swap',
-});
-
 export const metadata: Metadata = {
-  title: 'FaithMap Studio — พันธกิจบ้านยุคใหม่ จ.กาฬสินธุ์',
+  title: 'FaithMap — ระบบบริหารพันธกิจบ้าน จ.กาฬสินธุ์',
   description:
-    'FaithMap ระบบบริหารพันธกิจบ้าน ส่งรายงาน 3 ขั้นตอนไวใน 3 นาที แผนที่ 18 อำเภอกาฬสินธุ์ และสรุปประชุมอาทิตย์ 20:30 น.',
+    'FaithMap ช่วยผู้นำกลุ่มพันธกิจบ้านส่งรายงานประจำสัปดาห์ได้ง่ายใน 3 ขั้นตอน ดูภาพรวม 18 อำเภอกาฬสินธุ์ และสรุปประชุมวันอาทิตย์ 20:30 น.',
 };
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#141413',
+  themeColor: '#faf9f6',
 };
 
 export default function RootLayout({
@@ -41,10 +28,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="th"
-      className={`${kanit.variable} ${notoSansThai.variable} ${jetbrainsMono.variable}`}
-    >
+    <html lang="th" className={plexThai.variable}>
       <body className="min-h-screen bg-fm-canvas text-fm-ink antialiased">
         {children}
       </body>

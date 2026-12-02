@@ -62,10 +62,10 @@ export function MiniApp() {
 
   return (
     <div className="mx-auto min-h-screen w-full max-w-md px-4 pb-10 pt-4 text-[18px] leading-relaxed text-fm-ink">
-      <header className="mb-5 flex items-center justify-between gap-3 border-b-2 border-fm-ink pb-3">
+      <header className="mb-5 flex items-center justify-between gap-3 border-b-2 border-fm-edge pb-3">
         <h1 className="font-display text-2xl font-extrabold">FaithMap</h1>
         {phase === 'app' && (
-          <button type="button" onClick={() => void signOut()} className="fm-btn fm-btn-paper min-h-[48px] px-4 text-lg font-bold">
+          <button type="button" onClick={() => void signOut()} className="fm-btn fm-btn-secondary min-h-[48px] px-4 text-lg font-bold">
             ออกจากระบบ
           </button>
         )}

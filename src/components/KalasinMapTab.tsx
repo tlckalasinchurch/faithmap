@@ -55,21 +55,21 @@ function shortLabel(nameTh: string) {
 }
 
 function pinStatusClass(g: GroupWithContext) {
-  if (g.currentReport.isBlocked) return 'bg-fm-coral text-fm-paper';
-  if (g.currentReport.status === 'approved') return 'bg-fm-lime text-fm-ink';
+  if (g.currentReport.isBlocked) return 'bg-fm-danger text-fm-paper';
+  if (g.currentReport.status === 'approved') return 'bg-fm-accent-soft text-fm-ink';
   if (g.currentReport.status === 'needs_revision')
-    return 'bg-fm-amber text-fm-ink';
+    return 'bg-fm-warn text-fm-ink';
   if (g.currentReport.status === 'submitted' || g.currentReport.status === 'under_review')
-    return 'bg-fm-violet text-fm-paper';
+    return 'bg-fm-info text-fm-paper';
   return 'bg-fm-ink text-fm-paper';
 }
 
 function pinDotColor(g: GroupWithContext): string {
-  if (g.currentReport.isBlocked) return 'var(--fm-coral)';
-  if (g.currentReport.status === 'approved') return 'var(--fm-lime)';
-  if (g.currentReport.status === 'needs_revision') return 'var(--fm-amber)';
+  if (g.currentReport.isBlocked) return 'var(--fm-danger)';
+  if (g.currentReport.status === 'approved') return 'var(--fm-accent)';
+  if (g.currentReport.status === 'needs_revision') return 'var(--fm-warn)';
   if (g.currentReport.status === 'submitted' || g.currentReport.status === 'under_review')
-    return 'var(--fm-violet)';
+    return 'var(--fm-info)';
   return 'var(--fm-ink)';
 }
 
@@ -207,7 +207,7 @@ export function KalasinMapTab({
       el.style.padding = '5px 10px';
       el.style.borderRadius = '14px';
       el.style.border = '2px solid var(--fm-ink)';
-      el.style.background = isSelected ? 'var(--fm-lime)' : 'var(--fm-paper)';
+      el.style.background = isSelected ? 'var(--fm-accent)' : 'var(--fm-paper)';
       el.style.color = 'var(--fm-ink)';
       el.style.fontWeight = '800';
       el.style.fontSize = '13px';
@@ -256,7 +256,7 @@ export function KalasinMapTab({
       el.style.padding = '4px 8px';
       el.style.borderRadius = '9999px';
       el.style.border = '2px solid var(--fm-ink)';
-      el.style.background = isSelected ? 'var(--fm-lime)' : 'var(--fm-paper)';
+      el.style.background = isSelected ? 'var(--fm-accent)' : 'var(--fm-paper)';
       el.style.color = 'var(--fm-ink)';
       el.style.fontWeight = '800';
       el.style.fontSize = '12px';
@@ -274,7 +274,7 @@ export function KalasinMapTab({
       badge.style.justifyContent = 'center';
       badge.style.padding = '1px 5px';
       badge.style.borderRadius = '9999px';
-      badge.style.background = 'var(--fm-violet)';
+      badge.style.background = 'var(--fm-info)';
       badge.style.color = 'var(--fm-paper)';
       badge.style.fontSize = '12px';
       badge.style.fontWeight = '800';
@@ -331,7 +331,7 @@ export function KalasinMapTab({
 
   return (
     <div className="space-y-6">
-      <section className="fm-panel-ink flex flex-wrap items-center justify-between gap-4 p-6">
+      <section className="fm-panel-deep flex flex-wrap items-center justify-between gap-4 p-6">
         <div>
           <h1 className="font-display text-2xl font-extrabold text-fm-paper sm:text-3xl">
             แผนที่พิกัดกลุ่มพันธกิจบ้าน จังหวัดกาฬสินธุ์
@@ -343,13 +343,13 @@ export function KalasinMapTab({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="inline-flex rounded-xl border-2 border-fm-paper bg-fm-ink p-1">
+          <div className="inline-flex rounded-xl border border-fm-paper bg-fm-ink p-1">
             <button
               type="button"
               onClick={() => setMapMode('maplibre')}
               className={`min-h-[42px] rounded-lg px-3.5 py-1.5 text-sm font-extrabold transition-transform ${
                 mapMode === 'maplibre'
-                  ? 'bg-fm-lime text-fm-ink'
+                  ? 'bg-fm-accent-soft text-fm-ink'
                   : 'bg-fm-paper text-fm-ink'
               }`}
             >
@@ -363,7 +363,7 @@ export function KalasinMapTab({
               onClick={() => setMapMode('schematic')}
               className={`min-h-[42px] rounded-lg px-3.5 py-1.5 text-sm font-extrabold transition-transform ${
                 mapMode === 'schematic'
-                  ? 'bg-fm-lime text-fm-ink'
+                  ? 'bg-fm-accent-soft text-fm-ink'
                   : 'bg-fm-paper text-fm-ink'
               }`}
             >
@@ -374,7 +374,7 @@ export function KalasinMapTab({
             </button>
           </div>
 
-          <span className="fm-sticker bg-fm-lime text-fm-ink">
+          <span className="fm-sticker bg-fm-accent-soft text-fm-ink">
             <MapPin className="h-4 w-4" aria-hidden="true" />
             <span>{totalVisible} จุดบนแผนที่</span>
           </span>
@@ -388,9 +388,9 @@ export function KalasinMapTab({
           <button
             type="button"
             onClick={() => setLayerFilter('ALL')}
-            className={`min-h-[42px] rounded-xl border-2 border-fm-ink px-3.5 py-1.5 text-sm font-extrabold ${
+            className={`min-h-[42px] rounded-xl border border-fm-edge px-3.5 py-1.5 text-sm font-extrabold ${
               layerFilter === 'ALL'
-                ? 'bg-fm-ink text-fm-lime'
+                ? 'bg-fm-ink text-fm-accent-soft'
                 : 'bg-fm-paper text-fm-ink'
             }`}
           >
@@ -399,9 +399,9 @@ export function KalasinMapTab({
           <button
             type="button"
             onClick={() => setLayerFilter('TEAM_G')}
-            className={`min-h-[42px] rounded-xl border-2 border-fm-ink px-3.5 py-1.5 text-sm font-extrabold ${
+            className={`min-h-[42px] rounded-xl border border-fm-edge px-3.5 py-1.5 text-sm font-extrabold ${
               layerFilter === 'TEAM_G'
-                ? 'bg-fm-violet text-fm-paper'
+                ? 'bg-fm-info text-fm-paper'
                 : 'bg-fm-paper text-fm-ink'
             }`}
           >
@@ -410,9 +410,9 @@ export function KalasinMapTab({
           <button
             type="button"
             onClick={() => setLayerFilter('GROUPS')}
-            className={`min-h-[42px] rounded-xl border-2 border-fm-ink px-3.5 py-1.5 text-sm font-extrabold ${
+            className={`min-h-[42px] rounded-xl border border-fm-edge px-3.5 py-1.5 text-sm font-extrabold ${
               layerFilter === 'GROUPS'
-                ? 'bg-fm-lime text-fm-ink'
+                ? 'bg-fm-accent-soft text-fm-ink'
                 : 'bg-fm-paper text-fm-ink'
             }`}
           >
@@ -420,7 +420,7 @@ export function KalasinMapTab({
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 border-t-2 border-fm-ink/15 pt-3">
+        <div className="flex flex-wrap items-center gap-1.5 border-t-2 border-fm-edge/15 pt-3">
           {visibleGroups.map((g) => {
             const isSelected = selected?.kind === 'group' && selected.group.id === g.id;
             return (
@@ -428,9 +428,9 @@ export function KalasinMapTab({
                 key={g.id}
                 type="button"
                 onClick={() => setSelected({ kind: 'group', group: g })}
-                className={`min-h-[38px] rounded-xl border-2 border-fm-ink px-2.5 py-1 text-sm font-extrabold ${
+                className={`min-h-[38px] rounded-xl border border-fm-edge px-2.5 py-1 text-sm font-extrabold ${
                   isSelected
-                    ? 'bg-fm-lime text-fm-ink shadow-[2px_2px_0px_var(--fm-ink)]'
+                    ? 'bg-fm-accent-soft text-fm-ink shadow-[2px_2px_0px_var(--fm-ink)]'
                     : 'bg-fm-canvas text-fm-ink'
                 }`}
               >
@@ -445,13 +445,13 @@ export function KalasinMapTab({
                 key={`g-chip-${pt.no}`}
                 type="button"
                 onClick={() => setSelected({ kind: 'field', point: pt })}
-                className={`min-h-[38px] rounded-xl border-2 border-fm-ink px-2.5 py-1 text-sm font-extrabold ${
+                className={`min-h-[38px] rounded-xl border border-fm-edge px-2.5 py-1 text-sm font-extrabold ${
                   isSelected
-                    ? 'bg-fm-lime text-fm-ink shadow-[2px_2px_0px_var(--fm-ink)]'
+                    ? 'bg-fm-accent-soft text-fm-ink shadow-[2px_2px_0px_var(--fm-ink)]'
                     : 'bg-fm-paper text-fm-ink'
                 }`}
               >
-                <span className="mr-1 text-fm-violet">G{pt.no}</span>
+                <span className="mr-1 text-fm-info">G{pt.no}</span>
                 {pt.name}
               </button>
             );
@@ -467,14 +467,14 @@ export function KalasinMapTab({
               <div ref={mapContainerRef} className="h-full w-full" />
               {mapError && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-fm-canvas p-6 text-center">
-                  <AlertTriangle className="h-10 w-10 text-fm-coral" aria-hidden="true" />
+                  <AlertTriangle className="h-10 w-10 text-fm-danger" aria-hidden="true" />
                   <p className="max-w-md text-base font-extrabold text-fm-ink">
                     {mapError}
                   </p>
                   <button
                     type="button"
                     onClick={() => setMapMode('schematic')}
-                    className="fm-btn fm-btn-lime whitespace-nowrap text-sm"
+                    className="fm-btn fm-btn-primary whitespace-nowrap text-sm"
                   >
                     <Layers className="h-4 w-4" aria-hidden="true" />
                     <span>สลับไปใช้แผนผังแบบง่าย</span>
@@ -555,15 +555,15 @@ export function KalasinMapTab({
                     type="button"
                     onClick={() => setSelected({ kind: 'group', group: g })}
                     style={{ left: `${xPct}%`, top: `${yPct}%` }}
-                    className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-xl border-2 border-fm-ink px-2.5 py-1 text-left ${
+                    className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-xl border border-fm-edge px-2.5 py-1 text-left ${
                       isSelected
-                        ? 'z-30 scale-105 bg-fm-lime text-fm-ink shadow-[4px_4px_0px_var(--fm-ink)]'
+                        ? 'z-30 scale-105 bg-fm-accent-soft text-fm-ink shadow-[4px_4px_0px_var(--fm-ink)]'
                         : 'z-20 bg-fm-paper text-fm-ink shadow-[2px_2px_0px_var(--fm-ink)]'
                     }`}
                   >
                     <div className="flex items-center gap-1.5">
                       <span
-                        className={`inline-flex h-5 w-5 items-center justify-center rounded-md border border-fm-ink ${pinStatusClass(
+                        className={`inline-flex h-5 w-5 items-center justify-center rounded-md border border-fm-edge ${pinStatusClass(
                           g
                         )}`}
                       >
@@ -586,14 +586,14 @@ export function KalasinMapTab({
                     type="button"
                     onClick={() => setSelected({ kind: 'field', point: pt })}
                     style={{ left: `${xPct}%`, top: `${yPct}%` }}
-                    className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-fm-ink px-2 py-0.5 text-left ${
+                    className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full border border-fm-edge px-2 py-0.5 text-left ${
                       isSelected
-                        ? 'z-40 scale-110 bg-fm-lime text-fm-ink shadow-[4px_4px_0px_var(--fm-ink)]'
+                        ? 'z-40 scale-110 bg-fm-accent-soft text-fm-ink shadow-[4px_4px_0px_var(--fm-ink)]'
                         : 'z-10 bg-fm-paper text-fm-ink shadow-[2px_2px_0px_var(--fm-ink)]'
                     }`}
                   >
                     <span className="whitespace-nowrap text-sm font-extrabold">
-                      <span className="mr-1 text-fm-violet">G{pt.no}</span>
+                      <span className="mr-1 text-fm-info">G{pt.no}</span>
                       {pt.name}
                     </span>
                   </button>
@@ -608,12 +608,12 @@ export function KalasinMapTab({
           {selected?.kind === 'group' ? (
             <div className="flex h-full flex-col justify-between">
               <div>
-                <div className="border-b-2 border-fm-ink bg-fm-ink p-5 text-fm-paper">
+                <div className="border-b-2 border-fm-edge bg-fm-ink p-5 text-fm-paper">
                   <div className="flex items-center justify-between gap-2">
                     <h2 className="font-display text-2xl font-extrabold text-fm-paper">
                       {selected.group.nameTh}
                     </h2>
-                    <span className="rounded-md border border-fm-paper bg-fm-ink px-2 py-0.5 font-mono text-sm font-bold text-fm-lime">
+                    <span className="rounded-md border border-fm-paper bg-fm-ink px-2 py-0.5 tabular-nums text-sm font-bold text-fm-accent-soft">
                       {selected.group.groupCode}
                     </span>
                   </div>
@@ -629,7 +629,7 @@ export function KalasinMapTab({
                     isLate={selected.group.currentReport.isLate}
                   />
 
-                  <dl className="divide-y-2 divide-fm-ink rounded-xl border-2 border-fm-ink bg-fm-canvas text-base">
+                  <dl className="divide-y-2 divide-fm-ink rounded-xl border border-fm-edge bg-fm-canvas text-base">
                     <div className="p-3">
                       <dt className="text-sm font-extrabold text-fm-ink">ที่ตั้งกลุ่มบ้าน</dt>
                       <dd className="mt-0.5 font-bold text-fm-ink">
@@ -638,7 +638,7 @@ export function KalasinMapTab({
                     </div>
                     <div className="p-3">
                       <dt className="text-sm font-extrabold text-fm-ink">พิกัด GPS จริง</dt>
-                      <dd className="tabular-nums mt-0.5 font-mono text-sm font-extrabold text-fm-violet">
+                      <dd className="tabular-nums mt-0.5 tabular-nums text-sm font-extrabold text-fm-info">
                         {typeof selected.group.latitude === 'number' &&
                         typeof selected.group.longitude === 'number'
                           ? `${selected.group.latitude.toFixed(6)}, ${selected.group.longitude.toFixed(6)}`
@@ -653,9 +653,9 @@ export function KalasinMapTab({
                         {selected.group.assignments.map((a) => (
                           <div
                             key={a.id}
-                            className="rounded-lg border border-fm-ink bg-fm-paper px-3 py-1.5 font-bold text-fm-ink"
+                            className="rounded-lg border border-fm-edge bg-fm-paper px-3 py-1.5 font-bold text-fm-ink"
                           >
-                            <span className="text-fm-violet">{a.roleType}</span>:{' '}
+                            <span className="text-fm-info">{a.roleType}</span>:{' '}
                             {a.displayName}
                           </div>
                         ))}
@@ -665,11 +665,11 @@ export function KalasinMapTab({
                 </div>
               </div>
 
-              <div className="space-y-2.5 border-t-2 border-fm-ink bg-fm-canvas p-5">
+              <div className="space-y-2.5 border-t-2 border-fm-edge bg-fm-canvas p-5">
                 <button
                   type="button"
                   onClick={() => onSelectGroupReport(selected.group.id)}
-                  className="fm-btn fm-btn-lime w-full whitespace-nowrap text-base"
+                  className="fm-btn fm-btn-primary w-full whitespace-nowrap text-base"
                 >
                   <span>เปิดหน้ารายงานกลุ่มนี้</span>
                   <ArrowUpRight className="h-5 w-5" aria-hidden="true" />
@@ -678,7 +678,7 @@ export function KalasinMapTab({
                   href={`https://www.google.com/maps/dir/?api=1&destination=${selected.group.latitude},${selected.group.longitude}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="fm-btn fm-btn-ink flex w-full items-center justify-center gap-2 whitespace-nowrap text-sm"
+                  className="fm-btn fm-btn-secondary flex w-full items-center justify-center gap-2 whitespace-nowrap text-sm"
                 >
                   <Navigation className="h-4 w-4" aria-hidden="true" />
                   <span>เปิดนำทางไปกลุ่มบ้าน</span>
@@ -688,12 +688,12 @@ export function KalasinMapTab({
           ) : selected?.kind === 'field' ? (
             <div className="flex h-full flex-col justify-between">
               <div>
-                <div className="border-b-2 border-fm-ink bg-fm-violet p-5 text-fm-paper">
+                <div className="border-b-2 border-fm-edge bg-fm-info p-5 text-fm-paper">
                   <div className="flex items-center justify-between gap-2">
                     <h2 className="font-display text-2xl font-extrabold text-fm-paper">
                       {selected.point.name}
                     </h2>
-                    <span className="rounded-md border border-fm-paper bg-fm-ink px-2.5 py-0.5 font-mono text-sm font-bold text-fm-lime">
+                    <span className="rounded-md border border-fm-paper bg-fm-ink px-2.5 py-0.5 tabular-nums text-sm font-bold text-fm-accent-soft">
                       ทีม {selected.point.team} · #{selected.point.no}
                     </span>
                   </div>
@@ -703,23 +703,23 @@ export function KalasinMapTab({
                 </div>
 
                 <div className="space-y-4 p-5">
-                  <dl className="divide-y-2 divide-fm-ink rounded-xl border-2 border-fm-ink bg-fm-canvas text-base">
+                  <dl className="divide-y-2 divide-fm-ink rounded-xl border border-fm-edge bg-fm-canvas text-base">
                     <div className="p-3">
                       <dt className="text-sm font-extrabold text-fm-ink">ผู้ประสานงานจุดพันธกิจ</dt>
                       <dd className="mt-1 flex items-center gap-2 font-extrabold text-fm-ink">
-                        <Users className="h-4 w-4 text-fm-violet" aria-hidden="true" />
+                        <Users className="h-4 w-4 text-fm-info" aria-hidden="true" />
                         <span>{selected.point.coordinator}</span>
                       </dd>
                     </div>
                     <div className="p-3">
                       <dt className="text-sm font-extrabold text-fm-ink">เบอร์โทรติดต่อ</dt>
-                      <dd className="mt-1 font-mono text-base font-extrabold text-fm-ink">
+                      <dd className="mt-1 tabular-nums text-base font-extrabold text-fm-ink">
                         {selected.point.phone}
                       </dd>
                     </div>
                     <div className="p-3">
                       <dt className="text-sm font-extrabold text-fm-ink">พิกัด GPS จริง</dt>
-                      <dd className="tabular-nums mt-0.5 font-mono text-sm font-extrabold text-fm-violet">
+                      <dd className="tabular-nums mt-0.5 tabular-nums text-sm font-extrabold text-fm-info">
                         {selected.point.latitude.toFixed(6)}, {selected.point.longitude.toFixed(6)}
                       </dd>
                     </div>
@@ -727,10 +727,10 @@ export function KalasinMapTab({
                 </div>
               </div>
 
-              <div className="space-y-2.5 border-t-2 border-fm-ink bg-fm-canvas p-5">
+              <div className="space-y-2.5 border-t-2 border-fm-edge bg-fm-canvas p-5">
                 <a
                   href={`tel:${selected.point.phone.replace(/[^0-9+]/g, '')}`}
-                  className="fm-btn fm-btn-lime flex w-full items-center justify-center gap-2 whitespace-nowrap text-base"
+                  className="fm-btn fm-btn-primary flex w-full items-center justify-center gap-2 whitespace-nowrap text-base"
                 >
                   <Phone className="h-5 w-5" aria-hidden="true" />
                   <span>โทรหา {selected.point.coordinator.split(' ')[0]}</span>
@@ -739,7 +739,7 @@ export function KalasinMapTab({
                   href={selected.point.mapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="fm-btn fm-btn-ink flex w-full items-center justify-center gap-2 whitespace-nowrap text-sm"
+                  className="fm-btn fm-btn-secondary flex w-full items-center justify-center gap-2 whitespace-nowrap text-sm"
                 >
                   <Navigation className="h-4 w-4" aria-hidden="true" />
                   <span>เปิดนำทางด้วย Google Maps</span>
@@ -759,7 +759,7 @@ export function KalasinMapTab({
           aria-label="รายการกลุ่มรอปักหมุด"
           className="fm-panel p-5"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-fm-ink pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-fm-edge pb-3">
             <div>
               <h2 className="font-display text-xl font-extrabold text-fm-ink">
                 กลุ่มรอปักหมุด (ไม่มีพิกัด GPS)
@@ -768,7 +768,7 @@ export function KalasinMapTab({
                 แสดงเฉพาะรายชื่อและคำอธิบายสถานที่จริง โดยไม่ปักหมุดสมมติบนแผนที่
               </p>
             </div>
-            <span className="rounded-full border-2 border-fm-ink bg-fm-amber-soft px-3 py-1 text-sm font-extrabold text-fm-ink">
+            <span className="rounded-full border border-fm-edge bg-fm-warn-soft px-3 py-1 text-sm font-extrabold text-fm-ink">
               {unlocatedGroups.length} กลุ่ม
             </span>
           </div>
@@ -776,14 +776,14 @@ export function KalasinMapTab({
             {unlocatedGroups.map((g) => (
               <div
                 key={g.id}
-                className="flex flex-col justify-between rounded-xl border-2 border-fm-ink bg-fm-canvas p-4"
+                className="flex flex-col justify-between rounded-xl border border-fm-edge bg-fm-canvas p-4"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-sm font-extrabold text-fm-violet">
+                    <span className="tabular-nums text-sm font-extrabold text-fm-info">
                       {g.groupCode}
                     </span>
-                    <span className="rounded-md border border-fm-ink bg-fm-paper px-2 py-0.5 text-sm font-bold text-fm-ink">
+                    <span className="rounded-md border border-fm-edge bg-fm-paper px-2 py-0.5 text-sm font-bold text-fm-ink">
                       อ.{g.district}
                     </span>
                   </div>
@@ -794,12 +794,12 @@ export function KalasinMapTab({
                     {g.addressSummary || 'ยังไม่ระบุสถานที่นัดหมาย'}
                   </p>
                 </div>
-                <div className="mt-3 flex items-center justify-between gap-2 border-t border-fm-ink/20 pt-2.5 text-sm font-bold text-fm-ink-muted">
+                <div className="mt-3 flex items-center justify-between gap-2 border-t border-fm-edge/20 pt-2.5 text-sm font-bold text-fm-ink-muted">
                   <span>{g.bodyName || 'รอจัดสรรบอดี้'}</span>
                   <button
                     type="button"
                     onClick={() => onSelectGroupReport(g.id)}
-                    className="min-h-[40px] rounded-lg border-2 border-fm-ink bg-fm-paper px-3 py-1.5 font-extrabold text-fm-ink hover:bg-fm-lime"
+                    className="min-h-[40px] rounded-lg border border-fm-edge bg-fm-paper px-3 py-1.5 font-extrabold text-fm-ink hover:bg-fm-accent-soft"
                   >
                     ส่งรายงาน
                   </button>

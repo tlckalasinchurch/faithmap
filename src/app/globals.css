@@ -2,46 +2,57 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * FaithMap design tokens: calm pastoral palette for elderly, non-technical leaders (FM-07).
+ * Warm Paper / Card White / Subtle Border / Primary Ink / Muted Ink come from the approved spec.
+ * The deep-teal accent and the status set are proposals; contrast measured, not assumed:
+ *   white on accent 7.79:1, accent on canvas 7.40:1, ink on canvas 14.92:1, muted on canvas 6.13:1,
+ *   edge (control outline) on canvas 4.49:1, every status ink on its soft fill >= 6.49:1.
+ * One accent, used only for the primary action and focus. Statuses are soft fills with ink text
+ * plus an icon and a Thai word, so a status never looks like a button.
+ * Keep this block identical to tailwind.config.ts (tests/ui-design-tokens.test.ts enforces it).
+ */
 :root {
-  --fm-canvas: #f0f4f8;
+  --fm-canvas: #faf9f6;
   --fm-paper: #ffffff;
-  --fm-paper-tint: #e2e8f0;
-  --fm-ink: #141413;
-  --fm-ink-secondary: #27272a;
-  --fm-ink-muted: #3f3f46;
-  --fm-dock: #18181b;
-  --fm-lime: #c8ff00;
-  --fm-lime-hover: #b4eb00;
-  --fm-violet: #1d4ed8;
-  --fm-violet-hover: #1e40af;
-  --fm-violet-soft: #dbeafe;
-  --fm-coral: #be123c;
-  --fm-coral-hover: #9f1239;
-  --fm-coral-soft: #ffe4e6;
-  --fm-coral-ink: #881337;
-  --fm-amber: #ffb703;
-  --fm-amber-soft: #fef3c7;
-  --fm-amber-ink: #b45309;
-  --fm-emerald: #047857;
-  --fm-emerald-soft: #d1fae5;
+  --fm-paper-tint: #f1efe9;
+  --fm-border: #e4e2dc;
+  --fm-edge: #68757f;
+  --fm-ink: #1c242b;
+  --fm-ink-secondary: #33414c;
+  --fm-ink-muted: #52606d;
+  --fm-accent: #0f5b63;
+  --fm-accent-hover: #0b4a51;
+  --fm-accent-soft: #d9ecee;
+  --fm-info: #1e40af;
+  --fm-info-hover: #1e3a8a;
+  --fm-info-soft: #dbeafe;
+  --fm-danger: #9f1239;
+  --fm-danger-hover: #881337;
+  --fm-danger-soft: #ffe4e6;
+  --fm-danger-ink: #881337;
+  --fm-warn: #ffb703;
+  --fm-warn-soft: #fef3c7;
+  --fm-warn-ink: #7a4100;
+  --fm-ok: #166534;
+  --fm-ok-soft: #dcfce7;
   --fm-line: #007530;
   --fm-line-hover: #005c25;
-  --fm-shadow: 4px 4px 0px #141413;
-  --fm-shadow-sm: 2px 2px 0px #141413;
-  --fm-shadow-lg: 6px 6px 0px #141413;
-  --fm-shadow-violet: 4px 4px 0px #1d4ed8;
 }
 
 html {
   font-size: 16px;
-  scroll-behavior: smooth;
-  caret-color: var(--fm-violet);
+  caret-color: var(--fm-accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 body {
   background-color: var(--fm-canvas);
-  background-image: radial-gradient(#cbd5e1 1.25px, transparent 1.25px);
-  background-size: 24px 24px;
   color: var(--fm-ink);
   font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
   font-feature-settings: "kern" 1, "liga" 1;
@@ -54,18 +65,14 @@ h2,
 h3,
 .font-display {
   font-family: var(--font-display), var(--font-sans), sans-serif;
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.4;
   text-wrap: balance;
 }
 
-code,
-pre,
-.font-mono {
-  font-family: var(--font-mono), monospace;
-}
-
 ::selection {
-  background-color: var(--fm-lime);
+  background-color: var(--fm-accent-soft);
   color: var(--fm-ink);
 }
 
@@ -74,43 +81,43 @@ a {
 }
 
 :focus-visible {
-  outline: 3px solid var(--fm-violet);
+  outline: 3px solid var(--fm-accent);
   outline-offset: 2px;
 }
 
+/* Scrollbars follow the palette instead of the browser default. */
+* {
+  scrollbar-color: var(--fm-edge) var(--fm-paper-tint);
+}
+
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 12px;
+  height: 12px;
 }
 
 ::-webkit-scrollbar-track {
   background: var(--fm-paper-tint);
-  border-left: 2px solid var(--fm-ink);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--fm-ink);
-  border: 2px solid var(--fm-paper-tint);
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: var(--fm-violet);
+  background: var(--fm-edge);
+  border: 3px solid var(--fm-paper-tint);
+  border-radius: 9999px;
 }
 
 @layer components {
+  /* Elevation is declared once: a 1px border, no shadow. */
   .fm-panel {
     background-color: var(--fm-paper);
-    border: 2px solid var(--fm-ink);
-    box-shadow: var(--fm-shadow);
-    border-radius: 1.25rem;
+    border: 1px solid var(--fm-border);
+    border-radius: 0.875rem;
   }
 
-  .fm-panel-ink {
-    background-color: var(--fm-ink);
-    color: var(--fm-canvas);
-    border: 2px solid var(--fm-ink);
-    box-shadow: var(--fm-shadow-violet);
-    border-radius: 1.25rem;
+  /* A deep accent surface for the single piece of content that should lead a screen. */
+  .fm-panel-deep {
+    background-color: var(--fm-accent);
+    color: var(--fm-paper);
+    border-radius: 0.875rem;
   }
 
   .fm-btn {
@@ -118,108 +125,106 @@ a {
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    min-height: 48px;
-    padding: 0.625rem 1.125rem;
-    font-weight: 700;
-    border: 2px solid var(--fm-ink);
-    border-radius: 0.875rem;
-    box-shadow: var(--fm-shadow-sm);
-    transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 140ms cubic-bezier(0.22, 1, 0.36, 1),
-      background-color 140ms ease;
+    min-height: 52px;
+    padding: 0.75rem 1.25rem;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.4;
+    border: 1px solid var(--fm-edge);
+    border-radius: 0.75rem;
+    background-color: var(--fm-paper);
+    color: var(--fm-ink);
+    transition: background-color 120ms ease, border-color 120ms ease;
   }
 
   .fm-btn:hover:not(:disabled) {
-    transform: translate(-1px, -1px);
-    box-shadow: var(--fm-shadow);
-  }
-
-  .fm-btn:active:not(:disabled) {
-    transform: translate(2px, 2px);
-    box-shadow: 0px 0px 0px var(--fm-ink);
-  }
-
-  .fm-btn:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-  }
-
-  .fm-btn-lime {
-    background-color: var(--fm-lime);
-    color: var(--fm-ink);
-  }
-
-  .fm-btn-lime:hover:not(:disabled) {
-    background-color: var(--fm-lime-hover);
-  }
-
-  .fm-btn-violet {
-    background-color: var(--fm-violet);
-    color: var(--fm-paper);
-  }
-
-  .fm-btn-violet:hover:not(:disabled) {
-    background-color: var(--fm-violet-hover);
-  }
-
-  .fm-btn-coral {
-    background-color: var(--fm-coral);
-    color: var(--fm-paper);
-  }
-
-  .fm-btn-coral:hover:not(:disabled) {
-    background-color: var(--fm-coral-hover);
-  }
-
-  .fm-btn-ink {
-    background-color: var(--fm-ink);
-    color: var(--fm-canvas);
-  }
-
-  .fm-btn-ink:hover:not(:disabled) {
-    background-color: var(--fm-ink-secondary);
-  }
-
-  .fm-btn-paper {
-    background-color: var(--fm-paper);
-    color: var(--fm-ink);
-  }
-
-  .fm-btn-paper:hover:not(:disabled) {
     background-color: var(--fm-paper-tint);
   }
 
+  .fm-btn:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  .fm-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  /* The one dominant action on a screen. */
+  .fm-btn-primary {
+    min-height: 56px;
+    background-color: var(--fm-accent);
+    border-color: var(--fm-accent);
+    color: var(--fm-paper);
+  }
+
+  .fm-btn-primary:hover:not(:disabled) {
+    background-color: var(--fm-accent-hover);
+    border-color: var(--fm-accent-hover);
+  }
+
+  /* Every other action: quiet, outlined. */
+  .fm-btn-secondary {
+    background-color: var(--fm-paper);
+    border-color: var(--fm-edge);
+    color: var(--fm-ink);
+  }
+
+  .fm-btn-danger {
+    background-color: var(--fm-danger);
+    border-color: var(--fm-danger);
+    color: var(--fm-paper);
+  }
+
+  .fm-btn-danger:hover:not(:disabled) {
+    background-color: var(--fm-danger-hover);
+    border-color: var(--fm-danger-hover);
+  }
+
   .fm-input {
-    min-height: 48px;
-    border: 2px solid var(--fm-ink);
-    border-radius: 0.875rem;
+    min-height: 52px;
+    border: 1px solid var(--fm-edge);
+    border-radius: 0.75rem;
     background-color: var(--fm-paper);
     color: var(--fm-ink);
     padding: 0.625rem 0.875rem;
-    font-size: 1rem;
-    font-weight: 500;
-    box-shadow: inset 0 1px 0 rgba(20, 20, 19, 0.06);
+    font-size: 1.0625rem;
   }
 
   .fm-input::placeholder {
     color: var(--fm-ink-muted);
   }
 
+  .fm-input:focus-visible {
+    border-color: var(--fm-accent);
+  }
+
+  /* A label for a state, never a button: soft fill, ink text, no border. Always used with an icon and a Thai word. */
   .fm-sticker {
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
-    border: 2px solid var(--fm-ink);
-    border-radius: 9999px;
-    padding: 0.25rem 0.75rem;
+    border-radius: 0.5rem;
+    background-color: var(--fm-paper-tint);
+    color: var(--fm-ink);
+    padding: 0.25rem 0.625rem;
     font-size: 1rem; /* project minimum for body text is 16px */
-    font-weight: 700;
-    box-shadow: var(--fm-shadow-sm);
+    font-weight: 600;
   }
 }
 
 @layer utilities {
   .tabular-nums {
     font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }

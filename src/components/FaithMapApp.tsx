@@ -168,7 +168,7 @@ export function FaithMapApp() {
   if (loading && !auth) {
     return (
       <div className="flex min-h-screen items-center justify-center px-4">
-        <div className="fm-panel bg-fm-lime px-6 py-4 text-lg font-extrabold text-fm-ink">
+        <div className="fm-panel bg-fm-accent-soft px-6 py-4 text-lg font-extrabold text-fm-ink">
           กำลังเปิดระบบ FaithMap จังหวัดกาฬสินธุ์…
         </div>
       </div>

@@ -2,17 +2,16 @@
 
 import { Notice } from './ui/Notice';
 import { useState } from 'react';
-import {
-  ArrowUpRight,
-  KeyRound,
-  Lock,
-  MessageCircle,
-  Sparkles,
-  UserCheck,
-  Zap,
-} from '@/components/icons';
+import { ChevronRight, KeyRound, MessageCircle } from '@/components/icons';
 import { apiRequest } from '@/lib/api-client';
-import type { DemoAccountOption } from '@/lib/types';
+import type { DemoAccountOption, SystemRole } from '@/lib/types';
+
+const ROLE_LABEL_TH: Record<SystemRole, string> = {
+  super_admin: 'ผู้ดูแลระบบสูงสุด',
+  admin: 'ผู้ดูแลระบบ',
+  mission_leader: 'ผู้นำพันธกิจ',
+  standard_user: 'ผู้ใช้ทั่วไป',
+};
 
 export function LoginView({
   demoEnabled,
@@ -23,8 +22,9 @@ export function LoginView({
   demoAccounts: DemoAccountOption[];
   onAuthenticated: () => Promise<void>;
 }) {
-  const [username, setUsername] = useState('wichai_nonthan');
-  const [password, setPassword] = useState('FaithMap2026!');
+  // Test accounts are pre-filled only in demo mode. A real deployment never shows a username or password.
+  const [username, setUsername] = useState(demoEnabled ? 'wichai_nonthan' : '');
+  const [password, setPassword] = useState(demoEnabled ? 'FaithMap2026!' : '');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -70,159 +70,100 @@ export function LoginView({
   }
 
   return (
-    <div className="min-h-screen overflow-x-hidden px-4 py-6 text-fm-ink sm:py-8">
-      <div className="mx-auto max-w-6xl space-y-6">
-        {/* Bento Hero Banner */}
-        <section className="fm-panel-ink relative overflow-hidden p-5 sm:p-8">
-          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-            <div className="max-w-2xl">
-              <h1 className="font-display text-3xl font-extrabold tracking-tight text-fm-canvas sm:text-5xl">
-                FaithMap · พันธกิจบ้านกาฬสินธุ์
-              </h1>
-              <p className="mt-3 text-lg font-medium text-fm-paper-tint">
-                ระบบส่งรายงานกลุ่มบ้านประจำสัปดาห์ ครบจบใน 3 ขั้นตอน ติดตามดูแลสมาชิก
-                และสรุปประชุมผู้นำวันอาทิตย์ 20:30 น.
-              </p>
-            </div>
+    <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center px-4 py-8 text-fm-ink">
+      <header className="mb-8">
+        <h1 className="font-display text-3xl font-semibold text-fm-ink">FaithMap</h1>
+        <p className="mt-2 text-lg text-fm-ink-secondary">
+          ส่งรายงานกลุ่มบ้านประจำสัปดาห์ได้ง่ายๆ ใน 3 ขั้นตอน
+        </p>
+      </header>
 
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="fm-sticker bg-fm-lime text-fm-ink">
-                <Zap className="h-4 w-4" aria-hidden="true" />
-                <span>ส่งรายงานง่าย 3 ขั้นตอน</span>
-              </span>
-              <span className="fm-sticker bg-fm-amber text-fm-ink">
-                <Sparkles className="h-4 w-4" aria-hidden="true" />
-                <span>18 อำเภอกาฬสินธุ์</span>
-              </span>
-            </div>
-          </div>
-        </section>
-
-        {errorMsg && (
+      {errorMsg && (
+        <div className="mb-5">
           <Notice tone="error">{errorMsg}</Notice>
-        )}
-
-        <div className="grid gap-6 lg:grid-cols-12">
-          {/* Login Studio Deck */}
-          <section className="fm-panel p-6 sm:p-7 lg:col-span-5">
-            <div className="mb-5 flex items-center justify-between gap-3 border-b-2 border-fm-ink pb-4">
-              <h2 className="font-display text-2xl font-extrabold text-fm-ink">
-                เข้าสู่ระบบผู้นำพันธกิจ
-              </h2>
-              <Lock className="h-6 w-6 text-fm-violet" aria-hidden="true" />
-            </div>
-
-            <button
-              type="button"
-              disabled={loading}
-              onClick={handleLineDemoConnect}
-              className="fm-btn mb-5 min-h-[54px] w-full bg-fm-line text-base text-fm-paper hover:bg-fm-line-hover"
-            >
-              <MessageCircle className="h-5 w-5" aria-hidden="true" />
-              <span>เข้าสู่ระบบด้วย LINE</span>
-            </button>
-
-            <form
-              onSubmit={handlePasswordLogin}
-              className="space-y-4 border-t-2 border-dashed border-fm-ink/30 pt-5"
-            >
-              <div>
-                <label
-                  htmlFor="fm-login-user"
-                  className="mb-1.5 block text-base font-bold text-fm-ink"
-                >
-                  ชื่อผู้ใช้ (Username)
-                </label>
-                <input
-                  id="fm-login-user"
-                  type="text"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  className="fm-input w-full"
-                  placeholder="เช่น wichai_nonthan"
-                  required
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="fm-login-pass"
-                  className="mb-1.5 block text-base font-bold text-fm-ink"
-                >
-                  รหัสผ่าน (Password)
-                </label>
-                <input
-                  id="fm-login-pass"
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="fm-input w-full"
-                  required
-                />
-                <p className="mt-2 text-sm font-medium text-fm-ink-secondary">
-                  รหัสผ่านเริ่มต้นสำหรับบัญชีนำร่อง:{' '}
-                  <code className="rounded-md border border-fm-ink bg-fm-paper-tint px-2 py-0.5 font-mono font-bold text-fm-ink">
-                    FaithMap2026!
-                  </code>
-                </p>
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="fm-btn fm-btn-lime min-h-[54px] w-full text-base"
-              >
-                <KeyRound className="h-5 w-5" aria-hidden="true" />
-                <span>{loading ? 'กำลังตรวจสอบ…' : 'เข้าสู่ระบบ'}</span>
-              </button>
-            </form>
-          </section>
-
-          {/* Role Switcher Bento Deck */}
-          {demoEnabled && (
-            <section className="fm-panel overflow-hidden lg:col-span-7">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-fm-ink bg-fm-paper-tint px-6 py-4">
-                <h2 className="font-display text-2xl font-extrabold text-fm-ink">
-                  เลือกชื่อผู้นำเพื่อเข้าใช้งานทันที
-                </h2>
-                <UserCheck className="h-6 w-6 text-fm-violet" aria-hidden="true" />
-              </div>
-
-              <p className="border-b-2 border-fm-ink bg-fm-canvas px-6 py-3 text-base font-medium text-fm-ink-secondary">
-                แตะที่ชื่อผู้นำเพื่อทดสอบการส่งรายงาน ตรวจทาน อนุมัติ และดูข้อมูลในมุมมองของแต่ละตำแหน่ง
-              </p>
-
-              <div className="divide-y-2 divide-fm-ink">
-                {demoAccounts.map((acc) => (
-                  <button
-                    key={acc.id}
-                    type="button"
-                    disabled={loading}
-                    onClick={() => handleDemoSwitch(acc.id)}
-                    className="flex min-h-[60px] w-full items-center justify-between gap-3 bg-white px-6 py-3.5 text-left transition hover:bg-fm-lime/40 disabled:opacity-60"
-                  >
-                    <div>
-                      <div className="text-base font-extrabold text-fm-ink">
-                        {acc.displayName}
-                      </div>
-                      <div className="font-mono text-sm font-medium text-fm-ink-secondary">
-                        @{acc.username}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <span className="fm-sticker bg-fm-violet-soft text-fm-ink">
-                        {acc.systemRole}
-                      </span>
-                      <ArrowUpRight className="h-5 w-5 text-fm-ink" aria-hidden="true" />
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
         </div>
+      )}
+
+      <form onSubmit={handlePasswordLogin} className="space-y-5">
+        <div>
+          <label htmlFor="fm-login-user" className="mb-2 block text-lg font-semibold">
+            ชื่อผู้ใช้
+          </label>
+          <input
+            id="fm-login-user"
+            type="text"
+            autoComplete="username"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            className="fm-input w-full"
+            required
+          />
+        </div>
+
+        <div>
+          <label htmlFor="fm-login-pass" className="mb-2 block text-lg font-semibold">
+            รหัสผ่าน
+          </label>
+          <input
+            id="fm-login-pass"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="fm-input w-full"
+            required
+          />
+        </div>
+
+        <button type="submit" disabled={loading} className="fm-btn fm-btn-primary w-full text-lg">
+          <KeyRound className="h-5 w-5" aria-hidden="true" />
+          <span>{loading ? 'กำลังตรวจสอบ…' : 'เข้าสู่ระบบ'}</span>
+        </button>
+      </form>
+
+      <div className="mt-6">
+        <button
+          type="button"
+          disabled={loading}
+          onClick={handleLineDemoConnect}
+          className="fm-btn fm-btn-secondary w-full text-lg"
+        >
+          <MessageCircle className="h-5 w-5 text-fm-line" aria-hidden="true" />
+          <span>เข้าสู่ระบบด้วย LINE</span>
+        </button>
+        <p className="mt-2 text-base text-fm-ink-muted">ยังไม่เปิดให้ใช้งานในตอนนี้</p>
       </div>
-    </div>
+
+      {demoEnabled && (
+        <section className="mt-10" aria-labelledby="fm-demo-title">
+          <h2 id="fm-demo-title" className="text-xl font-semibold">
+            บัญชีสำหรับทดลองใช้
+          </h2>
+          <p className="mt-1 text-base text-fm-ink-muted">
+            เลือกชื่อเพื่อดูระบบในมุมมองของแต่ละตำแหน่ง ใช้ในโหมดทดลองเท่านั้น
+          </p>
+          <ul className="mt-3 divide-y divide-fm-border overflow-hidden rounded-xl border border-fm-border bg-fm-paper">
+            {demoAccounts.map((acc) => (
+              <li key={acc.id}>
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => handleDemoSwitch(acc.id)}
+                  className="flex min-h-[64px] w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-fm-paper-tint disabled:opacity-60"
+                >
+                  <span>
+                    <span className="block text-lg font-semibold">{acc.displayName}</span>
+                    <span className="block text-base text-fm-ink-muted">
+                      {ROLE_LABEL_TH[acc.systemRole] ?? acc.systemRole}
+                    </span>
+                  </span>
+                  <ChevronRight className="h-5 w-5 shrink-0 text-fm-ink-muted" aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </main>
   );
 }

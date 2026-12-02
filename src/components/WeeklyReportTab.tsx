@@ -400,7 +400,7 @@ export function WeeklyReportTab({
       label: 'ผู้เข้าร่วมทั้งหมด',
       value: totalAttendees,
       setter: setTotalAttendees,
-      tone: 'bg-fm-lime',
+      tone: 'bg-fm-accent-soft',
     },
     {
       label: 'สมาชิกประจำที่มา',
@@ -420,7 +420,7 @@ export function WeeklyReportTab({
         setNewVisitorsCount(v);
         setTotalAttendees((t) => Math.max(0, t + diff));
       },
-      tone: 'bg-fm-violet-soft',
+      tone: 'bg-fm-info-soft',
     },
     {
       label: 'ผู้กลับมาเยี่ยม (คน)',
@@ -430,7 +430,7 @@ export function WeeklyReportTab({
         setReturningVisitorsCount(v);
         setTotalAttendees((t) => Math.max(0, t + diff));
       },
-      tone: 'bg-fm-amber-soft',
+      tone: 'bg-fm-warn-soft',
     },
   ];
 
@@ -438,19 +438,19 @@ export function WeeklyReportTab({
     <div className="mx-auto max-w-4xl space-y-6">
       {/* Studio Group Header */}
       <section className="fm-panel overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-fm-ink bg-fm-ink px-6 py-4 text-fm-canvas">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-fm-edge bg-fm-ink px-6 py-4 text-fm-canvas">
           <h1 className="font-display text-2xl font-extrabold sm:text-3xl">
             {selectedGroup?.nameTh ?? 'เลือกกลุ่มพันธกิจบ้าน'} · {formatPeriodLabel(period)}
           </h1>
 
           <div className="flex flex-wrap items-center gap-2">
             {isOnline ? (
-              <span className="fm-sticker bg-fm-lime text-fm-ink">
+              <span className="fm-sticker bg-fm-accent-soft text-fm-ink">
                 <Wifi className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>เชื่อมต่อเน็ตปกติ</span>
               </span>
             ) : (
-              <span className="fm-sticker bg-fm-amber text-fm-ink">
+              <span className="fm-sticker bg-fm-warn text-fm-ink">
                 <CloudOff className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>ไม่มีเน็ต (บันทึกลงเครื่องไว้ก่อนได้)</span>
               </span>
@@ -497,13 +497,13 @@ export function WeeklyReportTab({
           </div>
 
           {!canEditSelected && (
-            <div className="border-t-2 border-dashed border-fm-ink/30 pt-3 text-base font-bold text-fm-violet">
+            <div className="border-t-2 border-dashed border-fm-edge/30 pt-3 text-base font-bold text-fm-info">
               คุณกำลังดูกลุ่มนี้ในสิทธิ์ผู้ตรวจทาน/ผู้บริหาร (เฉพาะผู้นำกลุ่มของกลุ่มนี้เท่านั้นที่แก้ไขหรือบันทึกร่างได้)
             </div>
           )}
 
           {revisionReason && (
-            <div className="flex items-start gap-3 rounded-xl border-2 border-fm-ink bg-fm-amber-soft p-4 text-fm-ink">
+            <div className="flex items-start gap-3 rounded-xl border border-fm-edge bg-fm-warn-soft p-4 text-fm-ink">
               <AlertTriangle className="mt-0.5 h-6 w-6 shrink-0" aria-hidden="true" />
               <div>
                 <div className="text-base font-extrabold">คำแนะนำให้แก้ไขเพิ่มเติมก่อนส่งอีกครั้ง</div>
@@ -513,7 +513,7 @@ export function WeeklyReportTab({
           )}
 
           {isBlocked && (
-            <div className="rounded-xl border-2 border-fm-ink bg-fm-coral-soft p-4 text-fm-coral-ink">
+            <div className="rounded-xl border border-fm-edge bg-fm-danger-soft p-4 text-fm-danger-ink">
               <div className="text-base font-extrabold">
                 รายงานนี้ติดปัญหาส่งต่อ ({blockedReason})
               </div>
@@ -524,7 +524,7 @@ export function WeeklyReportTab({
           )}
 
           {statusMessage && (
-            <div className="rounded-xl border-2 border-fm-ink bg-fm-lime p-4 text-base font-extrabold text-fm-ink">
+            <div className="rounded-xl border border-fm-edge bg-fm-accent-soft p-4 text-base font-extrabold text-fm-ink">
               {statusMessage}
             </div>
           )}
@@ -543,7 +543,7 @@ export function WeeklyReportTab({
             type="button"
             onClick={() => setStep(item.num)}
             className={`fm-btn min-h-[54px] text-base ${
-              step === item.num ? 'fm-btn-lime' : 'fm-btn-paper'
+              step === item.num ? 'fm-btn-primary' : 'fm-btn-secondary'
             }`}
           >
             <span>{item.label}</span>
@@ -564,7 +564,7 @@ export function WeeklyReportTab({
               disabled={!canEditSelected || isLocked}
               onClick={() => setMeetingHeld(true)}
               className={`fm-btn min-h-[64px] text-lg ${
-                meetingHeld ? 'fm-btn-lime' : 'fm-btn-paper'
+                meetingHeld ? 'fm-btn-primary' : 'fm-btn-secondary'
               }`}
             >
               <span>จัดประชุมกลุ่มตามปกติ</span>
@@ -574,7 +574,7 @@ export function WeeklyReportTab({
               disabled={!canEditSelected || isLocked}
               onClick={() => setMeetingHeld(false)}
               className={`fm-btn min-h-[64px] text-lg ${
-                !meetingHeld ? 'bg-fm-amber text-fm-ink' : 'fm-btn-paper'
+                !meetingHeld ? 'bg-fm-warn text-fm-ink' : 'fm-btn-secondary'
               }`}
             >
               <span>งดประชุมสัปดาห์นี้</span>
@@ -610,7 +610,7 @@ export function WeeklyReportTab({
             </div>
           )}
 
-          <div className="flex justify-end border-t-2 border-fm-ink pt-4">
+          <div className="flex justify-end border-t-2 border-fm-edge pt-4">
             <button
               type="button"
               onClick={() => {
@@ -621,7 +621,7 @@ export function WeeklyReportTab({
                 setStatusMessage(null);
                 setStep(meetingHeld ? 2 : 3);
               }}
-              className="fm-btn fm-btn-violet min-h-[54px] whitespace-nowrap px-6 text-lg"
+              className="fm-btn fm-btn-secondary min-h-[54px] whitespace-nowrap px-6 text-lg"
             >
               <span>{meetingHeld ? 'ถัดไป: เช็คชื่อและผู้เยี่ยม' : 'ถัดไป: สรุปและส่งรายงาน'}</span>
               <ArrowRight className="h-5 w-5" aria-hidden="true" />
@@ -633,7 +633,7 @@ export function WeeklyReportTab({
       {/* STEP 2: Attendance & Tactile Steppers */}
       {step === 2 && (
         <section className="fm-panel overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-fm-ink bg-fm-paper-tint px-6 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-fm-edge bg-fm-paper-tint px-6 py-4">
             <h2 className="font-display text-2xl font-extrabold text-fm-ink">
               ขั้นตอนที่ 2: เช็คชื่อสมาชิกและแตะนับผู้เยี่ยม
             </h2>
@@ -641,7 +641,7 @@ export function WeeklyReportTab({
               <button
                 type="button"
                 onClick={() => setShowVisitorForm((v) => !v)}
-                className="fm-btn fm-btn-lime text-base"
+                className="fm-btn fm-btn-primary text-base"
               >
                 <UserPlus className="h-5 w-5" aria-hidden="true" />
                 <span>+ ลงทะเบียนผู้เยี่ยมใหม่</span>
@@ -653,13 +653,13 @@ export function WeeklyReportTab({
             {showVisitorForm && (
               <form
                 onSubmit={handleQuickVisitorSubmit}
-                className="space-y-4 rounded-xl border-2 border-fm-ink bg-fm-canvas p-5"
+                className="space-y-4 rounded-xl border border-fm-edge bg-fm-canvas p-5"
               >
                 <h3 className="font-display text-lg font-extrabold text-fm-ink">
                   ลงทะเบียนผู้เยี่ยมใหม่ในกลุ่ม
                 </h3>
                 {visitorError && (
-                  <div className="rounded-lg border-2 border-fm-ink bg-fm-coral-soft p-3 text-sm font-bold text-fm-coral-ink">
+                  <div className="rounded-lg border border-fm-edge bg-fm-danger-soft p-3 text-sm font-bold text-fm-danger-ink">
                     {visitorError}
                   </div>
                 )}
@@ -687,12 +687,12 @@ export function WeeklyReportTab({
                     className="fm-input sm:col-span-2"
                   />
                 </div>
-                <label className="flex min-h-[48px] cursor-pointer items-center gap-3 rounded-xl border-2 border-fm-ink bg-white px-4 py-2 text-base font-bold">
+                <label className="flex min-h-[48px] cursor-pointer items-center gap-3 rounded-xl border border-fm-edge bg-white px-4 py-2 text-base font-bold">
                   <input
                     type="checkbox"
                     checked={visitorConsent}
                     onChange={(e) => setVisitorConsent(e.target.checked)}
-                    className="h-5 w-5 accent-fm-violet"
+                    className="h-5 w-5 accent-fm-accent"
                   />
                   <span>
                     ผู้เยี่ยมยินยอมให้เก็บเบอร์โทรเพื่อติดต่อเยี่ยมเยียน
@@ -703,14 +703,14 @@ export function WeeklyReportTab({
                     type="checkbox"
                     checked={visitorFollowUp}
                     onChange={(e) => setVisitorFollowUp(e.target.checked)}
-                    className="h-5 w-5 accent-fm-violet"
+                    className="h-5 w-5 accent-fm-accent"
                   />
                   <span>สร้างงานเยี่ยมติดตามอัตโนมัติ (Follow-Up)</span>
                 </label>
                 <button
                   type="submit"
                   disabled={visitorBusy}
-                  className="fm-btn fm-btn-violet text-base"
+                  className="fm-btn fm-btn-secondary text-base"
                 >
                   <span>{visitorBusy ? 'กำลังบันทึก...' : 'บันทึกผู้เยี่ยมใหม่เข้ากลุ่ม'}</span>
                 </button>
@@ -720,7 +720,7 @@ export function WeeklyReportTab({
             {meetingHeld && (
               <>
                 {/* Member Attendance Ledger */}
-                <div className="divide-y-2 divide-fm-ink rounded-xl border-2 border-fm-ink bg-white">
+                <div className="divide-y-2 divide-fm-ink rounded-xl border border-fm-edge bg-white">
                   {groupMembers.map((m) => {
                     const status = attendanceMap[m.id] ?? 'present';
                     return (
@@ -738,13 +738,13 @@ export function WeeklyReportTab({
                               type="button"
                               disabled={!canEditSelected || isLocked}
                               onClick={() => handleToggleAttendance(m.id, opt)}
-                              className={`min-h-[48px] min-w-[78px] rounded-xl border-2 border-fm-ink px-3 text-base font-extrabold transition ${
+                              className={`min-h-[48px] min-w-[78px] rounded-xl border border-fm-edge px-3 text-base font-extrabold transition ${
                                 status === opt
                                   ? opt === 'present'
-                                    ? 'bg-fm-lime text-fm-ink shadow-[2px_2px_0px_#141413]'
+                                    ? 'bg-fm-accent-soft text-fm-ink shadow-[2px_2px_0px_#141413]'
                                     : opt === 'absent'
-                                    ? 'bg-fm-coral text-white shadow-[2px_2px_0px_#141413]'
-                                    : 'bg-fm-amber text-fm-ink shadow-[2px_2px_0px_#141413]'
+                                    ? 'bg-fm-danger text-white shadow-[2px_2px_0px_#141413]'
+                                    : 'bg-fm-warn text-fm-ink shadow-[2px_2px_0px_#141413]'
                                   : 'bg-fm-canvas text-fm-ink-secondary'
                               }`}
                             >
@@ -762,7 +762,7 @@ export function WeeklyReportTab({
                   {counterRows.map((item) => (
                     <div
                       key={item.label}
-                      className={`flex items-center justify-between gap-3 rounded-xl border-2 border-fm-ink p-4 ${item.tone}`}
+                      className={`flex items-center justify-between gap-3 rounded-xl border border-fm-edge p-4 ${item.tone}`}
                     >
                       <div>
                         <label className="block text-sm font-extrabold text-fm-ink">
@@ -775,7 +775,7 @@ export function WeeklyReportTab({
                           disabled={!canEditSelected || isLocked}
                           value={item.value}
                           onChange={(e) => item.setter(Math.max(0, Number(e.target.value)))}
-                          className="tabular-nums mt-1 w-24 rounded-lg border-2 border-fm-ink bg-fm-paper px-2.5 py-1 font-mono text-2xl font-extrabold text-fm-ink"
+                          className="tabular-nums mt-1 w-24 rounded-lg border border-fm-edge bg-fm-paper px-2.5 py-1 tabular-nums text-2xl font-extrabold text-fm-ink"
                         />
                       </div>
 
@@ -785,7 +785,7 @@ export function WeeklyReportTab({
                           aria-label={`ลด ${item.label}`}
                           disabled={!canEditSelected || isLocked || item.value <= 0}
                           onClick={() => item.setter(Math.max(0, item.value - 1))}
-                          className="fm-btn fm-btn-paper min-h-[48px] min-w-[48px] p-0"
+                          className="fm-btn fm-btn-secondary min-h-[48px] min-w-[48px] p-0"
                         >
                           <Minus className="h-5 w-5" aria-hidden="true" />
                         </button>
@@ -794,7 +794,7 @@ export function WeeklyReportTab({
                           aria-label={`เพิ่ม ${item.label}`}
                           disabled={!canEditSelected || isLocked}
                           onClick={() => item.setter(item.value + 1)}
-                          className="fm-btn fm-btn-paper min-h-[48px] min-w-[48px] p-0"
+                          className="fm-btn fm-btn-secondary min-h-[48px] min-w-[48px] p-0"
                         >
                           <Plus className="h-5 w-5" aria-hidden="true" />
                         </button>
@@ -805,7 +805,7 @@ export function WeeklyReportTab({
 
                 {/* Children Count & Offering Amount */}
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="rounded-xl border-2 border-fm-ink bg-fm-paper p-4">
+                  <div className="rounded-xl border border-fm-edge bg-fm-paper p-4">
                     <label
                       htmlFor="fm-children-count"
                       className="block text-sm font-extrabold text-fm-ink"
@@ -819,10 +819,10 @@ export function WeeklyReportTab({
                       disabled={!canEditSelected || isLocked}
                       value={childrenCount}
                       onChange={(e) => setChildrenCount(Math.max(0, Number(e.target.value)))}
-                      className="fm-input tabular-nums mt-1.5 w-full font-mono text-xl font-extrabold"
+                      className="fm-input tabular-nums mt-1.5 w-full tabular-nums text-xl font-extrabold"
                     />
                   </div>
-                  <div className="rounded-xl border-2 border-fm-ink bg-fm-paper p-4">
+                  <div className="rounded-xl border border-fm-edge bg-fm-paper p-4">
                     <label
                       htmlFor="fm-offering-thb"
                       className="block text-sm font-extrabold text-fm-ink"
@@ -837,7 +837,7 @@ export function WeeklyReportTab({
                       disabled={!canEditSelected || isLocked}
                       value={offeringAmountThb}
                       onChange={(e) => setOfferingAmountThb(e.target.value)}
-                      className="fm-input tabular-nums mt-1.5 w-full font-mono text-xl font-extrabold"
+                      className="fm-input tabular-nums mt-1.5 w-full tabular-nums text-xl font-extrabold"
                     />
                   </div>
                 </div>
@@ -845,16 +845,16 @@ export function WeeklyReportTab({
             )}
 
             {!meetingHeld && (
-              <div className="rounded-xl border-2 border-fm-ink bg-fm-amber p-4 text-base font-extrabold text-fm-ink">
+              <div className="rounded-xl border border-fm-edge bg-fm-warn p-4 text-base font-extrabold text-fm-ink">
                 สัปดาห์นี้เลือกงดประชุม ({notHeldReason || 'ระบุเหตุผลแล้ว'}) — ไม่ต้องเช็คชื่อสมาชิก กดถัดไปเพื่อส่งรายงานได้เลย
               </div>
             )}
 
-            <div className="flex justify-between border-t-2 border-fm-ink pt-4">
+            <div className="flex justify-between border-t-2 border-fm-edge pt-4">
               <button
                 type="button"
                 onClick={() => setStep(1)}
-                className="fm-btn fm-btn-paper min-h-[54px] px-5 text-lg"
+                className="fm-btn fm-btn-secondary min-h-[54px] px-5 text-lg"
               >
                 <ArrowLeft className="h-5 w-5" aria-hidden="true" />
                 <span>ย้อนกลับ</span>
@@ -862,7 +862,7 @@ export function WeeklyReportTab({
               <button
                 type="button"
                 onClick={() => setStep(3)}
-                className="fm-btn fm-btn-violet min-h-[54px] px-6 text-lg"
+                className="fm-btn fm-btn-secondary min-h-[54px] px-6 text-lg"
               >
                 <span>ถัดไป: คำอธิษฐานและส่งรายงาน</span>
                 <ArrowRight className="h-5 w-5" aria-hidden="true" />
@@ -892,7 +892,7 @@ export function WeeklyReportTab({
                     onClick={() =>
                       setSummaryNotes((prev) => (prev ? `${prev} · ${chip}` : chip))
                     }
-                    className="rounded-full border-2 border-fm-ink bg-fm-paper-tint px-3 py-1 text-sm font-extrabold text-fm-ink transition hover:bg-fm-lime"
+                    className="rounded-full border border-fm-edge bg-fm-paper-tint px-3 py-1 text-sm font-extrabold text-fm-ink transition hover:bg-fm-accent-soft"
                   >
                     <Sparkles className="mr-1 inline h-3 w-3" aria-hidden="true" />
                     + {chip}
@@ -923,7 +923,7 @@ export function WeeklyReportTab({
                     onClick={() =>
                       setPrayerRequests((prev) => (prev ? `${prev} · ${chip}` : chip))
                     }
-                    className="rounded-full border-2 border-fm-ink bg-fm-violet-soft px-3 py-1 text-sm font-extrabold text-fm-ink transition hover:bg-fm-lime hover:text-fm-ink"
+                    className="rounded-full border border-fm-edge bg-fm-info-soft px-3 py-1 text-sm font-extrabold text-fm-ink transition hover:bg-fm-accent-soft hover:text-fm-ink"
                   >
                     + {chip}
                   </button>
@@ -954,12 +954,12 @@ export function WeeklyReportTab({
             />
           </div>
 
-          <div className="flex flex-col gap-3 border-t-2 border-fm-ink pt-4 sm:flex-row sm:justify-between">
+          <div className="flex flex-col gap-3 border-t-2 border-fm-edge pt-4 sm:flex-row sm:justify-between">
             <button
               type="button"
               disabled={!canEditSelected || isLocked || saveState === 'saving'}
               onClick={handleSaveDraft}
-              className="fm-btn fm-btn-paper min-h-[56px] px-5 text-lg"
+              className="fm-btn fm-btn-secondary min-h-[56px] px-5 text-lg"
             >
               <Save className="h-5 w-5" aria-hidden="true" />
               <span>
@@ -973,7 +973,7 @@ export function WeeklyReportTab({
               type="button"
               disabled={!canEditSelected || isLocked || submitting}
               onClick={handleSubmitReport}
-              className="fm-btn fm-btn-lime min-h-[56px] px-7 text-lg"
+              className="fm-btn fm-btn-primary min-h-[56px] px-7 text-lg"
             >
               <Send className="h-5 w-5" aria-hidden="true" />
               <span>

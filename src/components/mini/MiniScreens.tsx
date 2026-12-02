@@ -43,7 +43,7 @@ export function Home({
       <div>
         <p className="text-lg text-fm-ink-secondary">สวัสดี</p>
         <h2 className="text-3xl font-extrabold leading-tight text-fm-ink">{data.actor.user.displayName}</h2>
-        <p className="mt-1 text-xl font-semibold text-fm-violet">{miniRoleLabel(data.actor)}</p>
+        <p className="mt-1 text-xl font-semibold text-fm-info">{miniRoleLabel(data.actor)}</p>
       </div>
       {noRole && (
         <Notice tone="info">บัญชีของคุณกำลังรอรับหน้าที่ เมื่อผู้ดูแลระบบมอบหมายแล้ว เมนูอื่นจะแสดงที่นี่</Notice>
@@ -56,7 +56,7 @@ export function Home({
               key={item.key}
               type="button"
               onClick={() => go(item.key)}
-              className="fm-btn fm-btn-paper min-h-[96px] text-xl font-bold"
+              className="fm-btn fm-btn-secondary min-h-[96px] text-xl font-bold"
             >
               {item.label}
               {item.key === 'notifications' && unread > 0 ? ` (${unread})` : ''}
@@ -79,7 +79,7 @@ export function Groups({ data }: { data: WorkspacePayload }) {
       {data.groups.length === 0 && <Notice tone="info">ยังไม่มีกลุ่มที่คุณดูแล</Notice>}
       <ul className="space-y-3">
         {data.groups.map((g) => (
-          <li key={g.id} className="space-y-1 border-2 border-fm-ink bg-white p-4">
+          <li key={g.id} className="space-y-1 border border-fm-edge bg-white p-4">
             <p className="text-xl font-bold">{g.nameTh}</p>
             <p className="text-lg text-fm-ink-secondary">
               อำเภอ{g.district}
@@ -129,14 +129,14 @@ export function Growth() {
       {rows?.length === 0 && <Notice tone="info">ยังไม่มีข้อมูลการเติบโต</Notice>}
       <ul className="space-y-3">
         {rows?.map((r) => (
-          <li key={r.id} className="space-y-1 border-2 border-fm-ink bg-white p-4 text-lg">
+          <li key={r.id} className="space-y-1 border border-fm-edge bg-white p-4 text-lg">
             <p className="text-xl font-bold">{r.memberName}</p>
             {r.groupName && <p className="text-fm-ink-secondary">{r.groupName}</p>}
             {r.conversionDateRaw && <p>วันรับเชื่อ: {r.conversionDateRaw}</p>}
             {r.discipleshipGoalRaw && <p>เป้าหมาย: {r.discipleshipGoalRaw}</p>}
             {r.targetTimeframeRaw && <p>ภายใน: {r.targetTimeframeRaw}</p>}
             {r.disciplerNameRaw && <p>ผู้ดูแลการเติบโต: {r.disciplerNameRaw}</p>}
-            <p className="font-semibold text-fm-violet">สถานะข้อมูล: {GROWTH_STATUS_TH[r.verificationStatus] ?? r.verificationStatus}</p>
+            <p className="font-semibold text-fm-info">สถานะข้อมูล: {GROWTH_STATUS_TH[r.verificationStatus] ?? r.verificationStatus}</p>
           </li>
         ))}
       </ul>
@@ -162,7 +162,7 @@ export function Notifications({ data, reload }: { data: WorkspacePayload; reload
       {data.notifications.length === 0 && <Notice tone="info">ยังไม่มีการแจ้งเตือน</Notice>}
       <ul className="space-y-3">
         {data.notifications.map((n) => (
-          <li key={n.id} className={`space-y-1 border-2 border-fm-ink p-4 ${n.readAt ? 'bg-white' : 'bg-fm-violet-soft'}`}>
+          <li key={n.id} className={`space-y-1 border border-fm-edge p-4 ${n.readAt ? 'bg-white' : 'bg-fm-info-soft'}`}>
             <p className="text-xl font-bold">{n.title}</p>
             <p className="text-lg leading-relaxed">{n.body}</p>
           </li>
@@ -225,7 +225,7 @@ export function Approvals() {
       {rows?.length === 0 && <Notice tone="info">ไม่มีคำขอที่รออนุมัติ</Notice>}
       <ul className="space-y-4">
         {rows?.map((r) => (
-          <li key={r.id} className="space-y-3 border-2 border-fm-ink bg-white p-4">
+          <li key={r.id} className="space-y-3 border border-fm-edge bg-white p-4">
             <p className="text-xl font-bold">{r.requestedName}</p>
             {r.lineDisplayName && <p className="text-lg">ชื่อใน LINE: {r.lineDisplayName}</p>}
             {r.note && <p className="text-lg">ข้อความ: {r.note}</p>}

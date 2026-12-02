@@ -10,6 +10,7 @@ export {
   ArrowRightLeft,
   ArrowUpRight,
   Bell,
+  ChevronRight,
   Building2,
   Check,
   CheckCheck,

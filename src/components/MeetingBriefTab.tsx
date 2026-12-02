@@ -91,7 +91,7 @@ export function MeetingBriefTab({
 
   return (
     <div className="space-y-6">
-      <section className="fm-panel-ink flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center">
+      <section className="fm-panel-deep flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center">
         <div>
           <h1 className="font-display text-3xl font-extrabold text-fm-canvas">
             สรุปประชุมผู้นำวันอาทิตย์ 20:30 น. (10 หัวข้อ)
@@ -107,7 +107,7 @@ export function MeetingBriefTab({
               aria-label="เลือกฉบับสรุปประชุม"
               value={brief?.id ?? ''}
               onChange={(e) => setSelectedBriefId(e.target.value)}
-              className="min-h-[48px] rounded-xl border-2 border-fm-canvas bg-fm-ink-secondary px-4 py-2 text-base font-bold text-fm-canvas"
+              className="min-h-[48px] rounded-xl border border-fm-canvas bg-fm-ink-secondary px-4 py-2 text-base font-bold text-fm-canvas"
             >
               {workspace.briefs.map((b) => (
                 <option key={b.id} value={b.id} className="bg-fm-ink text-fm-canvas">
@@ -121,10 +121,10 @@ export function MeetingBriefTab({
             <button
               type="button"
               onClick={handleCopySummary}
-              className="fm-btn fm-btn-paper text-sm"
+              className="fm-btn fm-btn-secondary text-sm"
             >
               {copied ? (
-                <Check className="h-4 w-4 text-fm-emerald" aria-hidden="true" />
+                <Check className="h-4 w-4 text-fm-ok" aria-hidden="true" />
               ) : (
                 <Copy className="h-4 w-4" aria-hidden="true" />
               )}
@@ -137,7 +137,7 @@ export function MeetingBriefTab({
               type="button"
               disabled={generating}
               onClick={handleGenerateCurrentBrief}
-              className="fm-btn fm-btn-lime text-base"
+              className="fm-btn fm-btn-primary text-base"
             >
               <Sparkles className="h-5 w-5" aria-hidden="true" />
               <span>
@@ -151,7 +151,7 @@ export function MeetingBriefTab({
       </section>
 
       {feedback && (
-        <div className="fm-panel bg-fm-lime p-4 text-base font-extrabold text-fm-ink">
+        <div className="fm-panel bg-fm-accent-soft p-4 text-base font-extrabold text-fm-ink">
           {feedback}
         </div>
       )}
@@ -163,43 +163,43 @@ export function MeetingBriefTab({
         </div>
       ) : (
         <section className="fm-panel overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-fm-ink bg-fm-paper-tint px-6 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-fm-edge bg-fm-paper-tint px-6 py-4">
             <div>
               <h2 className="font-display text-2xl font-extrabold text-fm-ink">
                 หัวข้อที่ 1 · ภาพรวม: {String(s.section1Overview ?? brief.periodKey)}
               </h2>
-              <p className="font-mono text-sm font-bold text-fm-ink-secondary">
+              <p className="tabular-nums text-sm font-bold text-fm-ink-secondary">
                 สร้างเมื่อ {new Date(brief.generatedAt).toLocaleString('th-TH')}
               </p>
             </div>
-            <span className="fm-sticker bg-fm-lime text-fm-ink">
+            <span className="fm-sticker bg-fm-accent-soft text-fm-ink">
               <Lock className="h-4 w-4" aria-hidden="true" />
               <span>บันทึกถาวรแล้ว</span>
             </span>
           </div>
 
           <div className="grid divide-y-2 divide-fm-ink md:grid-cols-2 md:divide-y-0">
-            <div className="border-b-2 border-fm-ink bg-white p-5 md:border-r-2">
+            <div className="border-b-2 border-fm-edge bg-white p-5 md:border-r-2">
               <h3 className="font-display text-lg font-extrabold text-fm-ink">
                 หัวข้อที่ 2 · ภาพรวมการส่งรายงาน
               </h3>
-              <p className="tabular-nums mt-2 font-mono text-base font-bold text-fm-ink-secondary">
+              <p className="tabular-nums mt-2 tabular-nums text-base font-bold text-fm-ink-secondary">
                 ต้องส่ง {subHealth.expected ?? 0} · ส่งแล้ว {subHealth.submitted ?? 0} · อนุมัติแล้ว{' '}
                 {subHealth.approved ?? 0} · ค้างส่ง {subHealth.missing ?? 0}
               </p>
             </div>
 
-            <div className="border-b-2 border-fm-ink bg-fm-violet-soft p-5">
+            <div className="border-b-2 border-fm-edge bg-fm-info-soft p-5">
               <h3 className="font-display text-lg font-extrabold text-fm-ink">
                 หัวข้อที่ 3 · สถิติผู้เข้าร่วมประจำสัปดาห์
               </h3>
-              <p className="tabular-nums mt-2 font-mono text-base font-bold text-fm-ink">
+              <p className="tabular-nums mt-2 tabular-nums text-base font-bold text-fm-ink">
                 ผู้เข้าร่วมรวม {attTrend.periodAttendance ?? 0} ท่าน · ผู้เยี่ยมใหม่{' '}
                 {attTrend.newVisitors ?? 0} · กลับมาเยี่ยม {attTrend.returningVisitors ?? 0}
               </p>
             </div>
 
-            <div className="border-b-2 border-fm-ink bg-fm-canvas p-5 md:col-span-2">
+            <div className="border-b-2 border-fm-edge bg-fm-canvas p-5 md:col-span-2">
               <h3 className="font-display text-lg font-extrabold text-fm-ink">
                 หัวข้อที่ 4 · สรุปแยกตามบอดี้พันธกิจ
               </h3>
@@ -207,7 +207,7 @@ export function MeetingBriefTab({
                 {bodyRows.map((row, idx) => (
                   <div
                     key={idx}
-                    className="rounded-xl border-2 border-fm-ink bg-white px-4 py-3 text-base font-bold text-fm-ink"
+                    className="rounded-xl border border-fm-edge bg-white px-4 py-3 text-base font-bold text-fm-ink"
                   >
                     <span className="font-extrabold">{String(row.bodyName)}</span>: กลุ่ม{' '}
                     {String(row.activeGroups)} · อนุมัติ {String(row.approved)} · ผู้เข้าร่วม{' '}
@@ -217,7 +217,7 @@ export function MeetingBriefTab({
               </div>
             </div>
 
-            <div className="border-b-2 border-fm-ink bg-white p-5 md:border-r-2">
+            <div className="border-b-2 border-fm-edge bg-white p-5 md:border-r-2">
               <h3 className="font-display text-lg font-extrabold text-fm-ink">
                 หัวข้อที่ 5 · กลุ่มที่ส่งช้าหรือยังไม่ส่ง
               </h3>
@@ -230,11 +230,11 @@ export function MeetingBriefTab({
               </ul>
             </div>
 
-            <div className="border-b-2 border-fm-ink bg-fm-coral-soft p-5">
-              <h3 className="font-display text-lg font-extrabold text-fm-coral-ink">
+            <div className="border-b-2 border-fm-edge bg-fm-danger-soft p-5">
+              <h3 className="font-display text-lg font-extrabold text-fm-danger-ink">
                 หัวข้อที่ 6 · รายการติดปัญหาส่งต่อ
               </h3>
-              <ul className="mt-2 list-disc space-y-1 pl-5 text-base font-bold text-fm-coral-ink">
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-base font-bold text-fm-danger-ink">
                 {blockedList.length > 0 ? (
                   blockedList.map((item, i) => <li key={i}>{item}</li>)
                 ) : (
@@ -243,7 +243,7 @@ export function MeetingBriefTab({
               </ul>
             </div>
 
-            <div className="border-b-2 border-fm-ink bg-white p-5 md:border-r-2">
+            <div className="border-b-2 border-fm-edge bg-white p-5 md:border-r-2">
               <h3 className="font-display text-lg font-extrabold text-fm-ink">
                 หัวข้อที่ 7 · สรุปผู้เยี่ยมใหม่
               </h3>
@@ -253,7 +253,7 @@ export function MeetingBriefTab({
               </p>
             </div>
 
-            <div className="border-b-2 border-fm-ink bg-white p-5">
+            <div className="border-b-2 border-fm-edge bg-white p-5">
               <h3 className="font-display text-lg font-extrabold text-fm-ink">
                 หัวข้อที่ 8 · งานเยี่ยมติดตามที่เปิดอยู่
               </h3>
@@ -266,7 +266,7 @@ export function MeetingBriefTab({
               </ul>
             </div>
 
-            <div className="bg-white p-5 md:border-r-2 md:border-fm-ink">
+            <div className="bg-white p-5 md:border-r-2 md:border-fm-edge">
               <h3 className="font-display text-lg font-extrabold text-fm-ink">
                 หัวข้อที่ 9 · หัวข้ออธิษฐานและการอภิบาล
               </h3>
@@ -277,7 +277,7 @@ export function MeetingBriefTab({
               </ul>
             </div>
 
-            <div className="bg-fm-lime p-5">
+            <div className="bg-fm-accent-soft p-5">
               <h3 className="font-display text-lg font-extrabold text-fm-ink">
                 หัวข้อที่ 10 · ข้อเสนอเพื่อการตัดสินใจในที่ประชุม
               </h3>

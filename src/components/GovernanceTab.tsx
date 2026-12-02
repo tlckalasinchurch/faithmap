@@ -66,7 +66,7 @@ export function GovernanceTab({
 
   return (
     <div className="space-y-6">
-      <section className="fm-panel-ink flex flex-wrap items-center justify-between gap-4 p-6">
+      <section className="fm-panel-deep flex flex-wrap items-center justify-between gap-4 p-6">
         <div>
           <h1 className="font-display text-3xl font-extrabold text-fm-canvas">
             จัดการองค์กร (บอดี้ → กลุ่มบ้าน) และสิทธิ์ผู้ดูแล
@@ -75,7 +75,7 @@ export function GovernanceTab({
             มอบหมายบทบาทผู้รับผิดชอบ ย้ายสังกัดบอดี้โดยคงประวัติรายงานเดิม และตรวจสอบบันทึกความปลอดภัย
           </p>
         </div>
-        <Building2 className="h-8 w-8 text-fm-lime" aria-hidden="true" />
+        <Building2 className="h-8 w-8 text-fm-accent-soft" aria-hidden="true" />
       </section>
 
       {msg && (
@@ -91,15 +91,15 @@ export function GovernanceTab({
                 <h2 className="font-display text-2xl font-extrabold text-fm-ink">
                   {b.nameTh}
                 </h2>
-                <span className="mt-1 inline-block rounded-md border border-fm-ink bg-fm-paper-tint px-2 py-0.5 font-mono text-sm font-bold text-fm-ink">
+                <span className="mt-1 inline-block rounded-md border border-fm-edge bg-fm-paper-tint px-2 py-0.5 tabular-nums text-sm font-bold text-fm-ink">
                   {b.code}
                 </span>
               </div>
               <span
                 className={`fm-sticker ${
                   b.hasEligibleBodyLeader
-                    ? 'bg-fm-lime text-fm-ink'
-                    : 'bg-fm-coral-soft text-fm-coral-ink'
+                    ? 'bg-fm-accent-soft text-fm-ink'
+                    : 'bg-fm-danger-soft text-fm-danger-ink'
                 }`}
               >
                 {b.hasEligibleBodyLeader
@@ -108,7 +108,7 @@ export function GovernanceTab({
               </span>
             </div>
 
-            <div className="mt-4 divide-y-2 divide-fm-ink rounded-xl border-2 border-fm-ink bg-fm-canvas">
+            <div className="mt-4 divide-y-2 divide-fm-ink rounded-xl border border-fm-edge bg-fm-canvas">
               {b.bodyLeaders.map((l) => (
                 <div
                   key={l.assignmentId}
@@ -139,8 +139,8 @@ export function GovernanceTab({
                       }}
                       className={`fm-btn min-h-[48px] px-3.5 py-1.5 text-sm ${
                         confirmKey === `revoke:${l.assignmentId}`
-                          ? 'bg-fm-coral text-fm-paper'
-                          : 'bg-fm-coral-soft text-fm-coral-ink'
+                          ? 'bg-fm-danger text-fm-paper'
+                          : 'bg-fm-danger-soft text-fm-danger-ink'
                       }`}
                     >
                       {confirmKey === `revoke:${l.assignmentId}` ? 'กดซ้ำเพื่อยืนยันถอดถอน' : 'ถอดถอน'}
@@ -156,7 +156,7 @@ export function GovernanceTab({
       {/* Assign Leadership Role (DEC-09 Enforced) */}
       {canManageAnyGroup && (
         <section className="fm-panel overflow-hidden">
-          <div className="flex items-center justify-between gap-3 border-b-2 border-fm-ink bg-fm-lime px-6 py-4">
+          <div className="flex items-center justify-between gap-3 border-b-2 border-fm-edge bg-fm-accent-soft px-6 py-4">
             <h2 className="font-display text-2xl font-extrabold text-fm-ink">
               มอบหมายหน้าที่ผู้นำแบบยืดหยุ่น (Care / Coordinator / Group / Body Leader)
             </h2>
@@ -260,7 +260,7 @@ export function GovernanceTab({
                   'บันทึกการมอบหมายหน้าที่เรียบร้อยแล้ว'
                 )
               }
-              className="fm-btn fm-btn-violet text-base"
+              className="fm-btn fm-btn-secondary text-base"
             >
               <span>บันทึกการมอบหมาย</span>
             </button>
@@ -272,7 +272,7 @@ export function GovernanceTab({
       {canManageAnyGroup && (
         <div className="grid gap-6 lg:grid-cols-2">
           <section className="fm-panel overflow-hidden">
-            <div className="flex items-center justify-between gap-2 border-b-2 border-fm-ink bg-fm-paper-tint px-6 py-4">
+            <div className="flex items-center justify-between gap-2 border-b-2 border-fm-edge bg-fm-paper-tint px-6 py-4">
               <h2 className="font-display text-xl font-extrabold text-fm-ink">
                 ตั้งกลุ่มพันธกิจบ้านใหม่
               </h2>
@@ -332,7 +332,7 @@ export function GovernanceTab({
                     'สร้างกลุ่มพันธกิจบ้านใหม่เรียบร้อย'
                   )
                 }
-                className="fm-btn fm-btn-lime text-base"
+                className="fm-btn fm-btn-primary text-base"
               >
                 <span>+ เพิ่มกลุ่มพันธกิจบ้าน</span>
               </button>
@@ -341,7 +341,7 @@ export function GovernanceTab({
 
           {isAdmin && (
             <section className="fm-panel overflow-hidden">
-              <div className="flex items-center justify-between gap-2 border-b-2 border-fm-ink bg-fm-violet-soft px-6 py-4">
+              <div className="flex items-center justify-between gap-2 border-b-2 border-fm-edge bg-fm-info-soft px-6 py-4">
                 <h2 className="font-display text-xl font-extrabold text-fm-ink">
                   ย้ายกลุ่มข้ามบอดี้ (คงประวัติรายงานเดิมไว้ครบ)
                 </h2>
@@ -394,7 +394,7 @@ export function GovernanceTab({
                       'ย้ายกลุ่มไปยังบอดี้ใหม่เรียบร้อย (Snapshot รอบเดิมคงอยู่)'
                     )
                   }
-                  className="fm-btn fm-btn-paper text-base"
+                  className="fm-btn fm-btn-secondary text-base"
                 >
                   <span>ยืนยันย้ายสังกัดบอดี้</span>
                 </button>
@@ -408,7 +408,7 @@ export function GovernanceTab({
       {isAdmin && (
         <div className="grid gap-6 lg:grid-cols-2">
           <section className="fm-panel overflow-hidden">
-            <div className="border-b-2 border-fm-ink bg-fm-paper-tint px-6 py-4">
+            <div className="border-b-2 border-fm-edge bg-fm-paper-tint px-6 py-4">
               <h2 className="font-display text-xl font-extrabold text-fm-ink">
                 จัดการสถานะบัญชีผู้ใช้
               </h2>
@@ -424,7 +424,7 @@ export function GovernanceTab({
                     <div className="text-base font-extrabold text-fm-ink">
                       {u.displayName}
                     </div>
-                    <div className="font-mono text-sm font-bold text-fm-ink-secondary">
+                    <div className="tabular-nums text-sm font-bold text-fm-ink-secondary">
                       @{u.username} · {u.systemRole} · {u.status}
                     </div>
                   </div>
@@ -451,10 +451,10 @@ export function GovernanceTab({
                       }}
                       className={`fm-btn min-h-[48px] px-3.5 py-1.5 text-sm ${
                         confirmKey === `user:${u.id}`
-                          ? 'bg-fm-coral text-fm-paper'
+                          ? 'bg-fm-danger text-fm-paper'
                           : u.status === 'active'
-                            ? 'bg-fm-coral-soft text-fm-coral-ink'
-                            : 'fm-btn-lime'
+                            ? 'bg-fm-danger-soft text-fm-danger-ink'
+                            : 'fm-btn-primary'
                       }`}
                     >
                       {confirmKey === `user:${u.id}`
@@ -470,18 +470,18 @@ export function GovernanceTab({
           </section>
 
           <section className="fm-panel overflow-hidden">
-            <div className="flex items-center justify-between gap-2 border-b-2 border-fm-ink bg-fm-ink px-6 py-4 text-fm-canvas">
+            <div className="flex items-center justify-between gap-2 border-b-2 border-fm-edge bg-fm-ink px-6 py-4 text-fm-canvas">
               <h2 className="font-display text-xl font-extrabold text-fm-canvas">
                 บันทึกเหตุการณ์ความปลอดภัย (Append-Only Audit Log)
               </h2>
-              <ShieldCheck className="h-5 w-5 text-fm-lime" aria-hidden="true" />
+              <ShieldCheck className="h-5 w-5 text-fm-accent-soft" aria-hidden="true" />
             </div>
 
-            <div className="max-h-[380px] divide-y-2 divide-fm-ink overflow-y-auto font-mono text-sm">
+            <div className="max-h-[380px] divide-y-2 divide-fm-ink overflow-y-auto tabular-nums text-sm">
               {workspace.securityLogs.map((log) => (
                 <div key={log.id} className="bg-white px-6 py-3 text-fm-ink">
                   <div className="font-bold">
-                    <span className="rounded bg-fm-lime px-1.5 py-0.5 text-fm-ink">
+                    <span className="rounded bg-fm-accent-soft px-1.5 py-0.5 text-fm-ink">
                       {log.outcome}
                     </span>{' '}
                     {log.action} · {log.targetType}
