@@ -45,7 +45,7 @@ export default function RootLayout({
       lang="th"
       className={`${kanit.variable} ${notoSansThai.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="min-h-screen bg-[#F0F4F8] text-[#141413] antialiased">
+      <body className="min-h-screen bg-fm-canvas text-fm-ink antialiased">
         {children}
       </body>
     </html>

@@ -31,12 +31,12 @@ export function BigButton({
 export function Notice({ tone, children }: { tone: 'error' | 'info' | 'warn'; children: ReactNode }) {
   const style =
     tone === 'error'
-      ? 'bg-[#FFE4E6] border-[#BE123C]'
+      ? 'bg-fm-coral-soft border-fm-coral'
       : tone === 'warn'
-        ? 'bg-[#FEF3C7] border-[#B45309]'
-        : 'bg-[#DBEAFE] border-[#1D4ED8]';
+        ? 'bg-fm-amber-soft border-fm-amber-ink'
+        : 'bg-fm-violet-soft border-fm-violet';
   return (
-    <div role={tone === 'error' ? 'alert' : 'status'} className={`border-2 p-4 text-lg leading-relaxed text-[#141413] ${style}`}>
+    <div role={tone === 'error' ? 'alert' : 'status'} className={`border-2 p-4 text-lg leading-relaxed text-fm-ink ${style}`}>
       {children}
     </div>
   );
@@ -51,19 +51,19 @@ export function Field({
 }) {
   return (
     <label className="block space-y-2">
-      <span className="block text-xl font-bold text-[#141413]">{label}</span>
+      <span className="block text-xl font-bold text-fm-ink">{label}</span>
       {children}
     </label>
   );
 }
 
 export function ScreenTitle({ children }: { children: ReactNode }) {
-  return <h2 className="text-2xl font-extrabold leading-snug text-[#141413]">{children}</h2>;
+  return <h2 className="text-2xl font-extrabold leading-snug text-fm-ink">{children}</h2>;
 }
 
 export function Loading({ text = 'กำลังโหลด…' }: { text?: string }) {
   return (
-    <p role="status" className="py-8 text-center text-xl text-[#27272A]">
+    <p role="status" className="py-8 text-center text-xl text-fm-ink-secondary">
       {text}
     </p>
   );

@@ -11,8 +11,9 @@ import {
   Sparkles,
   UserPlus,
   Users,
-} from 'lucide-react';
+} from '@/components/icons';
 import type { WorkspacePayload } from '@/lib/types';
+import { formatPeriodLabel } from '@/lib/period-label';
 import { StatusBadge } from './StatusBadge';
 
 export function DashboardTab({
@@ -38,14 +39,14 @@ export function DashboardTab({
     <div className="space-y-6">
       {/* Blocked Escalation Alert Strip (CD-07) */}
       {metrics.blockedReports > 0 && (
-        <section className="fm-panel flex flex-col justify-between gap-4 bg-[#FFE4E6] p-5 text-[#881337] sm:flex-row sm:items-center">
+        <section className="fm-panel flex flex-col justify-between gap-4 bg-fm-coral-soft p-5 text-fm-coral-ink sm:flex-row sm:items-center">
           <div className="flex items-start gap-3.5">
-            <FileWarning className="mt-1 h-7 w-7 shrink-0 text-[#BE123C]" aria-hidden="true" />
+            <FileWarning className="mt-1 h-7 w-7 shrink-0 text-fm-coral" aria-hidden="true" />
             <div>
-              <h2 className="font-display text-xl font-extrabold text-[#881337]">
+              <h2 className="font-display text-xl font-extrabold text-fm-coral-ink">
                 พบรายงานติดปัญหาส่งต่อ จำนวน {metrics.blockedReports} กลุ่ม — ต้องให้ผู้ดูแลปลดล็อกด่วน
               </h2>
-              <p className="mt-1 text-base font-medium text-[#881337]">
+              <p className="mt-1 text-base font-medium text-fm-coral-ink">
                 กลุ่มที่ส่งรายงานแล้วแต่บอดี้ยังไม่มีหัวหน้าบอดี้ที่พร้อมอนุมัติ ถูกพักไว้ในคิวเพื่อให้ผู้ดูแลระบบตรวจสอบ
               </p>
             </div>
@@ -67,55 +68,55 @@ export function DashboardTab({
         <section className="fm-panel-ink flex min-w-0 flex-col justify-between p-5 sm:p-7 lg:col-span-7">
           <div>
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <h1 className="font-display text-3xl font-extrabold tracking-tight text-[#F0F4F8] sm:text-4xl">
-                สรุปผลประจำสัปดาห์ {selectedPeriod.periodKey}
+              <h1 className="font-display text-3xl font-extrabold tracking-tight text-fm-canvas sm:text-4xl">
+                สรุปผลประจำ{formatPeriodLabel(selectedPeriod)}
               </h1>
-              <span className="fm-sticker bg-[#FFB703] text-[#141413]">
+              <span className="fm-sticker bg-fm-amber text-fm-ink">
                 <Flame className="h-4 w-4" aria-hidden="true" />
                 <span>ส่งแล้ว {submissionRate}%</span>
               </span>
             </div>
 
-            <p className="mt-2 text-base font-medium text-[#E2E8F0]">
+            <p className="mt-2 text-base font-medium text-fm-paper-tint">
               รอบจันทร์ {selectedPeriod.startDate} ถึงอาทิตย์ {selectedPeriod.endDate} · ปิดรับรายงาน
               20:00 น. · ประชุมสรุป 20:30 น.
             </p>
 
             {/* Signature Move: Live Mission Rhythm Bar */}
-            <div className="mt-6 border-y-2 border-[#27272A] py-4">
-              <div className="flex items-center justify-between text-sm font-bold text-[#F0F4F8]">
+            <div className="mt-6 border-y-2 border-fm-ink-secondary py-4">
+              <div className="flex items-center justify-between text-sm font-bold text-fm-canvas">
                 <span>ความคืบหน้าการส่งรายงานทั้งจังหวัดกาฬสินธุ์</span>
-                <span className="tabular-nums font-mono text-base text-[#C8FF00]">
+                <span className="tabular-nums font-mono text-base text-fm-lime">
                   {metrics.submittedReports} / {metrics.expectedReports} กลุ่ม ({submissionRate}%)
                 </span>
               </div>
-              <div className="mt-2.5 h-5 w-full overflow-hidden rounded-full border-2 border-[#F0F4F8] bg-[#27272A] p-0.5">
+              <div className="mt-2.5 h-5 w-full overflow-hidden rounded-full border-2 border-fm-canvas bg-fm-ink-secondary p-0.5">
                 <div
-                  className="h-full w-full origin-left rounded-full bg-[#C8FF00] transition-transform duration-300"
+                  className="h-full w-full origin-left rounded-full bg-fm-lime transition-transform duration-300"
                   style={{ transform: `scaleX(${Math.max(0.08, submissionRate / 100)})` }}
                 />
               </div>
 
               <div className="tabular-nums mt-4 grid grid-cols-3 gap-3 pt-2 text-left">
-                <div className="border-r border-[#27272A] pr-2">
-                  <div className="font-mono text-2xl font-extrabold text-[#C8FF00]">
+                <div className="border-r border-fm-ink-secondary pr-2">
+                  <div className="font-mono text-2xl font-extrabold text-fm-lime">
                     {metrics.activeBodies}
                   </div>
-                  <div className="text-xs font-bold text-[#E2E8F0]">บอดี้ใช้งาน</div>
+                  <div className="text-sm font-bold text-fm-paper-tint">บอดี้ใช้งาน</div>
                 </div>
-                <div className="border-r border-[#27272A] pr-2">
-                  <div className="font-mono text-2xl font-extrabold text-[#F0F4F8]">
+                <div className="border-r border-fm-ink-secondary pr-2">
+                  <div className="font-mono text-2xl font-extrabold text-fm-canvas">
                     {metrics.heldMeetings}
                   </div>
-                  <div className="text-xs font-bold text-[#E2E8F0]">
+                  <div className="text-sm font-bold text-fm-paper-tint">
                     จัดประชุม (งด {metrics.confirmedNotHeld})
                   </div>
                 </div>
                 <div>
-                  <div className="font-mono text-2xl font-extrabold text-[#FFB703]">
+                  <div className="font-mono text-2xl font-extrabold text-fm-amber">
                     {metrics.openFollowUps}
                   </div>
-                  <div className="text-xs font-bold text-[#E2E8F0]">งานเยี่ยมติดตามเปิดอยู่</div>
+                  <div className="text-sm font-bold text-fm-paper-tint">งานเยี่ยมติดตามเปิดอยู่</div>
                 </div>
               </div>
             </div>
@@ -135,7 +136,7 @@ export function DashboardTab({
               <button
                 type="button"
                 onClick={() => onNavigateTab('brief')}
-                className="fm-btn border-[#F0F4F8] bg-[#27272A] text-sm text-[#F0F4F8] hover:bg-[#1D4ED8]"
+                className="fm-btn border-fm-canvas bg-fm-ink-secondary text-sm text-fm-canvas hover:bg-fm-violet"
               >
                 <span>เปิดสรุปประชุม 20:30</span>
               </button>
@@ -146,7 +147,7 @@ export function DashboardTab({
                 aria-label="เลือกรอบสัปดาห์"
                 value={selectedPeriodId}
                 onChange={(e) => onSelectPeriod(e.target.value)}
-                className="min-h-[48px] w-full max-w-full rounded-xl border-2 border-[#F0F4F8] bg-[#27272A] px-3 py-2 text-sm font-bold text-[#F0F4F8] sm:w-auto"
+                className="min-h-[48px] w-full max-w-full rounded-xl border-2 border-fm-canvas bg-fm-ink-secondary px-3 py-2 text-sm font-bold text-fm-canvas sm:w-auto"
               >
                 {periods.map((p) => {
                   const statusLabel =
@@ -158,8 +159,8 @@ export function DashboardTab({
                           ? 'สรุปผลแล้ว'
                           : 'ปิดรอบ';
                   return (
-                    <option key={p.id} value={p.id} className="bg-[#141413] text-[#F0F4F8]">
-                      {p.periodKey} ({p.startDate} – {p.endDate}) {statusLabel}
+                    <option key={p.id} value={p.id} className="bg-fm-ink text-fm-canvas">
+                      {formatPeriodLabel(p)} · {statusLabel}
                     </option>
                   );
                 })}
@@ -179,72 +180,72 @@ export function DashboardTab({
         {/* Right 2x2 Tactile KPI Matrix (5 cols) */}
         <section
           aria-label="ตัวชี้วัดหลักประจำสัปดาห์"
-          className="fm-panel grid min-w-0 grid-cols-1 divide-y-2 divide-[#141413] overflow-hidden sm:grid-cols-2 sm:divide-y-0 lg:col-span-5"
+          className="fm-panel grid min-w-0 grid-cols-1 divide-y-2 divide-fm-ink overflow-hidden sm:grid-cols-2 sm:divide-y-0 lg:col-span-5"
         >
-          <div className="flex flex-col justify-between border-b-2 border-[#141413] bg-[#C8FF00] p-5 sm:border-r-2">
+          <div className="flex flex-col justify-between border-b-2 border-fm-ink bg-fm-lime p-5 sm:border-r-2">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="font-display text-lg font-extrabold text-[#141413]">
+              <h2 className="font-display text-lg font-extrabold text-fm-ink">
                 รายงานที่ส่งแล้ว
               </h2>
-              <CheckCircle2 className="h-5 w-5 text-[#141413]" aria-hidden="true" />
+              <CheckCircle2 className="h-5 w-5 text-fm-ink" aria-hidden="true" />
             </div>
-            <div className="tabular-nums my-3 font-mono text-4xl font-extrabold text-[#141413]">
+            <div className="tabular-nums my-3 font-mono text-4xl font-extrabold text-fm-ink">
               {metrics.submittedReports}/{metrics.expectedReports}
             </div>
-            <p className="text-sm font-bold text-[#141413]">
+            <p className="text-sm font-bold text-fm-ink">
               กลุ่มพันธกิจใช้งานทั้งหมด {metrics.activeGroups} กลุ่ม
             </p>
           </div>
 
-          <div className="flex flex-col justify-between border-b-2 border-[#141413] bg-[#FEF3C7] p-5">
+          <div className="flex flex-col justify-between border-b-2 border-fm-ink bg-fm-amber-soft p-5">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="font-display text-lg font-extrabold text-[#141413]">
+              <h2 className="font-display text-lg font-extrabold text-fm-ink">
                 ค้างส่ง / ร่างส่วนตัว
               </h2>
-              <Clock className="h-5 w-5 text-[#141413]" aria-hidden="true" />
+              <Clock className="h-5 w-5 text-fm-ink" aria-hidden="true" />
             </div>
-            <div className="tabular-nums my-3 font-mono text-4xl font-extrabold text-[#141413]">
+            <div className="tabular-nums my-3 font-mono text-4xl font-extrabold text-fm-ink">
               {metrics.missingReports}
             </div>
-            <p className="text-sm font-bold text-[#27272A]">
+            <p className="text-sm font-bold text-fm-ink-secondary">
               ส่งหลังกำหนด 20:00 น. {metrics.lateReports} กลุ่ม
             </p>
           </div>
 
-          <div className="flex flex-col justify-between bg-[#DBEAFE] p-5 sm:border-r-2 sm:border-[#141413]">
+          <div className="flex flex-col justify-between bg-fm-violet-soft p-5 sm:border-r-2 sm:border-fm-ink">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="font-display text-lg font-extrabold text-[#141413]">
+              <h2 className="font-display text-lg font-extrabold text-fm-ink">
                 ผู้เข้าร่วมสัปดาห์นี้
               </h2>
-              <Users className="h-5 w-5 text-[#141413]" aria-hidden="true" />
+              <Users className="h-5 w-5 text-fm-ink" aria-hidden="true" />
             </div>
-            <div className="tabular-nums my-3 font-mono text-4xl font-extrabold text-[#141413]">
+            <div className="tabular-nums my-3 font-mono text-4xl font-extrabold text-fm-ink">
               {metrics.periodAttendance}
             </div>
-            <p className="text-sm font-bold text-[#141413]">
+            <p className="text-sm font-bold text-fm-ink">
               ผู้เยี่ยมใหม่ {metrics.newVisitors} · กลับมาเยี่ยม {metrics.returningVisitors}
             </p>
           </div>
 
           <div
             className={`flex flex-col justify-between p-5 ${
-              metrics.blockedReports > 0 ? 'bg-[#FFE4E6]' : 'bg-[#FFFFFF]'
+              metrics.blockedReports > 0 ? 'bg-fm-coral-soft' : 'bg-fm-paper'
             }`}
           >
             <div className="flex items-center justify-between gap-2">
-              <h2 className="font-display text-lg font-extrabold text-[#141413]">
+              <h2 className="font-display text-lg font-extrabold text-fm-ink">
                 ติดปัญหาส่งต่อ
               </h2>
               {metrics.blockedReports > 0 ? (
-                <ShieldAlert className="h-5 w-5 text-[#BE123C]" aria-hidden="true" />
+                <ShieldAlert className="h-5 w-5 text-fm-coral" aria-hidden="true" />
               ) : (
-                <UserPlus className="h-5 w-5 text-[#141413]" aria-hidden="true" />
+                <UserPlus className="h-5 w-5 text-fm-ink" aria-hidden="true" />
               )}
             </div>
-            <div className="tabular-nums my-3 font-mono text-4xl font-extrabold text-[#141413]">
+            <div className="tabular-nums my-3 font-mono text-4xl font-extrabold text-fm-ink">
               {metrics.blockedReports}
             </div>
-            <p className="text-sm font-bold text-[#27272A]">
+            <p className="text-sm font-bold text-fm-ink-secondary">
               {metrics.blockedReports > 0
                 ? 'รอผู้ดูแลระบบตรวจสอบและปลดล็อก'
                 : 'เส้นทางอนุมัติปกติครบทุกบอดี้'}
@@ -257,8 +258,8 @@ export function DashboardTab({
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Body Breakdown Ledger (7 cols) */}
         <section className="fm-panel min-w-0 overflow-hidden lg:col-span-7">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#141413] bg-[#E2E8F0] px-6 py-4">
-            <h2 className="font-display text-2xl font-extrabold text-[#141413]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-fm-ink bg-fm-paper-tint px-6 py-4">
+            <h2 className="font-display text-2xl font-extrabold text-fm-ink">
               สรุปยอดแยกตามสายงานบอดี้
             </h2>
             <a
@@ -271,35 +272,35 @@ export function DashboardTab({
           </div>
 
           {/* Mobile Stacked Cards (prevents horizontal table truncation on 390px screens) */}
-          <div className="divide-y-2 divide-[#141413] md:hidden">
+          <div className="divide-y-2 divide-fm-ink md:hidden">
             {bodyBreakdown.map((b) => (
-              <div key={b.bodyId} className="space-y-3 bg-[var(--fm-paper)] p-4">
+              <div key={b.bodyId} className="space-y-3 bg-fm-paper p-4">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-base font-extrabold text-[#141413]">{b.bodyName}</span>
-                  <span className="rounded-md border border-[#141413] bg-[#E2E8F0] px-2 py-0.5 font-mono text-xs font-bold text-[#141413]">
+                  <span className="text-base font-extrabold text-fm-ink">{b.bodyName}</span>
+                  <span className="rounded-md border border-fm-ink bg-fm-paper-tint px-2 py-0.5 font-mono text-sm font-bold text-fm-ink">
                     {b.bodyCode}
                   </span>
                 </div>
                 <div className="tabular-nums grid grid-cols-3 gap-2 text-center font-mono text-sm sm:grid-cols-5">
-                  <div className="rounded-lg border border-[#141413] bg-[var(--fm-canvas)] p-2">
-                    <div className="text-xs font-bold">ทั้งหมด</div>
+                  <div className="rounded-lg border border-fm-ink bg-fm-canvas p-2">
+                    <div className="text-sm font-bold">ทั้งหมด</div>
                     <div className="font-extrabold">{b.expectedReports}</div>
                   </div>
-                  <div className="rounded-lg border border-[#141413] bg-[var(--fm-canvas)] p-2">
-                    <div className="text-xs font-bold">ส่งแล้ว</div>
-                    <div className="font-extrabold text-[#1D4ED8]">{b.submittedReports}</div>
+                  <div className="rounded-lg border border-fm-ink bg-fm-canvas p-2">
+                    <div className="text-sm font-bold">ส่งแล้ว</div>
+                    <div className="font-extrabold text-fm-violet">{b.submittedReports}</div>
                   </div>
-                  <div className="rounded-lg border border-[#141413] bg-[var(--fm-canvas)] p-2">
-                    <div className="text-xs font-bold">อนุมัติ</div>
-                    <div className="font-extrabold text-[#047857]">{b.approvedReports}</div>
+                  <div className="rounded-lg border border-fm-ink bg-fm-canvas p-2">
+                    <div className="text-sm font-bold">อนุมัติ</div>
+                    <div className="font-extrabold text-fm-emerald">{b.approvedReports}</div>
                   </div>
-                  <div className="rounded-lg border border-[#141413] bg-[var(--fm-canvas)] p-2">
-                    <div className="text-xs font-bold">ติดขัด</div>
-                    <div className="font-extrabold text-[#BE123C]">{b.blockedReports}</div>
+                  <div className="rounded-lg border border-fm-ink bg-fm-canvas p-2">
+                    <div className="text-sm font-bold">ติดขัด</div>
+                    <div className="font-extrabold text-fm-coral">{b.blockedReports}</div>
                   </div>
-                  <div className="rounded-lg border border-[#141413] bg-[#C8FF00] p-2">
-                    <div className="text-xs font-bold">คนรวม</div>
-                    <div className="font-extrabold text-[#141413]">{b.attendance}</div>
+                  <div className="rounded-lg border border-fm-ink bg-fm-lime p-2">
+                    <div className="text-sm font-bold">คนรวม</div>
+                    <div className="font-extrabold text-fm-ink">{b.attendance}</div>
                   </div>
                 </div>
               </div>
@@ -309,7 +310,7 @@ export function DashboardTab({
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[580px] border-collapse text-left">
               <thead>
-                <tr className="border-b-2 border-[#141413] bg-[#F0F4F8] text-sm font-extrabold text-[#141413]">
+                <tr className="border-b-2 border-fm-ink bg-fm-canvas text-sm font-extrabold text-fm-ink">
                   <th className="py-3.5 pl-6 pr-4">บอดี้พันธกิจ</th>
                   <th className="px-3 py-3.5 text-right">ทั้งหมด</th>
                   <th className="px-3 py-3.5 text-right">ส่งแล้ว</th>
@@ -318,28 +319,28 @@ export function DashboardTab({
                   <th className="py-3.5 pl-3 pr-6 text-right">ผู้เข้าร่วม</th>
                 </tr>
               </thead>
-              <tbody className="tabular-nums divide-y-2 divide-[#141413] text-base">
+              <tbody className="tabular-nums divide-y-2 divide-fm-ink text-base">
                 {bodyBreakdown.map((b) => (
-                  <tr key={b.bodyId} className="bg-white transition hover:bg-[#F0F4F8]">
-                    <td className="py-4 pl-6 pr-4 font-extrabold text-[#141413]">
+                  <tr key={b.bodyId} className="bg-white transition hover:bg-fm-canvas">
+                    <td className="py-4 pl-6 pr-4 font-extrabold text-fm-ink">
                       {b.bodyName}
-                      <span className="ml-2 rounded-md border border-[#141413] bg-[#E2E8F0] px-2 py-0.5 font-mono text-xs font-bold text-[#141413]">
+                      <span className="ml-2 rounded-md border border-fm-ink bg-fm-paper-tint px-2 py-0.5 font-mono text-sm font-bold text-fm-ink">
                         {b.bodyCode}
                       </span>
                     </td>
                     <td className="px-3 py-4 text-right font-mono font-bold">
                       {b.expectedReports}
                     </td>
-                    <td className="px-3 py-4 text-right font-mono font-extrabold text-[#1D4ED8]">
+                    <td className="px-3 py-4 text-right font-mono font-extrabold text-fm-violet">
                       {b.submittedReports}
                     </td>
-                    <td className="px-3 py-4 text-right font-mono font-extrabold text-[#047857]">
+                    <td className="px-3 py-4 text-right font-mono font-extrabold text-fm-emerald">
                       {b.approvedReports}
                     </td>
-                    <td className="px-3 py-4 text-right font-mono font-extrabold text-[#BE123C]">
+                    <td className="px-3 py-4 text-right font-mono font-extrabold text-fm-coral">
                       {b.blockedReports}
                     </td>
-                    <td className="py-4 pl-3 pr-6 text-right font-mono text-lg font-extrabold text-[#141413]">
+                    <td className="py-4 pl-3 pr-6 text-right font-mono text-lg font-extrabold text-fm-ink">
                       {b.attendance}
                     </td>
                   </tr>
@@ -351,30 +352,30 @@ export function DashboardTab({
 
         {/* Live Group Feed Strip (5 cols) */}
         <section className="fm-panel min-w-0 overflow-hidden lg:col-span-5">
-          <div className="flex items-center justify-between gap-2 border-b-2 border-[#141413] bg-[#C8FF00] px-6 py-4">
-            <h2 className="font-display text-2xl font-extrabold text-[#141413]">
+          <div className="flex items-center justify-between gap-2 border-b-2 border-fm-ink bg-fm-lime px-6 py-4">
+            <h2 className="font-display text-2xl font-extrabold text-fm-ink">
               รายชื่อกลุ่มบ้านทั้งหมด ({workspace.groups.length})
             </h2>
             <button
               type="button"
               onClick={() => onNavigateTab('map')}
-              className="fm-btn fm-btn-paper min-h-[48px] px-3.5 py-1.5 text-xs"
+              className="fm-btn fm-btn-paper min-h-[48px] px-3.5 py-1.5 text-sm"
             >
               ดูแผนที่
             </button>
           </div>
 
-          <div className="divide-y-2 divide-[#141413]">
+          <div className="divide-y-2 divide-fm-ink">
             {workspace.groups.map((g) => (
               <button
                 key={g.id}
                 type="button"
                 onClick={() => onOpenGroupReport(g.id)}
-                className="flex w-full flex-wrap items-center justify-between gap-3 bg-[var(--fm-paper)] px-6 py-4 text-left transition-colors hover:bg-[#F0F4F8]"
+                className="flex w-full flex-wrap items-center justify-between gap-3 bg-fm-paper px-6 py-4 text-left transition-colors hover:bg-fm-canvas"
               >
                 <div>
-                  <div className="text-base font-extrabold text-[#141413]">{g.nameTh}</div>
-                  <div className="text-sm font-medium text-[#27272A]">
+                  <div className="text-base font-extrabold text-fm-ink">{g.nameTh}</div>
+                  <div className="text-sm font-medium text-fm-ink-secondary">
                     อ.{g.district} · {g.bodyName}
                   </div>
                 </div>

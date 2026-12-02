@@ -8,8 +8,9 @@ import {
   UserCheck,
   UserPlus,
   Users,
-} from 'lucide-react';
+} from '@/components/icons';
 import { apiRequest } from '@/lib/api-client';
+import { Notice } from './ui/Notice';
 import { normalizeThaiPhone } from '@/lib/phone';
 import type { WorkspacePayload } from '@/lib/types';
 
@@ -121,13 +122,13 @@ export function PastoralCareTab({
   return (
     <div className="space-y-6">
       {isPiiMaskedView && (
-        <section className="fm-panel flex items-start gap-3.5 bg-[#DBEAFE] p-5 text-[#141413]">
+        <section className="fm-panel flex items-start gap-3.5 bg-fm-violet-soft p-5 text-fm-ink">
           <Lock className="mt-0.5 h-6 w-6 shrink-0" aria-hidden="true" />
           <div>
-            <h1 className="font-display text-xl font-extrabold text-[#141413]">
+            <h1 className="font-display text-xl font-extrabold text-fm-ink">
               ซ่อนเบอร์โทรส่วนตัวอัตโนมัติ
             </h1>
-            <p className="mt-1 text-base font-medium text-[#141413]">
+            <p className="mt-1 text-base font-medium text-fm-ink">
               ในมุมมองภาพรวม (เช่น ศิษยาภิบาล) ระบบจะซ่อนเบอร์โทรและชื่อจริงรายบุคคลเพื่อความเป็นส่วนตัว
             </p>
           </div>
@@ -135,25 +136,16 @@ export function PastoralCareTab({
       )}
 
       {msg && (
-        <div
-          role="alert"
-          className={`fm-panel p-4 text-base font-extrabold ${
-            msg.type === 'ok'
-              ? 'bg-[#C8FF00] text-[#141413]'
-              : 'bg-[#FFE4E6] text-[#881337]'
-          }`}
-        >
-          {msg.text}
-        </div>
+        <Notice tone={msg.type === 'ok' ? 'success' : 'error'}>{msg.text}</Notice>
       )}
 
       {/* Visitor Registration Bento Form (DEC-10 PDPA) */}
       <form onSubmit={handleRegisterVisitor} className="fm-panel overflow-hidden">
-        <div className="flex items-center justify-between gap-3 border-b-2 border-[#141413] bg-[#C8FF00] px-6 py-4">
-          <h2 className="font-display text-2xl font-extrabold text-[#141413]">
+        <div className="flex items-center justify-between gap-3 border-b-2 border-fm-ink bg-fm-lime px-6 py-4">
+          <h2 className="font-display text-2xl font-extrabold text-fm-ink">
             บันทึกผู้เยี่ยมใหม่
           </h2>
-          <UserPlus className="h-6 w-6 text-[#141413]" aria-hidden="true" />
+          <UserPlus className="h-6 w-6 text-fm-ink" aria-hidden="true" />
         </div>
 
         <div className="space-y-4 p-6">
@@ -194,13 +186,13 @@ export function PastoralCareTab({
             />
           </div>
 
-          <div className="flex flex-col justify-between gap-3 border-t-2 border-dashed border-[#141413]/30 pt-4 sm:flex-row sm:items-center">
-            <label className="flex min-h-[48px] cursor-pointer items-center gap-3 text-base font-bold text-[#141413]">
+          <div className="flex flex-col justify-between gap-3 border-t-2 border-dashed border-fm-ink/30 pt-4 sm:flex-row sm:items-center">
+            <label className="flex min-h-[48px] cursor-pointer items-center gap-3 text-base font-bold text-fm-ink">
               <input
                 type="checkbox"
                 checked={consent}
                 onChange={(e) => setConsent(e.target.checked)}
-                className="h-5 w-5 accent-[#1D4ED8]"
+                className="h-5 w-5 accent-fm-violet"
               />
               <span>ผู้เยี่ยมยินยอมให้เก็บเบอร์โทรเพื่อติดต่อเยี่ยมเยียน</span>
             </label>
@@ -217,22 +209,22 @@ export function PastoralCareTab({
 
       {/* Follow-Up Queue Ledger */}
       <section className="fm-panel overflow-hidden">
-        <div className="flex items-center justify-between gap-3 border-b-2 border-[#141413] bg-[#E2E8F0] px-6 py-4">
-          <h2 className="font-display text-2xl font-extrabold text-[#141413]">
+        <div className="flex items-center justify-between gap-3 border-b-2 border-fm-ink bg-fm-paper-tint px-6 py-4">
+          <h2 className="font-display text-2xl font-extrabold text-fm-ink">
             คิวงานเยี่ยมติดตามอภิบาล ({workspace.followUps.length} รายการ)
           </h2>
-          <ClipboardList className="h-6 w-6 text-[#1D4ED8]" aria-hidden="true" />
+          <ClipboardList className="h-6 w-6 text-fm-violet" aria-hidden="true" />
         </div>
 
-        <div className="divide-y-2 divide-[#141413]">
+        <div className="divide-y-2 divide-fm-ink">
           {workspace.followUps.map((f) => (
             <div
               key={f.id}
               className="flex flex-col justify-between gap-3 bg-white px-6 py-4 sm:flex-row sm:items-center"
             >
               <div>
-                <div className="text-base font-extrabold text-[#141413]">{f.title}</div>
-                <div className="text-sm font-medium text-[#27272A]">
+                <div className="text-base font-extrabold text-fm-ink">{f.title}</div>
+                <div className="text-sm font-medium text-fm-ink-secondary">
                   {f.groupName} {f.notes ? `· ${f.notes}` : ''}
                 </div>
               </div>
@@ -244,7 +236,7 @@ export function PastoralCareTab({
                         type="button"
                         disabled={busy}
                         onClick={() => handleFollowUpStatus(f.id, 'in_progress')}
-                        className="fm-btn bg-[#DBEAFE] px-3.5 py-1.5 text-sm text-[#141413]"
+                        className="fm-btn bg-fm-violet-soft px-3.5 py-1.5 text-sm text-fm-ink"
                       >
                         <span>กำลังติดตาม</span>
                       </button>
@@ -260,7 +252,7 @@ export function PastoralCareTab({
                     </button>
                   </>
                 ) : (
-                  <span className="fm-sticker bg-[#C8FF00] text-[#141413]">
+                  <span className="fm-sticker bg-fm-lime text-fm-ink">
                     ดำเนินการเสร็จสิ้น
                   </span>
                 )}
@@ -273,28 +265,28 @@ export function PastoralCareTab({
       {/* Visitors & Members Split Ledgers */}
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="fm-panel overflow-hidden">
-          <div className="flex items-center justify-between gap-2 border-b-2 border-[#141413] bg-[#DBEAFE] px-6 py-4">
-            <h2 className="font-display text-2xl font-extrabold text-[#141413]">
+          <div className="flex items-center justify-between gap-2 border-b-2 border-fm-ink bg-fm-violet-soft px-6 py-4">
+            <h2 className="font-display text-2xl font-extrabold text-fm-ink">
               ทำเนียบผู้เยี่ยม ({workspace.visitors.length})
             </h2>
-            <UserCheck className="h-6 w-6 text-[#141413]" aria-hidden="true" />
+            <UserCheck className="h-6 w-6 text-fm-ink" aria-hidden="true" />
           </div>
 
-          <div className="divide-y-2 divide-[#141413]">
+          <div className="divide-y-2 divide-fm-ink">
             {workspace.visitors.map((v) => (
               <div
                 key={v.id}
                 className="flex flex-col justify-between gap-3 bg-white px-6 py-4 sm:flex-row sm:items-center"
               >
                 <div>
-                  <div className="text-base font-extrabold text-[#141413]">{v.fullName}</div>
-                  <div className="text-sm font-medium text-[#27272A]">
+                  <div className="text-base font-extrabold text-fm-ink">{v.fullName}</div>
+                  <div className="text-sm font-medium text-fm-ink-secondary">
                     {v.originGroupName} · โทร: {v.phone ?? 'ไม่ระบุ'} · PDPA:{' '}
                     {v.consentForContact ? 'ยินยอมแล้ว' : 'ยังไม่ให้เบอร์'}
                   </div>
                 </div>
                 {v.convertedMemberId ? (
-                  <span className="fm-sticker bg-[#C8FF00] text-[#141413]">
+                  <span className="fm-sticker bg-fm-lime text-fm-ink">
                     โอนเป็นสมาชิกแล้ว
                   </span>
                 ) : (
@@ -315,26 +307,26 @@ export function PastoralCareTab({
         </section>
 
         <section className="fm-panel overflow-hidden">
-          <div className="flex items-center justify-between gap-2 border-b-2 border-[#141413] bg-[#FEF3C7] px-6 py-4">
-            <h2 className="font-display text-2xl font-extrabold text-[#141413]">
+          <div className="flex items-center justify-between gap-2 border-b-2 border-fm-ink bg-fm-amber-soft px-6 py-4">
+            <h2 className="font-display text-2xl font-extrabold text-fm-ink">
               สมาชิกกลุ่มพันธกิจบ้าน ({workspace.members.length})
             </h2>
-            <Users className="h-6 w-6 text-[#141413]" aria-hidden="true" />
+            <Users className="h-6 w-6 text-fm-ink" aria-hidden="true" />
           </div>
 
-          <div className="max-h-[460px] divide-y-2 divide-[#141413] overflow-y-auto">
+          <div className="max-h-[460px] divide-y-2 divide-fm-ink overflow-y-auto">
             {workspace.members.map((m) => (
               <div
                 key={m.membershipId}
                 className="flex items-center justify-between gap-3 bg-white px-6 py-3.5"
               >
                 <div>
-                  <div className="text-base font-extrabold text-[#141413]">{m.fullName}</div>
-                  <div className="text-sm font-medium text-[#27272A]">
+                  <div className="text-base font-extrabold text-fm-ink">{m.fullName}</div>
+                  <div className="text-sm font-medium text-fm-ink-secondary">
                     {m.groupName} · โทร: {m.phone ?? '-'}
                   </div>
                 </div>
-                <span className="fm-sticker bg-[#E2E8F0] text-[#141413]">
+                <span className="fm-sticker bg-fm-paper-tint text-fm-ink">
                   {m.membershipRole}
                 </span>
               </div>

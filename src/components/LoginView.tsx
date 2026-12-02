@@ -1,5 +1,6 @@
 'use client';
 
+import { Notice } from './ui/Notice';
 import { useState } from 'react';
 import {
   ArrowUpRight,
@@ -9,7 +10,7 @@ import {
   Sparkles,
   UserCheck,
   Zap,
-} from 'lucide-react';
+} from '@/components/icons';
 import { apiRequest } from '@/lib/api-client';
 import type { DemoAccountOption } from '@/lib/types';
 
@@ -69,27 +70,27 @@ export function LoginView({
   }
 
   return (
-    <div className="min-h-screen overflow-x-hidden px-4 py-6 text-[#141413] sm:py-8">
+    <div className="min-h-screen overflow-x-hidden px-4 py-6 text-fm-ink sm:py-8">
       <div className="mx-auto max-w-6xl space-y-6">
         {/* Bento Hero Banner */}
         <section className="fm-panel-ink relative overflow-hidden p-5 sm:p-8">
           <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
             <div className="max-w-2xl">
-              <h1 className="font-display text-3xl font-extrabold tracking-tight text-[#F0F4F8] sm:text-5xl">
+              <h1 className="font-display text-3xl font-extrabold tracking-tight text-fm-canvas sm:text-5xl">
                 FaithMap · พันธกิจบ้านกาฬสินธุ์
               </h1>
-              <p className="mt-3 text-lg font-medium text-[#E2E8F0]">
+              <p className="mt-3 text-lg font-medium text-fm-paper-tint">
                 ระบบส่งรายงานกลุ่มบ้านประจำสัปดาห์ ครบจบใน 3 ขั้นตอน ติดตามดูแลสมาชิก
                 และสรุปประชุมผู้นำวันอาทิตย์ 20:30 น.
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
-              <span className="fm-sticker bg-[#C8FF00] text-[#141413]">
+              <span className="fm-sticker bg-fm-lime text-fm-ink">
                 <Zap className="h-4 w-4" aria-hidden="true" />
                 <span>ส่งรายงานง่าย 3 ขั้นตอน</span>
               </span>
-              <span className="fm-sticker bg-[#FFB703] text-[#141413]">
+              <span className="fm-sticker bg-fm-amber text-fm-ink">
                 <Sparkles className="h-4 w-4" aria-hidden="true" />
                 <span>18 อำเภอกาฬสินธุ์</span>
               </span>
@@ -98,29 +99,24 @@ export function LoginView({
         </section>
 
         {errorMsg && (
-          <div
-            role="alert"
-            className="fm-panel bg-[#FFE4E6] p-4 text-base font-bold text-[#881337]"
-          >
-            {errorMsg}
-          </div>
+          <Notice tone="error">{errorMsg}</Notice>
         )}
 
         <div className="grid gap-6 lg:grid-cols-12">
           {/* Login Studio Deck */}
           <section className="fm-panel p-6 sm:p-7 lg:col-span-5">
-            <div className="mb-5 flex items-center justify-between gap-3 border-b-2 border-[#141413] pb-4">
-              <h2 className="font-display text-2xl font-extrabold text-[#141413]">
+            <div className="mb-5 flex items-center justify-between gap-3 border-b-2 border-fm-ink pb-4">
+              <h2 className="font-display text-2xl font-extrabold text-fm-ink">
                 เข้าสู่ระบบผู้นำพันธกิจ
               </h2>
-              <Lock className="h-6 w-6 text-[#1D4ED8]" aria-hidden="true" />
+              <Lock className="h-6 w-6 text-fm-violet" aria-hidden="true" />
             </div>
 
             <button
               type="button"
               disabled={loading}
               onClick={handleLineDemoConnect}
-              className="fm-btn mb-5 min-h-[54px] w-full bg-[#007530] text-base text-white hover:bg-[#005c25]"
+              className="fm-btn mb-5 min-h-[54px] w-full bg-fm-line text-base text-fm-paper hover:bg-fm-line-hover"
             >
               <MessageCircle className="h-5 w-5" aria-hidden="true" />
               <span>เข้าสู่ระบบด้วย LINE</span>
@@ -128,12 +124,12 @@ export function LoginView({
 
             <form
               onSubmit={handlePasswordLogin}
-              className="space-y-4 border-t-2 border-dashed border-[#141413]/30 pt-5"
+              className="space-y-4 border-t-2 border-dashed border-fm-ink/30 pt-5"
             >
               <div>
                 <label
                   htmlFor="fm-login-user"
-                  className="mb-1.5 block text-base font-bold text-[#141413]"
+                  className="mb-1.5 block text-base font-bold text-fm-ink"
                 >
                   ชื่อผู้ใช้ (Username)
                 </label>
@@ -151,7 +147,7 @@ export function LoginView({
               <div>
                 <label
                   htmlFor="fm-login-pass"
-                  className="mb-1.5 block text-base font-bold text-[#141413]"
+                  className="mb-1.5 block text-base font-bold text-fm-ink"
                 >
                   รหัสผ่าน (Password)
                 </label>
@@ -163,9 +159,9 @@ export function LoginView({
                   className="fm-input w-full"
                   required
                 />
-                <p className="mt-2 text-sm font-medium text-[#27272A]">
+                <p className="mt-2 text-sm font-medium text-fm-ink-secondary">
                   รหัสผ่านเริ่มต้นสำหรับบัญชีนำร่อง:{' '}
-                  <code className="rounded-md border border-[#141413] bg-[#E2E8F0] px-2 py-0.5 font-mono font-bold text-[#141413]">
+                  <code className="rounded-md border border-fm-ink bg-fm-paper-tint px-2 py-0.5 font-mono font-bold text-fm-ink">
                     FaithMap2026!
                   </code>
                 </p>
@@ -185,40 +181,40 @@ export function LoginView({
           {/* Role Switcher Bento Deck */}
           {demoEnabled && (
             <section className="fm-panel overflow-hidden lg:col-span-7">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#141413] bg-[#E2E8F0] px-6 py-4">
-                <h2 className="font-display text-2xl font-extrabold text-[#141413]">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-fm-ink bg-fm-paper-tint px-6 py-4">
+                <h2 className="font-display text-2xl font-extrabold text-fm-ink">
                   เลือกชื่อผู้นำเพื่อเข้าใช้งานทันที
                 </h2>
-                <UserCheck className="h-6 w-6 text-[#1D4ED8]" aria-hidden="true" />
+                <UserCheck className="h-6 w-6 text-fm-violet" aria-hidden="true" />
               </div>
 
-              <p className="border-b-2 border-[#141413] bg-[#F0F4F8] px-6 py-3 text-base font-medium text-[#27272A]">
+              <p className="border-b-2 border-fm-ink bg-fm-canvas px-6 py-3 text-base font-medium text-fm-ink-secondary">
                 แตะที่ชื่อผู้นำเพื่อทดสอบการส่งรายงาน ตรวจทาน อนุมัติ และดูข้อมูลในมุมมองของแต่ละตำแหน่ง
               </p>
 
-              <div className="divide-y-2 divide-[#141413]">
+              <div className="divide-y-2 divide-fm-ink">
                 {demoAccounts.map((acc) => (
                   <button
                     key={acc.id}
                     type="button"
                     disabled={loading}
                     onClick={() => handleDemoSwitch(acc.id)}
-                    className="flex min-h-[60px] w-full items-center justify-between gap-3 bg-white px-6 py-3.5 text-left transition hover:bg-[#C8FF00]/40 disabled:opacity-60"
+                    className="flex min-h-[60px] w-full items-center justify-between gap-3 bg-white px-6 py-3.5 text-left transition hover:bg-fm-lime/40 disabled:opacity-60"
                   >
                     <div>
-                      <div className="text-base font-extrabold text-[#141413]">
+                      <div className="text-base font-extrabold text-fm-ink">
                         {acc.displayName}
                       </div>
-                      <div className="font-mono text-sm font-medium text-[#27272A]">
+                      <div className="font-mono text-sm font-medium text-fm-ink-secondary">
                         @{acc.username}
                       </div>
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <span className="fm-sticker bg-[#DBEAFE] text-[#141413]">
+                      <span className="fm-sticker bg-fm-violet-soft text-fm-ink">
                         {acc.systemRole}
                       </span>
-                      <ArrowUpRight className="h-5 w-5 text-[#141413]" aria-hidden="true" />
+                      <ArrowUpRight className="h-5 w-5 text-fm-ink" aria-hidden="true" />
                     </div>
                   </button>
                 ))}

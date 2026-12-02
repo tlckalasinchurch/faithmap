@@ -41,9 +41,9 @@ export function Home({
   return (
     <section className="space-y-5">
       <div>
-        <p className="text-lg text-[#27272A]">สวัสดี</p>
-        <h2 className="text-3xl font-extrabold leading-tight text-[#141413]">{data.actor.user.displayName}</h2>
-        <p className="mt-1 text-xl font-semibold text-[#1D4ED8]">{miniRoleLabel(data.actor)}</p>
+        <p className="text-lg text-fm-ink-secondary">สวัสดี</p>
+        <h2 className="text-3xl font-extrabold leading-tight text-fm-ink">{data.actor.user.displayName}</h2>
+        <p className="mt-1 text-xl font-semibold text-fm-violet">{miniRoleLabel(data.actor)}</p>
       </div>
       {noRole && (
         <Notice tone="info">บัญชีของคุณกำลังรอรับหน้าที่ เมื่อผู้ดูแลระบบมอบหมายแล้ว เมนูอื่นจะแสดงที่นี่</Notice>
@@ -79,9 +79,9 @@ export function Groups({ data }: { data: WorkspacePayload }) {
       {data.groups.length === 0 && <Notice tone="info">ยังไม่มีกลุ่มที่คุณดูแล</Notice>}
       <ul className="space-y-3">
         {data.groups.map((g) => (
-          <li key={g.id} className="space-y-1 border-2 border-[#141413] bg-white p-4">
+          <li key={g.id} className="space-y-1 border-2 border-fm-ink bg-white p-4">
             <p className="text-xl font-bold">{g.nameTh}</p>
-            <p className="text-lg text-[#27272A]">
+            <p className="text-lg text-fm-ink-secondary">
               อำเภอ{g.district}
               {g.meetingDayOfWeek ? ` · วัน${DAYS[g.meetingDayOfWeek] ?? ''}` : ''}
               {g.meetingTimeLocal ? ` · ${g.meetingTimeLocal} น.` : ''}
@@ -129,14 +129,14 @@ export function Growth() {
       {rows?.length === 0 && <Notice tone="info">ยังไม่มีข้อมูลการเติบโต</Notice>}
       <ul className="space-y-3">
         {rows?.map((r) => (
-          <li key={r.id} className="space-y-1 border-2 border-[#141413] bg-white p-4 text-lg">
+          <li key={r.id} className="space-y-1 border-2 border-fm-ink bg-white p-4 text-lg">
             <p className="text-xl font-bold">{r.memberName}</p>
-            {r.groupName && <p className="text-[#27272A]">{r.groupName}</p>}
+            {r.groupName && <p className="text-fm-ink-secondary">{r.groupName}</p>}
             {r.conversionDateRaw && <p>วันรับเชื่อ: {r.conversionDateRaw}</p>}
             {r.discipleshipGoalRaw && <p>เป้าหมาย: {r.discipleshipGoalRaw}</p>}
             {r.targetTimeframeRaw && <p>ภายใน: {r.targetTimeframeRaw}</p>}
             {r.disciplerNameRaw && <p>ผู้ดูแลการเติบโต: {r.disciplerNameRaw}</p>}
-            <p className="font-semibold text-[#1D4ED8]">สถานะข้อมูล: {GROWTH_STATUS_TH[r.verificationStatus] ?? r.verificationStatus}</p>
+            <p className="font-semibold text-fm-violet">สถานะข้อมูล: {GROWTH_STATUS_TH[r.verificationStatus] ?? r.verificationStatus}</p>
           </li>
         ))}
       </ul>
@@ -162,7 +162,7 @@ export function Notifications({ data, reload }: { data: WorkspacePayload; reload
       {data.notifications.length === 0 && <Notice tone="info">ยังไม่มีการแจ้งเตือน</Notice>}
       <ul className="space-y-3">
         {data.notifications.map((n) => (
-          <li key={n.id} className={`space-y-1 border-2 border-[#141413] p-4 ${n.readAt ? 'bg-white' : 'bg-[#DBEAFE]'}`}>
+          <li key={n.id} className={`space-y-1 border-2 border-fm-ink p-4 ${n.readAt ? 'bg-white' : 'bg-fm-violet-soft'}`}>
             <p className="text-xl font-bold">{n.title}</p>
             <p className="text-lg leading-relaxed">{n.body}</p>
           </li>
@@ -225,7 +225,7 @@ export function Approvals() {
       {rows?.length === 0 && <Notice tone="info">ไม่มีคำขอที่รออนุมัติ</Notice>}
       <ul className="space-y-4">
         {rows?.map((r) => (
-          <li key={r.id} className="space-y-3 border-2 border-[#141413] bg-white p-4">
+          <li key={r.id} className="space-y-3 border-2 border-fm-ink bg-white p-4">
             <p className="text-xl font-bold">{r.requestedName}</p>
             {r.lineDisplayName && <p className="text-lg">ชื่อใน LINE: {r.lineDisplayName}</p>}
             {r.note && <p className="text-lg">ข้อความ: {r.note}</p>}
@@ -262,7 +262,7 @@ export function LinkLine({ adapter }: { adapter: LiffAdapter | null }) {
   return (
     <section className="space-y-4">
       <ScreenTitle>เชื่อมบัญชีกับ LINE</ScreenTitle>
-      <p className="text-lg leading-relaxed text-[#27272A]">
+      <p className="text-lg leading-relaxed text-fm-ink-secondary">
         เมื่อเชื่อมแล้ว คุณเข้าสู่ระบบด้วย LINE ได้โดยไม่ต้องจำรหัสผ่าน การเชื่อมไม่เปลี่ยนหน้าที่ของคุณ
       </p>
       {adapter?.kind === 'mock' && <Notice tone="warn">โหมดทดสอบ ไม่ใช่ LINE จริง การเชื่อมจะไม่สำเร็จ</Notice>}

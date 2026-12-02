@@ -7,7 +7,7 @@ import {
   Eye,
   FileEdit,
   ShieldAlert,
-} from 'lucide-react';
+} from '@/components/icons';
 
 const STATUS_META: Record<
   string,
@@ -15,37 +15,37 @@ const STATUS_META: Record<
 > = {
   approved: {
     label: 'อนุมัติแล้ว',
-    classes: 'bg-[#C8FF00] text-[#141413] border-[#141413]',
+    classes: 'bg-fm-lime text-fm-ink border-fm-ink',
     Icon: CheckCircle2,
   },
   submitted: {
     label: 'ส่งแล้ว · รอตรวจ',
-    classes: 'bg-[#DBEAFE] text-[#141413] border-[#141413]',
+    classes: 'bg-fm-violet-soft text-fm-ink border-fm-ink',
     Icon: Clock,
   },
   under_review: {
     label: 'ผ่านตรวจทาน · รออนุมัติ',
-    classes: 'bg-[#1D4ED8] text-[#FFFFFF] border-[#141413]',
+    classes: 'bg-fm-violet text-fm-paper border-fm-ink',
     Icon: Eye,
   },
   needs_revision: {
     label: 'ส่งกลับขอแก้ไข',
-    classes: 'bg-[#FFB703] text-[#141413] border-[#141413]',
+    classes: 'bg-fm-amber text-fm-ink border-fm-ink',
     Icon: AlertTriangle,
   },
   draft: {
     label: 'ฉบับร่างส่วนตัว',
-    classes: 'bg-[#E2E8F0] text-[#141413] border-[#141413]',
+    classes: 'bg-fm-paper-tint text-fm-ink border-fm-ink',
     Icon: FileEdit,
   },
   not_submitted: {
     label: 'ยังไม่ส่งรายงาน',
-    classes: 'bg-[#FFFFFF] text-[#141413] border-[#141413]',
+    classes: 'bg-fm-paper text-fm-ink border-fm-ink',
     Icon: Clock,
   },
   blocked: {
     label: 'ติดปัญหาส่งต่อ (ขาดหัวหน้า)',
-    classes: 'bg-[#BE123C] text-[#FFFFFF] border-[#141413]',
+    classes: 'bg-fm-coral text-fm-paper border-fm-ink',
     Icon: ShieldAlert,
   },
 };
@@ -62,7 +62,7 @@ export function StatusBadge({
   const key = isBlocked ? 'blocked' : status;
   const meta = STATUS_META[key] ?? {
     label: status,
-    classes: 'bg-[#E2E8F0] text-[#141413] border-[#141413]',
+    classes: 'bg-fm-paper-tint text-fm-ink border-fm-ink',
     Icon: Clock,
   };
   const Icon = meta.Icon;
@@ -74,7 +74,7 @@ export function StatusBadge({
         <span>{meta.label}</span>
       </span>
       {isLate && (
-        <span className="fm-sticker border-[#141413] bg-[#FFE4E6] text-[#881337]">
+        <span className="fm-sticker border-fm-ink bg-fm-coral-soft text-fm-coral-ink">
           ส่งหลัง 20:00 น.
         </span>
       )}

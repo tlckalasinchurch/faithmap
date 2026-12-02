@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createRetryKeyKeeper } from '@/lib/idempotency';
 import { apiRequest } from '@/lib/api-client';
+import { formatPeriodLabel } from '@/lib/period-label';
 import type { WorkspacePayload } from '@/lib/types';
 import {
   buildReportPayload,
@@ -86,22 +87,22 @@ export function MiniReports({ data, reload }: { data: WorkspacePayload; reload: 
   return (
     <section className="space-y-4">
       <ScreenTitle>รายงานประจำสัปดาห์</ScreenTitle>
-      <p className="text-lg text-[#27272A]">สัปดาห์: {period.periodKey}</p>
+      <p className="text-lg text-fm-ink-secondary">{formatPeriodLabel(period)}</p>
       {data.reports.length === 0 && emptyLeaderGroups.length === 0 && (
         <Notice tone="info">ยังไม่มีรายงานในสัปดาห์นี้</Notice>
       )}
       <ul className="space-y-3">
         {emptyLeaderGroups.map((g) => (
-          <li key={g.id} className="space-y-2 border-2 border-[#141413] bg-white p-4">
+          <li key={g.id} className="space-y-2 border-2 border-fm-ink bg-white p-4">
             <p className="text-xl font-bold">{g.nameTh}</p>
-            <p className="text-lg text-[#27272A]">{MINI_STATUS_TH.not_submitted}</p>
+            <p className="text-lg text-fm-ink-secondary">{MINI_STATUS_TH.not_submitted}</p>
             <BigButton onClick={() => setOpenGroupId(g.id)}>เริ่มรายงาน</BigButton>
           </li>
         ))}
         {data.reports.map((r) => (
-          <li key={r.id} className="space-y-2 border-2 border-[#141413] bg-white p-4">
+          <li key={r.id} className="space-y-2 border-2 border-fm-ink bg-white p-4">
             <p className="text-xl font-bold">{r.groupName}</p>
-            <p className="text-lg text-[#27272A]">{r.district}</p>
+            <p className="text-lg text-fm-ink-secondary">{r.district}</p>
             <StatusBadge status={r.status} isBlocked={r.isBlocked} isLate={r.isLate} />
             {r.status === 'needs_revision' && r.revisionReason && (
               <p className="text-lg">เหตุผลที่ส่งกลับ: {r.revisionReason}</p>
@@ -300,7 +301,7 @@ function ReportEditor({
         ← กลับรายการรายงาน
       </BigButton>
       <ScreenTitle>{group?.nameTh ?? 'รายงานกลุ่ม'}</ScreenTitle>
-      <p className="text-lg text-[#27272A]">สัปดาห์: {period.periodKey}</p>
+      <p className="text-lg text-fm-ink-secondary">{formatPeriodLabel(period)}</p>
       {loading ? (
         <Loading />
       ) : (
@@ -378,7 +379,7 @@ function ReportEditor({
                     {groupMembers.length === 0 && <Notice tone="info">กลุ่มนี้ยังไม่มีรายชื่อสมาชิก</Notice>}
                     <ul className="space-y-3">
                       {groupMembers.map((m) => (
-                        <li key={m.id} className="space-y-2 border-2 border-[#141413] bg-white p-3">
+                        <li key={m.id} className="space-y-2 border-2 border-fm-ink bg-white p-3">
                           <p className="text-xl font-bold">{m.displayName}</p>
                           <div className="grid grid-cols-3 gap-2" role="group" aria-label={`สถานะของ ${m.displayName}`}>
                             {(Object.keys(MARK_TH) as Mark[]).map((k) => (
@@ -439,7 +440,7 @@ function ReportEditor({
           )}
 
           {(caps.canReview || caps.canApprove) && (
-            <div className="space-y-3 border-t-2 border-[#141413] pt-4">
+            <div className="space-y-3 border-t-2 border-fm-ink pt-4">
               <ScreenTitle>ตรวจรายงาน</ScreenTitle>
               <Field label="หมายเหตุ (จำเป็นเมื่อส่งกลับ)">
                 <textarea className="fm-input min-h-[120px] w-full text-lg" maxLength={4000} value={reviewNote} onChange={(e) => setReviewNote(e.target.value)} />

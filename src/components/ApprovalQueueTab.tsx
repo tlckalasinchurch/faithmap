@@ -7,8 +7,10 @@ import {
   RotateCcw,
   ShieldAlert,
   Unlock,
-} from 'lucide-react';
+} from '@/components/icons';
 import { apiRequest } from '@/lib/api-client';
+import { Notice } from './ui/Notice';
+import { formatPeriodLabel } from '@/lib/period-label';
 import type { ReportQueueItem, WorkspacePayload } from '@/lib/types';
 import { StatusBadge } from './StatusBadge';
 
@@ -74,25 +76,16 @@ export function ApprovalQueueTab({
   return (
     <div className="space-y-6">
       <section className="fm-panel-ink p-6">
-        <h1 className="font-display text-3xl font-extrabold text-[#F0F4F8]">
-          คิวตรวจทานและอนุมัติรายงาน · รอบ {workspace.overview.selectedPeriod.periodKey}
+        <h1 className="font-display text-3xl font-extrabold text-fm-canvas">
+          คิวตรวจทานและอนุมัติรายงาน · {formatPeriodLabel(workspace.overview.selectedPeriod)}
         </h1>
-        <p className="mt-2 text-base font-medium text-[#E2E8F0]">
+        <p className="mt-2 text-base font-medium text-fm-paper-tint">
           ตรวจสอบและอนุมัติรายงานตามลำดับจากหัวหน้าแคร์/ผู้ประสานงานสู่หัวหน้าบอดี้
         </p>
       </section>
 
       {banner && (
-        <div
-          role="alert"
-          className={`fm-panel p-4 text-base font-extrabold ${
-            banner.type === 'ok'
-              ? 'bg-[#C8FF00] text-[#141413]'
-              : 'bg-[#FFE4E6] text-[#881337]'
-          }`}
-        >
-          {banner.text}
-        </div>
+        <Notice tone={banner.type === 'ok' ? 'success' : 'error'}>{banner.text}</Notice>
       )}
 
       <div className="flex flex-wrap items-center gap-2">
@@ -106,10 +99,10 @@ export function ApprovalQueueTab({
             key={f.id}
             type="button"
             onClick={() => setStatusFilter(f.id)}
-            className={`min-h-[44px] rounded-xl border-2 border-[var(--fm-ink)] px-3.5 py-1.5 text-sm font-extrabold ${
+            className={`min-h-[44px] rounded-xl border-2 border-fm-ink px-3.5 py-1.5 text-sm font-extrabold ${
               statusFilter === f.id
-                ? 'bg-[var(--fm-ink)] text-[var(--fm-lime)]'
-                : 'bg-[var(--fm-paper)] text-[var(--fm-ink)]'
+                ? 'bg-fm-ink text-fm-lime'
+                : 'bg-fm-paper text-fm-ink'
             }`}
           >
             {f.label}
@@ -117,9 +110,9 @@ export function ApprovalQueueTab({
         ))}
       </div>
 
-      <section className="fm-panel divide-y-2 divide-[#141413] overflow-hidden">
+      <section className="fm-panel divide-y-2 divide-fm-ink overflow-hidden">
         {filteredReports.length === 0 ? (
-          <p className="p-8 text-center text-base font-bold text-[var(--fm-ink)]">
+          <p className="p-8 text-center text-base font-bold text-fm-ink">
             ไม่มีรายงานในหมวดนี้
           </p>
         ) : (
@@ -142,10 +135,10 @@ export function ApprovalQueueTab({
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
                 <div>
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <h2 className="font-display text-2xl font-extrabold text-[#141413]">
+                    <h2 className="font-display text-2xl font-extrabold text-fm-ink">
                       {report.groupName}
                     </h2>
-                    <span className="rounded-lg border-2 border-[#141413] bg-[#E2E8F0] px-2.5 py-0.5 text-sm font-bold text-[#141413]">
+                    <span className="rounded-lg border-2 border-fm-ink bg-fm-paper-tint px-2.5 py-0.5 text-sm font-bold text-fm-ink">
                       {report.bodyName}
                     </span>
                   </div>
@@ -160,11 +153,11 @@ export function ApprovalQueueTab({
 
                 <div className="text-sm sm:text-right">
                   {report.requiresSupervisorReview ? (
-                    <span className="fm-sticker bg-[#F0F4F8] text-[#141413]">
+                    <span className="fm-sticker bg-fm-canvas text-fm-ink">
                       เส้นทาง: ผู้นำกลุ่ม → ผู้ตรวจทาน (แคร์/ประสานงาน) → หัวหน้าบอดี้
                     </span>
                   ) : (
-                    <span className="fm-sticker bg-[#C8FF00] text-[#141413]">
+                    <span className="fm-sticker bg-fm-lime text-fm-ink">
                       เส้นทางตรง: ไม่มีผู้ตรวจทาน → หัวหน้าบอดี้อนุมัติได้ทันที
                     </span>
                   )}
@@ -172,7 +165,7 @@ export function ApprovalQueueTab({
               </div>
 
               {report.isDraftHidden ? (
-                <div className="mt-4 flex items-center gap-3 rounded-xl border-2 border-[#141413] bg-[#E2E8F0] p-4 text-base font-bold text-[#141413]">
+                <div className="mt-4 flex items-center gap-3 rounded-xl border-2 border-fm-ink bg-fm-paper-tint p-4 text-base font-bold text-fm-ink">
                   <EyeOff className="h-5 w-5 shrink-0" aria-hidden="true" />
                   <span>
                     ผู้นำกลุ่มกำลังแก้ไขฉบับร่างส่วนตัว ข้อมูลรายละเอียดยังไม่เปิดให้ดูจนกว่าจะกดส่งรายงาน
@@ -180,52 +173,52 @@ export function ApprovalQueueTab({
                 </div>
               ) : (
                 <div className="mt-4 space-y-3">
-                  <div className="tabular-nums grid grid-cols-2 divide-x-2 divide-[#141413] rounded-xl border-2 border-[#141413] bg-[#F0F4F8] text-base sm:grid-cols-4">
+                  <div className="tabular-nums grid grid-cols-2 divide-x-2 divide-fm-ink rounded-xl border-2 border-fm-ink bg-fm-canvas text-base sm:grid-cols-4">
                     <div className="p-3">
-                      <div className="text-xs font-bold text-[#27272A]">สถานะประชุม</div>
-                      <div className="mt-0.5 font-extrabold text-[#141413]">
+                      <div className="text-sm font-bold text-fm-ink-secondary">สถานะประชุม</div>
+                      <div className="mt-0.5 font-extrabold text-fm-ink">
                         {report.meetingHeld ? 'จัดประชุม' : 'งดประชุม'}
                       </div>
                     </div>
                     <div className="p-3">
-                      <div className="text-xs font-bold text-[#27272A]">ผู้เข้าร่วมรวม</div>
-                      <div className="mt-0.5 font-mono font-extrabold text-[#141413]">
+                      <div className="text-sm font-bold text-fm-ink-secondary">ผู้เข้าร่วมรวม</div>
+                      <div className="mt-0.5 font-mono font-extrabold text-fm-ink">
                         {report.totalAttendees} คน
                       </div>
                     </div>
                     <div className="p-3">
-                      <div className="text-xs font-bold text-[#27272A]">ผู้เยี่ยมใหม่</div>
-                      <div className="mt-0.5 font-mono font-extrabold text-[#1D4ED8]">
+                      <div className="text-sm font-bold text-fm-ink-secondary">ผู้เยี่ยมใหม่</div>
+                      <div className="mt-0.5 font-mono font-extrabold text-fm-violet">
                         {report.newVisitorsCount} คน
                       </div>
                     </div>
                     <div className="p-3">
-                      <div className="text-xs font-bold text-[#27272A]">ผู้ส่งรายงาน</div>
-                      <div className="mt-0.5 font-bold text-[#141413]">
+                      <div className="text-sm font-bold text-fm-ink-secondary">ผู้ส่งรายงาน</div>
+                      <div className="mt-0.5 font-bold text-fm-ink">
                         {report.submittedByName ?? '-'}
                       </div>
                     </div>
                   </div>
 
                   {report.summaryNotes && (
-                    <p className="text-base font-medium text-[#141413]">
+                    <p className="text-base font-medium text-fm-ink">
                       <strong className="font-extrabold">สรุปกลุ่ม:</strong> {report.summaryNotes}
                     </p>
                   )}
                   {report.prayerRequests && (
-                    <p className="text-base font-medium text-[#141413]">
+                    <p className="text-base font-medium text-fm-ink">
                       <strong className="font-extrabold">คำอธิษฐาน:</strong> {report.prayerRequests}
                     </p>
                   )}
                   {report.revisionReason && (
-                    <p className="rounded-xl border-2 border-[#141413] bg-[#FEF3C7] p-3 text-base font-bold text-[#141413]">
+                    <p className="rounded-xl border-2 border-fm-ink bg-fm-amber-soft p-3 text-base font-bold text-fm-ink">
                       <strong>เหตุผลส่งกลับแก้ไข:</strong> {report.revisionReason}
                     </p>
                   )}
                   {report.isBlocked && (
-                    <div className="flex items-start gap-2.5 rounded-xl border-2 border-[#141413] bg-[#FFE4E6] p-3.5 text-base font-bold text-[#881337]">
+                    <div className="flex items-start gap-2.5 rounded-xl border-2 border-fm-ink bg-fm-coral-soft p-3.5 text-base font-bold text-fm-coral-ink">
                       <ShieldAlert
-                        className="mt-0.5 h-5 w-5 shrink-0 text-[#BE123C]"
+                        className="mt-0.5 h-5 w-5 shrink-0 text-fm-coral"
                         aria-hidden="true"
                       />
                       <div>
@@ -238,7 +231,7 @@ export function ApprovalQueueTab({
               )}
 
               {(canReview || canApproveRole || (isAdmin && report.isBlocked)) && (
-                <div className="mt-4 space-y-3 border-t-2 border-dashed border-[#141413]/30 pt-4">
+                <div className="mt-4 space-y-3 border-t-2 border-dashed border-fm-ink/30 pt-4">
                   <input
                     ref={(el) => {
                       noteInputRefs.current[report.id] = el;
@@ -251,11 +244,11 @@ export function ApprovalQueueTab({
                     }}
                     placeholder="หมายเหตุการตรวจทาน / เหตุผลในการส่งกลับขอแก้ไข…"
                     className={`fm-input w-full ${
-                      reasonErrorId === report.id ? 'border-[var(--fm-coral)] ring-2 ring-[var(--fm-coral)]' : ''
+                      reasonErrorId === report.id ? 'border-fm-coral ring-2 ring-fm-coral' : ''
                     }`}
                   />
                   {reasonErrorId === report.id && (
-                    <p className="text-sm font-extrabold text-[var(--fm-coral)]">
+                    <p className="text-sm font-extrabold text-fm-coral">
                       กรุณาระบุเหตุผลในการส่งกลับขอแก้ไขก่อนกดปุ่มนี้
                     </p>
                   )}
@@ -305,7 +298,7 @@ export function ApprovalQueueTab({
                               `ส่งกลับรายงาน ${report.groupName} ให้ผู้นำกลุ่มแก้ไขแล้ว`
                             );
                           }}
-                          className="fm-btn bg-[#FFB703] text-base text-[#141413]"
+                          className="fm-btn bg-fm-amber text-base text-fm-ink"
                         >
                           <RotateCcw className="h-5 w-5" aria-hidden="true" />
                           <span>ส่งกลับขอแก้ไข</span>
@@ -316,7 +309,7 @@ export function ApprovalQueueTab({
                     {canApproveRole && (
                       <>
                         {isSelfSubmitter ? (
-                          <span className="inline-flex min-h-[48px] items-center rounded-xl border-2 border-[#141413] bg-[#FFE4E6] px-4 text-sm font-extrabold text-[#881337]">
+                          <span className="inline-flex min-h-[48px] items-center rounded-xl border-2 border-fm-ink bg-fm-coral-soft px-4 text-sm font-extrabold text-fm-coral-ink">
                             ผู้ส่งรายงานไม่สามารถอนุมัติรายงานของตนเองได้
                           </span>
                         ) : (
@@ -358,7 +351,7 @@ export function ApprovalQueueTab({
                                   `หัวหน้าบอดี้ส่งกลับ ${report.groupName} เพื่อแก้ไขแล้ว`
                                 )
                               }
-                              className="fm-btn bg-[#FFB703] text-base text-[#141413]"
+                              className="fm-btn bg-fm-amber text-base text-fm-ink"
                             >
                               <RotateCcw className="h-5 w-5" aria-hidden="true" />
                               <span>ส่งกลับแก้ไข</span>

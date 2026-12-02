@@ -64,7 +64,7 @@ export function MiniAuth({
         }}
       >
         <ScreenTitle>ขอใช้งานครั้งแรก</ScreenTitle>
-        <p className="text-lg leading-relaxed text-[#27272A]">กรอกชื่อของคุณ ผู้ดูแลระบบจะตรวจสอบก่อนอนุมัติ</p>
+        <p className="text-lg leading-relaxed text-fm-ink-secondary">กรอกชื่อของคุณ ผู้ดูแลระบบจะตรวจสอบก่อนอนุมัติ</p>
         <Field label="ชื่อ-นามสกุล">
           <input className="fm-input min-h-[56px] w-full text-lg" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} required autoComplete="name" />
         </Field>
@@ -115,7 +115,7 @@ export function MiniAuth({
   return (
     <section className="space-y-5">
       <ScreenTitle>ยินดีต้อนรับสู่ FaithMap</ScreenTitle>
-      <p className="text-lg leading-relaxed text-[#27272A]">ระบบส่งรายงานกลุ่มบ้านประจำสัปดาห์ของคริสตจักร</p>
+      <p className="text-lg leading-relaxed text-fm-ink-secondary">ระบบส่งรายงานกลุ่มบ้านประจำสัปดาห์ของคริสตจักร</p>
       {adapter?.kind === 'mock' && (
         <Notice tone="warn">โหมดทดสอบ ไม่ใช่ LINE จริง ปุ่ม LINE จะเข้าสู่ระบบไม่ได้</Notice>
       )}

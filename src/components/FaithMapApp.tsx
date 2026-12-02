@@ -1,27 +1,15 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import {
-  Bell,
-  Building2,
-  CheckCheck,
-  ClipboardCheck,
-  FileEdit,
-  LayoutDashboard,
-  LogOut,
-  Map as MapIcon,
-  ScrollText,
-  Sparkles,
-  Users,
-  X,
-} from 'lucide-react';
 import { apiRequest } from '@/lib/api-client';
+import { formatPeriodLabel } from '@/lib/period-label';
 import type {
   ActorPayload,
   DemoAccountOption,
   WorkspacePayload,
 } from '@/lib/types';
 import { LoginView } from './LoginView';
+import { Notice } from './ui/Notice';
 import { DashboardTab } from './DashboardTab';
 import { WeeklyReportTab } from './WeeklyReportTab';
 import { ApprovalQueueTab } from './ApprovalQueueTab';
@@ -31,6 +19,10 @@ import { PastoralCareTab } from './PastoralCareTab';
 import { GovernanceTab } from './GovernanceTab';
 import { DataIngestionTab } from './DataIngestionTab';
 import { clearAllOfflineDrafts } from '@/lib/offline-drafts';
+import { AppHeader } from './shell/AppHeader';
+import { BottomNav } from './shell/BottomNav';
+import { NotificationDrawer } from './shell/NotificationDrawer';
+import { buildNavItems, resolveTab, type TabId } from './shell/nav';
 
 interface AuthState {
   authenticated: boolean;
@@ -76,14 +68,8 @@ export function FaithMapApp() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  useEffect(() => {
-    if (!inboxOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setInboxOpen(false);
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [inboxOpen]);
+  // Stable so the drawer's focus handling does not restart on every render.
+  const closeInbox = useCallback(() => setInboxOpen(false), []);
 
   const loadApp = useCallback(
     async (overridePeriodId?: string, skipAutoDemo?: boolean) => {
@@ -182,7 +168,7 @@ export function FaithMapApp() {
   if (loading && !auth) {
     return (
       <div className="flex min-h-screen items-center justify-center px-4">
-        <div className="fm-panel bg-[#C8FF00] px-6 py-4 text-lg font-extrabold text-[#141413]">
+        <div className="fm-panel bg-fm-lime px-6 py-4 text-lg font-extrabold text-fm-ink">
           กำลังเปิดระบบ FaithMap จังหวัดกาฬสินธุ์…
         </div>
       </div>
@@ -204,132 +190,38 @@ export function FaithMapApp() {
   }
 
   const unreadCount = workspace.notifications.filter((n) => !n.readAt).length;
-  const blockedCount = workspace.overview.metrics.blockedReports;
-
-  const navItems = [
-    { id: 'dashboard', label: 'ภาพรวม', Icon: LayoutDashboard },
-    { id: 'report', label: 'ส่งรายงาน 3 ขั้น', Icon: FileEdit },
-    {
-      id: 'approvals',
-      label: blockedCount > 0 ? `ตรวจ/อนุมัติ (${blockedCount})` : 'ตรวจ/อนุมัติ',
-      Icon: ClipboardCheck,
-    },
-    { id: 'brief', label: 'สรุปประชุม 20:30', Icon: ScrollText },
-    { id: 'map', label: 'แผนที่กาฬสินธุ์', Icon: MapIcon },
-    { id: 'pastoral', label: 'สมาชิก & ผู้เยี่ยม', Icon: Users },
-    { id: 'governance', label: 'องค์กร & สิทธิ์', Icon: Building2 },
-    ...(workspace.actor.user.systemRole === 'super_admin' ||
-    workspace.actor.user.systemRole === 'admin' ||
-    workspace.actor.bodyLeaderBodyIds.length > 0
-      ? [{ id: 'ingestion', label: 'นำเข้า & ตรวจข้อมูล', Icon: ClipboardCheck }]
-      : []),
-  ];
+  const navItems = buildNavItems(
+    { systemRole: workspace.actor.user.systemRole, bodyLeaderBodyIds: workspace.actor.bodyLeaderBodyIds },
+    workspace.overview.metrics.blockedReports
+  );
+  const tab: TabId = resolveTab(activeTab, navItems);
 
   return (
-    <div className="min-h-screen overflow-x-hidden text-[#141413]">
-      {/* Carbon-Ink Studio Command Header */}
-      <header className="sticky top-0 z-30 border-b-2 border-[#141413] bg-[#141413] text-[#F0F4F8]">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="font-display inline-flex items-center gap-2 rounded-xl border-2 border-[#141413] bg-[#C8FF00] px-3.5 py-1 text-xl font-extrabold tracking-tight text-[#141413]">
-              <Sparkles className="h-5 w-5" aria-hidden="true" />
-              <span>FaithMap</span>
-            </span>
-            <span className="hidden rounded-full border border-[#F0F4F8]/30 bg-[#27272A] px-3 py-1 text-xs font-bold text-[#F0F4F8] sm:inline-block">
-              พันธกิจบ้าน จ.กาฬสินธุ์ ({workspace.overview.selectedPeriod.periodKey})
-            </span>
-          </div>
+    <div className="min-h-screen overflow-x-hidden text-fm-ink">
+      <AppHeader
+        periodLabel={formatPeriodLabel(workspace.overview.selectedPeriod)}
+        displayName={workspace.actor.user.displayName}
+        navItems={navItems}
+        activeTab={tab}
+        onNavigate={navigateTab}
+        unreadCount={unreadCount}
+        onOpenInbox={() => setInboxOpen(true)}
+        onLogout={handleLogout}
+        demo={
+          auth.demoEnabled
+            ? { accounts: auth.demoAccounts, currentUserId: workspace.actor.user.id, onSwitch: handleDemoSwitch }
+            : null
+        }
+      />
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            {auth.demoEnabled && (
-              <select
-                aria-label="สลับบทบาทผู้ใช้งานทดสอบ"
-                value={workspace.actor.user.id}
-                onChange={(e) => handleDemoSwitch(e.target.value)}
-                className="min-h-[48px] max-w-[260px] rounded-xl border-2 border-[#C8FF00] bg-[#27272A] px-3 text-sm font-bold text-[#F0F4F8]"
-              >
-                {auth.demoAccounts.map((acc) => (
-                  <option key={acc.id} value={acc.id} className="bg-[#141413] text-[#F0F4F8]">
-                    {acc.displayName}
-                  </option>
-                ))}
-              </select>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setInboxOpen(true)}
-              aria-label="เปิดกล่องแจ้งเตือน"
-              className="relative inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-xl border-2 border-[#F0F4F8] bg-[#27272A] px-3 font-bold text-[#F0F4F8] transition hover:bg-[#1D4ED8]"
-            >
-              <Bell className="h-5 w-5" aria-hidden="true" />
-              {unreadCount > 0 && (
-                <span className="ml-1.5 rounded-full border border-[#141413] bg-[#C8FF00] px-2 py-0.5 text-xs font-extrabold text-[#141413]">
-                  {unreadCount}
-                </span>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border-2 border-[#F0F4F8] bg-[#27272A] px-3.5 text-sm font-bold text-[#F0F4F8] transition hover:bg-[#BE123C]"
-            >
-              <LogOut className="h-4 w-4" aria-hidden="true" />
-              <span className="hidden sm:inline">ออก</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Kinetic 7-Mode Navigation Dock */}
-        <div className="border-t border-[#27272A] bg-[#18181B]">
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5">
-            <nav
-              aria-label="เมนูหลัก FaithMap"
-              className="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible md:pb-0"
-            >
-              {navItems.map((item) => {
-                const Icon = item.Icon;
-                const isActive = activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => navigateTab(item.id)}
-                    className={`flex min-h-[48px] shrink-0 items-center gap-2 rounded-xl border-2 px-3 py-2 text-sm font-extrabold transition ${
-                      isActive
-                        ? 'border-[#141413] bg-[#C8FF00] text-[#141413] shadow-[3px_3px_0px_#1D4ED8]'
-                        : 'border-[#27272A] bg-[#27272A] text-[#F0F4F8] hover:border-[#C8FF00]'
-                    }`}
-                  >
-                    <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-                    <span className="whitespace-nowrap">{item.label}</span>
-                  </button>
-                );
-              })}
-            </nav>
-
-            <div className="hidden items-center gap-2 xl:flex">
-              <span className="rounded-lg border border-[#F0F4F8]/30 bg-[#27272A] px-3 py-1.5 text-xs font-bold text-[#F0F4F8]">
-                {workspace.actor.user.displayName}
-              </span>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {/* Main Studio Canvas */}
       <main className="mx-auto w-full min-w-0 max-w-7xl overflow-x-hidden px-4 pb-24 pt-6 md:pb-8">
         {errorMsg && (
-          <div
-            role="alert"
-            className="fm-panel mb-5 bg-[#FFE4E6] p-4 text-base font-bold text-[#881337]"
-          >
+          <Notice tone="error" className="mb-5">
             {errorMsg}
-          </div>
+          </Notice>
         )}
 
-        {activeTab === 'dashboard' && (
+        {tab === 'dashboard' && (
           <DashboardTab
             workspace={workspace}
             selectedPeriodId={selectedPeriodId}
@@ -345,7 +237,7 @@ export function FaithMapApp() {
           />
         )}
 
-        {activeTab === 'report' && (
+        {tab === 'report' && (
           <WeeklyReportTab
             workspace={workspace}
             preselectedGroupId={reportTargetGroupId}
@@ -353,7 +245,7 @@ export function FaithMapApp() {
           />
         )}
 
-        {activeTab === 'approvals' && (
+        {tab === 'approvals' && (
           <ApprovalQueueTab
             workspace={workspace}
             onRefresh={() => loadApp()}
@@ -364,11 +256,9 @@ export function FaithMapApp() {
           />
         )}
 
-        {activeTab === 'brief' && (
-          <MeetingBriefTab workspace={workspace} onRefresh={() => loadApp()} />
-        )}
+        {tab === 'brief' && <MeetingBriefTab workspace={workspace} onRefresh={() => loadApp()} />}
 
-        {activeTab === 'map' && (
+        {tab === 'map' && (
           <KalasinMapTab
             workspace={workspace}
             onSelectGroupReport={(gid) => {
@@ -378,124 +268,24 @@ export function FaithMapApp() {
           />
         )}
 
-        {activeTab === 'pastoral' && (
-          <PastoralCareTab workspace={workspace} onRefresh={() => loadApp()} />
-        )}
+        {tab === 'pastoral' && <PastoralCareTab workspace={workspace} onRefresh={() => loadApp()} />}
 
-        {activeTab === 'governance' && (
-          <GovernanceTab workspace={workspace} onRefresh={() => loadApp()} />
-        )}
+        {tab === 'governance' && <GovernanceTab workspace={workspace} onRefresh={() => loadApp()} />}
 
-        {activeTab === 'ingestion' && (
+        {tab === 'ingestion' && (
           <DataIngestionTab workspace={workspace} onRefreshWorkspace={() => loadApp()} />
         )}
       </main>
 
-      {/* Mobile / LINE LIFF Bottom Navigation Bar (5 primary tabs + safe-area) */}
-      <nav
-        aria-label="เมนูลัดมือถือ"
-        className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-[var(--fm-ink)] bg-[#18181B] pb-[env(safe-area-inset-bottom)] md:hidden"
-      >
-        <div className="grid grid-cols-5">
-          {navItems.slice(0, 5).map((item) => {
-            const Icon = item.Icon;
-            const isActive = activeTab === item.id;
-            const shortNames: Record<string, string> = {
-              dashboard: 'ภาพรวม',
-              report: 'ส่งรายงาน',
-              approvals: 'อนุมัติ',
-              brief: 'สรุป 20:30',
-              map: 'แผนที่',
-            };
-            return (
-              <button
-                key={`bottom-${item.id}`}
-                type="button"
-                onClick={() => navigateTab(item.id)}
-                className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-xs font-extrabold ${
-                  isActive
-                    ? 'bg-[var(--fm-lime)] text-[var(--fm-ink)]'
-                    : 'text-[var(--fm-paper)]'
-                }`}
-              >
-                <Icon className="h-5 w-5" aria-hidden="true" />
-                <span className="whitespace-nowrap">{shortNames[item.id] ?? item.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
+      <BottomNav navItems={navItems} activeTab={tab} onNavigate={navigateTab} />
 
-      {/* In-App Notification Inbox Drawer (DEC-07: In-App + LINE OA only, zero Web Push) */}
       {inboxOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="กล่องแจ้งเตือนภายในแอป"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setInboxOpen(false);
-          }}
-          className="fixed inset-0 z-50 flex justify-end bg-[#141413]/70"
-        >
-          <div className="flex h-full w-full max-w-md flex-col border-l-4 border-[#141413] bg-[#F0F4F8]">
-            <div className="flex items-center justify-between border-b-2 border-[#141413] bg-[#C8FF00] p-4">
-              <div>
-                <h2 className="font-display text-xl font-extrabold text-[#141413]">
-                  กล่องแจ้งเตือน
-                </h2>
-                <p className="text-xs font-bold text-[#141413]">
-                  แจ้งเตือนในระบบและ LINE OA
-                </p>
-              </div>
-              <button
-                type="button"
-                aria-label="ปิดกล่องแจ้งเตือน"
-                onClick={() => setInboxOpen(false)}
-                className="fm-btn fm-btn-paper min-h-[48px] min-w-[48px] p-2"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            {unreadCount > 0 && (
-              <div className="border-b-2 border-[#141413] bg-[#E2E8F0] p-3">
-                <button
-                  type="button"
-                  onClick={handleMarkAllRead}
-                  className="fm-btn fm-btn-violet w-full text-sm"
-                >
-                  <CheckCheck className="h-4 w-4" />
-                  <span>ทำเครื่องหมายว่าอ่านแล้วทั้งหมด ({unreadCount})</span>
-                </button>
-              </div>
-            )}
-
-            <div className="divide-y-2 divide-[#141413] overflow-y-auto">
-              {workspace.notifications.length === 0 ? (
-                <p className="p-8 text-center text-base font-bold text-[#27272A]">
-                  ยังไม่มีรายการแจ้งเตือนในรอบนี้
-                </p>
-              ) : (
-                workspace.notifications.map((n) => (
-                  <div
-                    key={n.id}
-                    className={`p-4 ${
-                      n.readAt
-                        ? 'bg-white text-[#27272A]'
-                        : 'bg-[#DBEAFE] text-[#141413]'
-                    }`}
-                  >
-                    <div className="text-base font-extrabold">{n.title}</div>
-                    <p className="mt-1 text-sm font-medium">{n.body}</p>
-                    <p className="mt-1.5 font-mono text-xs font-bold text-[#27272A]">
-                      {new Date(n.createdAt).toLocaleString('th-TH')}
-                    </p>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        </div>
+        <NotificationDrawer
+          notifications={workspace.notifications}
+          unreadCount={unreadCount}
+          onClose={closeInbox}
+          onMarkAllRead={handleMarkAllRead}
+        />
       )}
     </div>
   );

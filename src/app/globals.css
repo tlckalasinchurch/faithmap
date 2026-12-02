@@ -9,19 +9,27 @@
   --fm-ink: #141413;
   --fm-ink-secondary: #27272a;
   --fm-ink-muted: #3f3f46;
+  --fm-dock: #18181b;
   --fm-lime: #c8ff00;
   --fm-lime-hover: #b4eb00;
   --fm-violet: #1d4ed8;
+  --fm-violet-hover: #1e40af;
   --fm-violet-soft: #dbeafe;
   --fm-coral: #be123c;
+  --fm-coral-hover: #9f1239;
   --fm-coral-soft: #ffe4e6;
+  --fm-coral-ink: #881337;
   --fm-amber: #ffb703;
   --fm-amber-soft: #fef3c7;
+  --fm-amber-ink: #b45309;
   --fm-emerald: #047857;
   --fm-emerald-soft: #d1fae5;
+  --fm-line: #007530;
+  --fm-line-hover: #005c25;
   --fm-shadow: 4px 4px 0px #141413;
   --fm-shadow-sm: 2px 2px 0px #141413;
   --fm-shadow-lg: 6px 6px 0px #141413;
+  --fm-shadow-violet: 4px 4px 0px #1d4ed8;
 }
 
 html {
@@ -99,9 +107,9 @@ a {
 
   .fm-panel-ink {
     background-color: var(--fm-ink);
-    color: #f0f4f8;
+    color: var(--fm-canvas);
     border: 2px solid var(--fm-ink);
-    box-shadow: 4px 4px 0px #1d4ed8;
+    box-shadow: var(--fm-shadow-violet);
     border-radius: 1.25rem;
   }
 
@@ -147,20 +155,29 @@ a {
 
   .fm-btn-violet {
     background-color: var(--fm-violet);
-    color: #ffffff;
+    color: var(--fm-paper);
   }
 
   .fm-btn-violet:hover:not(:disabled) {
-    background-color: #1e40af;
+    background-color: var(--fm-violet-hover);
   }
 
   .fm-btn-coral {
     background-color: var(--fm-coral);
-    color: #ffffff;
+    color: var(--fm-paper);
   }
 
   .fm-btn-coral:hover:not(:disabled) {
-    background-color: #9f1239;
+    background-color: var(--fm-coral-hover);
+  }
+
+  .fm-btn-ink {
+    background-color: var(--fm-ink);
+    color: var(--fm-canvas);
+  }
+
+  .fm-btn-ink:hover:not(:disabled) {
+    background-color: var(--fm-ink-secondary);
   }
 
   .fm-btn-paper {
@@ -176,7 +193,7 @@ a {
     min-height: 48px;
     border: 2px solid var(--fm-ink);
     border-radius: 0.875rem;
-    background-color: #ffffff;
+    background-color: var(--fm-paper);
     color: var(--fm-ink);
     padding: 0.625rem 0.875rem;
     font-size: 1rem;
@@ -197,7 +214,7 @@ a {
     padding: 0.25rem 0.75rem;
     font-size: 1rem; /* project minimum for body text is 16px */
     font-weight: 700;
-    box-shadow: 2px 2px 0px #141413;
+    box-shadow: var(--fm-shadow-sm);
   }
 }
 
