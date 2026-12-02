@@ -1,0 +1,353 @@
+{
+ "id": 11,
+ "jsonrpc": "2.0",
+ "result": {
+  "_meta": {
+   "ui": {
+    "resourceUri": "ui://stitch.googleapis.com/project-viewer",
+    "visibility": [
+     "model"
+    ]
+   }
+  },
+  "content": [
+   {
+    "text": "{\"projectId\":\"5907544986834802965\",\"sessionId\":\"9176188449120284337\",\"outputComponents\":[{\"design\":{\"screens\":[{\"screenshot\":{\"name\":\"projects/5907544986834802965/files/fd5cd4b00ecd47cabe62b39c9e51bb61\",\"downloadUrl\":\"https://stitch.googleapis.com/v1/projects/5907544986834802965/files/fd5cd4b00ecd47cabe62b39c9e51bb61:download\"},\"htmlCode\":{\"name\":\"projects/5907544986834802965/files/a14a20397a4e41488947791033fb563a\",\"downloadUrl\":\"https://stitch.googleapis.com/v1/projects/5907544986834802965/files/a14a20397a4e41488947791033fb563a:download\",\"mimeType\":\"text/html\"},\"id\":\"01f1960d3d5f4cf99203173c8e434bbc\",\"generatedBy\":\"figaro_agent\",\"width\":\"780\",\"height\":\"3400\",\"title\":\"รายงานกลุ่มแคร์ - ขั้นที่ 1: การประชุม\",\"prompt\":\"Design 'Step 1 of 3: การประชุม' (Weekly Fellowship Report Form) for LINE LIFF mobile web, specifically optimized for elderly house-group leaders in Thailand with calm pastoral styling, high legibility, and zero visual clutter.\\n\\nVisual Identity & System Tokens strictly followed:\\n- Background: Warm Paper (#FAF9F6)\\n- Surface: Card White (#FFFFFF) with 1px border (#E4E2DC) and subtle gentle shadow or flat outline\\n- Typography: IBM Plex Sans Thai, generous line-height 1.6, body text \\u003e= 18px, form labels 18-20px font-medium/semibold, screen headings 24px+. High contrast text with Primary Ink (#1C242B) and Muted Ink (#52606D).\\n- Primary CTA Accent: Deep Slate Teal (#1B4D5C) giving high contrast (WCAG AAA \\u003e= 7:1) on white/warm paper with clear white text.\\n- Large accessible touch targets (minimum 48x48px, minimum 8px spacing, prominent focus/selection states).\\n\\nScreen Elements & Content Structure:\\n1. Header & Context Area:\\n   - Group Context: \\\"กลุ่มมิตรภาพ สวนพลู\\\" (Fellowship Group: Suan Phlu) & Week Label \\\"รายงานประจำสัปดาห์ที่ 42 (14 - 20 ต.ค. 2024)\\\"\\n   - Step indicator: \\\"ขั้นที่ 1 จาก 3\\\" accompanied by a clear segmented progress bar (Step 1 active with distinct numeric & pattern fill, steps 2 & 3 inactive, not relying on colour alone: Step 1 labeled \\\"การประชุม\\\", Step 2 \\\"เช็คชื่อ\\\", Step 3 \\\"สรุปและส่ง\\\")\\n   - Autosave Chip: Calm status pill with cloud-check icon and label \\\"บันทึกอัตโนมัติแล้ว 19:42 - ยังไม่ส่ง\\\" (subtle slate grey styling, never looking like a clickable button)\\n   - Deadline notice banner: Subtle warm notice box with clock/calendar icon: \\\"ปิดรับรายงานวันอาทิตย์ 20:00 น.\\\" (plain friendly Thai text)\\n\\n2. Core Form Section - Meeting Status Selection:\\n   - Field Label: \\\"สัปดาห์นี้มีการจัดประชุมกลุ่มหรือไม่?\\\" (Did the group hold a meeting this week?)\\n   - Two large, high-contrast, easily tappable selection cards (min height 64px, large radio indicator and bold 19px text):\\n     * Option A (Selected by default or prominently visible): \\\"จัดประชุมกลุ่มตามปกติ\\\" with icon/badge and subtext \\\"มีสมาชิกมานมัสการและแบ่งปันตามเวลาปกติ\\\"\\n     * Option B: \\\"งดประชุมสัปดาห์นี้\\\" with subtext \\\"ไม่มีการจัดประชุม (ระบบจะข้ามไปสรุปรายงาน)\\\"\\n   - Meeting Date Field (displayed prominently when held):\\n     * Label: \\\"วันที่จัดประชุมกลุ่ม\\\" (Date of meeting)\\n     * Clear native-style date picker trigger showing \\\"วันพุธที่ 16 ตุลาคม 2024\\\" with calendar icon and large tap target (54px height)\\n   - Conditional Skip-Reason Field (illustrated clearly in the layout or interactive toggle):\\n     * Required field: \\\"สาเหตุที่งดประชุม (จำเป็น)\\\"\\n     * Textarea with large comfortable font and placeholder: \\\"เช่น สมาชิกร่วมงานบุญประเพณีชุมชน หรือผู้นำติดภารกิจ\\\"\\n     * Clear helper note: \\\"เมื่อเลือกงดประชุม ระบบจะข้ามขั้นที่ 2 (เช็คชื่อ) และไปยังขั้นที่ 3 ทันที\\\"\\n\\n3. Fixed Bottom Action Container:\\n   - Single dominant Primary CTA full-width button (56px height, rounded-xl, deep slate teal #1B4D5C background, crisp bold white text 19px):\\n     * \\\"ถัดไป: เช็คชื่อและผู้เยี่ยม\\\" (with clear right arrow icon)\\n     * (Also note secondary toggle/preview of the alternative state: \\\"ถัดไป: สรุปและส่งรายงาน\\\" if cancelled)\\n   - Secondary quiet action: \\\"บันทึกแบบร่างไว้ก่อน\\\" or \\\"กลับไปหน้าหลัก\\\" in muted ink text link, no button style.\\n\\nInteractive details: Use clean vanilla JavaScript so clicking between \\\"จัดประชุมกลุ่มตามปกติ\\\" and \\\"งดประชุมสัปดาห์นี้\\\" dynamically switches the date field, the reason textarea, and updates the primary CTA button label seamlessly between \\\"ถัดไป: เช็คชื่อและผู้เยี่ยม\\\" and \\\"ถัดไป: สรุปและส่งรายงาน (ข้ามขั้นที่ 2)\\\". All Thai copy plain and warm. No purple gradients, no nested cards, no technical error text.\",\"name\":\"projects/5907544986834802965/screens/01f1960d3d5f4cf99203173c8e434bbc\",\"theme\":{\"colorMode\":\"LIGHT\",\"font\":\"IBM_PLEX_SANS\",\"roundness\":\"ROUND_EIGHT\",\"customColor\":\"#1e3a5f\",\"headlineFont\":\"IBM_PLEX_SANS\",\"bodyFont\":\"IBM_PLEX_SANS\",\"labelFont\":\"IBM_PLEX_SANS\",\"namedColors\":{\"error\":\"#ba1a1a\",\"primary_fixed_dim\":\"#adc8f5\",\"secondary\":\"#52606d\",\"tertiary_fixed\":\"#a6f4b3\",\"tertiary_container\":\"#00431d\",\"on_tertiary_container\":\"#68b378\",\"outline_variant\":\"#c4c6cf\",\"on_primary\":\"#ffffff\",\"on_surface_variant\":\"#43474e\",\"error_container\":\"#ffdad6\",\"on_error\":\"#ffffff\",\"on_primary_fixed\":\"#001c3b\",\"secondary_container\":\"#d5e4f4\",\"on_secondary_fixed_variant\":\"#3a4855\",\"on_secondary_container\":\"#586673\",\"on_primary_container\":\"#8aa4cf\",\"tertiary\":\"#002b10\",\"surface\":\"#faf9f6\",\"surface_container_lowest\":\"#ffffff\",\"background\":\"#faf9f6\",\"on_tertiary\":\"#ffffff\",\"surface_container\":\"#efeeeb\",\"surface_container_low\":\"#f4f3f1\",\"surface_container_highest\":\"#e3e2e0\",\"primary\":\"#022448\",\"on_primary_fixed_variant\":\"#2d486d\",\"inverse_surface\":\"#2f312f\",\"on_surface\":\"#1a1c1a\",\"on_tertiary_fixed\":\"#00210b\",\"inverse_primary\":\"#adc8f5\",\"surface_tint\":\"#455f87\",\"surface_container_high\":\"#e9e8e5\",\"surface_dim\":\"#dbdad7\",\"primary_fixed\":\"#d5e3ff\",\"on_error_container\":\"#93000a\",\"surface_bright\":\"#faf9f6\",\"primary_container\":\"#1e3a5f\",\"on_secondary_fixed\":\"#0f1d28\",\"surface_variant\":\"#e3e2e0\",\"secondary_fixed_dim\":\"#bac8d7\",\"inverse_on_surface\":\"#f2f1ee\",\"on_background\":\"#1a1c1a\",\"outline\":\"#74777f\",\"tertiary_fixed_dim\":\"#8bd899\",\"secondary_fixed\":\"#d5e4f4\",\"on_tertiary_fixed_variant\":\"#005225\",\"on_secondary\":\"#ffffff\"},\"colorVariant\":\"FIDELITY\",\"overridePrimaryColor\":\"#1e3a5f\",\"overrideSecondaryColor\":\"#52606d\",\"overrideTertiaryColor\":\"#1e6b38\",\"overrideNeutralColor\":\"#faf9f6\",\"spacingScale\":2,\"typography\":{\"headline-lg\":{\"fontFamily\":\"IBM Plex Sans\",\"fontSize\":\"26px\",\"fontWeight\":\"600\",\"lineHeight\":\"40px\"},\"caption\":{\"fontFamily\":\"IBM Plex Sans\",\"fontSize\":\"16px\",\"fontWeight\":\"400\",\"lineHeight\":\"24px\"},\"title-lg\":{\"fontFamily\":\"IBM Plex Sans\",\"fontSize\":\"20px\",\"fontWeight\":\"500\",\"lineHeight\":\"32px\"},\"label-md\":{\"fontFamily\":\"IBM Plex Sans\",\"fontSize\":\"18px\",\"fontWeight\":\"500\",\"lineHeight\":\"26px\"},\"display\":{\"fontFamily\":\"IBM Plex Sans\",\"fontSize\":\"32px\",\"fontWeight\":\"600\",\"lineHeight\":\"48px\"},\"headline-sm\":{\"fontFamily\":\"IBM Plex Sans\",\"fontSize\":\"20px\",\"fontWeight\":\"600\",\"lineHeight\":\"32px\"},\"body-md\":{\"fontFamily\":\"IBM Plex Sans\",\"fontSize\":\"18px\",\"fontWeight\":\"400\",\"lineHeight\":\"28px\"},\"label-lg\":{\"fontFamily\":\"IBM Plex Sans\",\"fontSize\":\"20px\",\"fontWeight\":\"600\",\"lineHeight\":\"28px\"},\"headline-md\":{\"fontFamily\":\"IBM Plex Sans\",\"fontSize\":\"22px\",\"fontWeight\":\"600\",\"lineHeight\":\"36px\"},\"body-lg\":{\"fontFamily\":\"IBM Plex Sans\",\"fontSize\":\"18px\",\"fontWeight\":\"400\",\"lineHeight\":\"30px\"}},\"spacing\":{\"space-lg\":\"1.5rem\",\"space-sm\":\"0.75rem\",\"margin\":\"1.25rem\",\"gutter\":\"1rem\",\"space-xl\":\"2.25rem\",\"space-md\":\"1rem\",\"space-xs\":\"0.5rem\"},\"headlineFontFamily\":\"IBM Plex Sans\",\"bodyFontFamily\":\"IBM Plex Sans\",\"labelFontFamily\":\"IBM Plex Sans\"},\"deviceType\":\"MOBILE\",\"screenType\":\"DESIGN\",\"screenMetadata\":{\"agentType\":\"PRO_AGENT\",\"status\":\"COMPLETE\"},\"designSystem\":{\"name\":\"assets/b54364626849408ebcac7beee251e4db\",\"designSystem\":{\"displayName\":\"Pastoral Sanctuary\",\"styleGuidelines\":\"## Brand & Style\\n\\nThis design system is tailored for elderly house-group leaders submitting weekly fellowship reports within a LINE Front-end Framework (LIFF) mobile container. The emotional resonance is pastoral, peaceful, dependable, and dignified. It respects the physical, visual, and cognitive needs of senior stewards by stripping away digital noise, micro-interactions, decorative novelties, and sensory overload.\\n\\nThe aesthetic philosophy is **Refined Flat Pastoralism**:\\n- **Strictly Flat & Grounded:** No gradients, ambient glows, decorative drop shadows, or glassmorphic blurs. Depth is achieved purely through deliberate surface framing and high-contrast structural containment.\\n- **Warm Editorial Legibility:** Tactile paper-like backdrops paired with deep typographic ink to eliminate harsh screen glare while maximizing readability under varied lighting conditions.\\n- **Cognitive Clarity:** Explicit statuses, unambiguous physical affordances, ample breathing space, and plain, respectful Thai copy that avoids modern app jargon.\\n\\n## Layout & Spacing\\n\\nThe layout is built for single-column mobile viewports typical of LINE LIFF webviews. It uses a clean, padded single flow without horizontal multi-column fragmentation.\\n\\n- **Canvas Margins:** Fixed `1.25rem` (20px) on mobile edges ensures elderly users do not accidentally trigger gesture navigation when tapping edge controls.\\n- **Card Separations:** Stacked cards and major report groups maintain `1.5rem` (24px) vertical separation.\\n- **Touch Bounds:** All interactive elements must occupy a minimum touch surface of 48×48px. Where visual targets are smaller, the hit target extends automatically using transparent margins.\\n- **Minimum Interactive Spacing:** Interactive controls (buttons, selectors, checkboxes) must maintain a minimum 8px (`0.5rem`) clear perimeter to prevent mis-taps caused by hand tremors.\\n\\n## Elevation & Depth\\n\\nThis design system avoids simulated elevation and drop shadows. Depth and visual grouping are communicated strictly through flat tonal layering and crisp boundaries:\\n\\n1. **Base Plane:** The foundational layer is Warm Paper (`#FAF9F6`).\\n2. **Card Surfaces:** Form groups, member rosters, and metric summaries rest on Card White (`#FFFFFF`).\\n3. **Outlines:** Every surface card possesses an unequivocal 1px solid hairline (`#E4E2DC`). This creates clear edges without visual weight.\\n4. **State Transitions:** Pressed or selected states swap the background tint directly to a subtle warm stone (`#F3F1EC`) instead of lifting or casting shadows.\\n\\n## Components\\n\\n### Buttons\\n- **Primary CTA:** Deep Slate-Indigo background (`#1E3A5F`), white text (`#FFFFFF`), 18px font weight 600, minimum height 54px. Full-width on mobile. Limit to only one primary button per screen.\\n- **Secondary Action:** White background (`#FFFFFF`), 1.5px solid border (`#52606D`), Muted Ink text (`#1C242B`), minimum height 52px.\\n- **Active State:** Instant color fill transition to `#142740` (Primary) or `#EFECE6` (Secondary). No ripple effects or elevation shifts.\\n\\n### Form Inputs & Steppers\\n- **Text Inputs & Textareas:** White background (`#FFFFFF`), 1.5px solid border (`#C5C2BA`), 18px text, 14px padding. Explicit floating or stacked label in 18px SemiBold above the field. Never use placeholder text as a replacement for labels.\\n- **Number Steppers (Attendance Counters):** Large minus (-) and plus (+) counter blocks measuring 52×52px minimum, flanking a central, bold numeric display (24px) for easy tallying of attendees.\\n\\n### Checkboxes & Radio Buttons\\n- **Touch Target:** The entire row (label + control) is clickable, spanning at least 52px vertical height.\\n- **Selection Box / Circle:** 26×26px physical target. Selected states show a 3px border in Primary Slate-Indigo (`#1E3A5F`) with a solid fill and high-contrast check mark.\\n\\n### Status Badges (Chips)\\n- Structured with an icon on the left (18px) and bold Thai label on the right.\\n- Minimum padding: 6px vertical, 12px horizontal.\\n- 1px border colored slightly darker than the chip's background fill to guarantee readability on Card White.\\n\\n### Group Cards\\n- Background: Card White (`#FFFFFF`).\\n- Padding: 20px uniform internal spacing.\\n- Grouping: Segment each reporting question (e.g., \\\"รายชื่อสมาชิกที่มาร่วม\\\", \\\"หัวข้อคำอธิษฐาน\\\") into discrete cards to maintain sequential focus.\",\"theme\":{\"colorMode\":\"LIGHT\",\"font\":\"IBM_PLEX_SANS\",\"roundness\":\"ROUND_EIGHT\",\"customColor\":\"#1e3a5f\",\"headlineFont\":\"IBM_PLEX_SANS\",\"bodyFont\":\"IBM_PLEX_SANS\",\"labelFont\":\"IBM_PLEX_SANS\",\"namedColors\":{\"inverse_primary\":\"#adc8f5\",\"surface_container_highest\":\"#e3e2e0\",\"background\":\"#faf9f6\",\"on_tertiary_container\":\"#68b378\",\"secondary_fixed_dim\":\"#bac8d7\",\"inverse_surface\":\"#2f312f\",\"surface_container\":\"#efeeeb\",\"surface_bright\":\"#faf9f6\",\"surface_variant\":\"#e3e2e0\",\"secondary\":\"#52606d\",\"on_primary_fixed\":\"#001c3b\",\"on_secondary_fixed_variant\":\"#3a4855\",\"primary_fixed_dim\":\"#adc8f5\",\"tertiary_container\":\"#00431d\",\"outline\":\"#74777f\",\"on_surface_variant\":\"#43474e\",\"on_primary\":\"#ffffff\",\"on_secondary_container\":\"#586673\",\"secondary_fixed\":\"#d5e4f4\",\"on_primary_container\":\"#8aa4cf\",\"on_tertiary\":\"#ffffff\",\"surface_container_low\":\"#f4f3f1\",\"outline_variant\":\"#c4c6cf\",\"primary_fixed\":\"#d5e3ff\",\"tertiary_fixed\":\"#a6f4b3\",\"inverse_on_surface\":\"#f2f1ee\",\"surface_container_high\":\"#e9e8e5\",\"on_tertiary_fixed_variant\":\"#005225\",\"secondary_container\":\"#d5e4f4\",\"surface_dim\":\"#dbdad7\",\"on_secondary\":\"#ffffff\",\"surface_container_lowest\":\"#ffffff\",\"tertiary_fixed_dim\":\"#8bd899\",\"on_primary_fixed_variant\":\"#2d486d\",\"on_tertiary_fixed\":\"#00210b\",\"surface_tint\":\"#455f87\",\"tertiary\":\"#002b10\",\"error_container\":\"#ffdad6\",\"surface\":\"#faf9f6\",\"primary_container\":\"#1e3a5f\",\"on_surface\":\"#1a1c1a\",\"on_error_container\":\"#93000a\",\"on_error\":\"#ffffff\",\"primary\":\"#022448\",\"error\":\"#ba1a1a\",\"on_background\":\"#1a1c1a\",\"on_secondary_fixed\":\"#0f1d28\"},\"colorVariant\":\"FIDELITY\",\"overridePrimaryColor\":\"#1e3a5f\",\"overrideSecondaryColor\":\"#52606d\",\"overrideTertiaryColor\":\"#1e6b38\",\"overrideNeutralColor\":\"#faf9f6\",\"spacingScale\":2,\"typography\":{\"label-lg\":{\"fontFamily\":\"IBM Plex Sans\",\"fontSize\":\"20px\",\"fontWeight\":\"600\",\"lineHeight\":\"28px\"},\"body-md\":{\"fontFamily\":\"IBM Plex Sans\",\"fontSize\":\"18px\",\"fontWeight\":\"400\",\"lineHeight\":\"28px\"},\"headline-lg\":{\"fontFamily\":\"IBM Plex Sans\",\"fontSize\":\"26px\",\"fontWeight\":\"600\",\"lineHeight\":\"40px\"},\"body-lg\":{\"fontFamily\":\"IBM Plex Sans\",\"fontSize\":\"18px\",\"fontWeight\":\"400\",\"lineHeight\":\"30px\"},\"caption\":{\"fontFamily\":\"IBM Plex Sans\",\"fontSize\":\"16px\",\"fontWeight\":\"400\",\"lineHeight\":\"24px\"},\"headline-md\":{\"fontFamily\":\"IBM Plex Sans\",\"fontSize\":\"22px\",\"fontWeight\":\"600\",\"lineHeight\":\"36px\"},\"headline-sm\":{\"fontFamily\":\"IBM Plex Sans\",\"fontSize\":\"20px\",\"fontWeight\":\"600\",\"lineHeight\":\"32px\"},\"label-md\":{\"fontFamily\":\"IBM Plex Sans\",\"fontSize\":\"18px\",\"fontWeight\":\"500\",\"lineHeight\":\"26px\"},\"title-lg\":{\"fontFamily\":\"IBM Plex Sans\",\"fontSize\":\"20px\",\"fontWeight\":\"500\",\"lineHeight\":\"32px\"},\"display\":{\"fontFamily\":\"IBM Plex Sans\",\"fontSize\":\"32px\",\"fontWeight\":\"600\",\"lineHeight\":\"48px\"}},\"spacing\":{\"space-xl\":\"2.25rem\",\"gutter\":\"1rem\",\"space-xs\":\"0.5rem\",\"space-md\":\"1rem\",\"margin\":\"1.25rem\",\"space-sm\":\"0.75rem\",\"space-lg\":\"1.5rem\"},\"headlineFontFamily\":\"IBM Plex Sans\",\"bodyFontFamily\":\"IBM Plex Sans\",\"labelFontFamily\":\"IBM Plex Sans\"}},\"version\":\"1\"}}],\"theme\":{}}},{\"text\":\"### รายงานกลุ่มแคร์ - ขั้นที่ 1: การประชุม (Weekly Fellowship Report — Step 1)\\n\\nออกแบบหน้าจอรายงานกลุ่มแคร์สำหรับเปิดใช้งานใน LINE LIFF บนอุปกรณ์มือถือ (360–420px) โดยคำนึงถึงผู้นำกลุ่มที่เป็นผู้สูงอายุ เน้นความเรียบง่าย สบายตา อ่านง่าย และเข้าใจได้ทันทีโดยไม่ต้องมีผู้สอน\\n\\n---\\n\\n### ข้อเสนอแนะระบบสีและค่า Contrast (Design System Compliance)\\n\\n1. **Primary Accent (CTA หลักตัวเดียวของหน้า):**\\n   - **เสนอใช้ `Deep Slate Teal (#1B4D5C)`**\\n   - **Contrast Ratio บน Warm Paper (`#FAF9F6`):** **7.64:1** (ผ่านเกณฑ์ WCAG AAA สำหรับข้อความปกติและข้อความขนาดใหญ่)\\n   - **Contrast Ratio บน Card White (`#FFFFFF`):** **8.21:1** (ผ่านเกณฑ์ WCAG AAA)\\n   - **ตัวอักษรสีขาว (`#FFFFFF`) บนปุ่ม `#1B4D5C`:** **8.21:1** คมชัดและมองเห็นได้ชัดเจนแม้อยู่ในที่แจ้งหรือสายตาผู้สูงอายุ\\n\\n2. **Status Colors (ไม่ใช้ปุ่ม และไม่ซ้ำกับสี Primary CTA):**\\n   - **ฉบับร่าง (Draft / Autosave):** `#5E6E78` (Muted Slate) + ไอคอนก้อนเมฆ ☁️ + ข้อความ *\\\"บันทึกอัตโนมัติแล้ว 19:42 - ยังไม่ส่ง\\\"* (Contrast 4.8:1)\\n   - **ยังไม่ส่ง (Not submitted):** `#7A622A` (Warm Amber/Bronze) + ไอคอนนาฬิกา ⏳ + ข้อความ *\\\"ยังไม่ส่งรายงาน\\\"* (Contrast 5.4:1)\\n   - **ส่งแล้ว/อนุมัติ (Submitted/Approved):** `#236343` (Deep Pastoral Sage) + ไอคอนเครื่องหมายถูก ✓ + ข้อความ *\\\"ส่งเรียบร้อยแล้ว\\\"* (Contrast 5.9:1)\\n   - **ต้องแก้ไข (Needs revision):** `#9E4322` (Terra Cotta/Rust) + ไอคอนดินสอ ✎ + ข้อความ *\\\"ต้องการการแก้ไข\\\"* (Contrast 5.6:1)\\n   - **ติดขัด/ระงับ (Blocked):** `#9C2B2B` (Muted Crimson) + ไอคอนเครื่องหมายตกใจ ⚠ + ข้อความ *\\\"ข้อมูลติดขัด\\\"* (Contrast 6.8:1)\\n\\n---\\n\\n### จุดเด่นของหน้าจอ Step 1:\\n- **ลำดับขั้นและบริบทกลุ่ม:** ระบุชื่อกลุ่ม *\\\"กลุ่มมิตรภาพ สวนพลู\\\"* และสัปดาห์ที่รายงาน พร้อม Progress Bar ขั้นที่ 1 จาก 3 มีป้ายกำกับข้อความชัดเจน ไม่พึ่งพาสีเพียงอย่างเดียว\\n- **แถบแจ้งเตือนกำหนดเวลา:** กล่องข้อความสไตล์นุ่มนวลระบุ *\\\"ปิดรับรายงานวันอาทิตย์ ก่อน 20:00 น.\\\"*\\n- **ตัวเลือกขนาดใหญ่เพื่อผู้สูงอายุ:** 2 การ์ดตัวเลือกความสูงมากกว่า 60px พร้อมกรอบและจุดเลือกชัดเจน:\\n  1. *จัดประชุมกลุ่มตามปกติ* ➔ แสดงช่องเลือกวันที่จัดประชุม และปุ่ม CTA *\\\"ถัดไป: เช็คชื่อและผู้เยี่ยม →\\\"*\\n  2. *งดประชุมสัปดาห์นี้* ➔ ระบบรองรับการเปิดช่องระบุเหตุผล (พร้อมตัวอย่างภาษาพูดที่เป็นธรรมชาติ) และปรับปุ่ม CTA เป็น *\\\"ถัดไป: สรุปและส่งรายงาน\\\"* โดยข้ามขั้นตอนที่ 2 ไปทันที\\n- **การปฏิบัติตามข้อกำหนด:** ไม่มีเกรเดียนต์สีม่วง ไม่มีการซ้อนการ์ดที่ซับซ้อน พื้นหลังกระดาษอบอุ่น (#FAF9F6) ขนาดทัชทาร์เก็ตทุกชิ้นเกิน 48×48px และมีปุ่มหลัก Primary CTA ตัวเดียวเต็มความกว้างด้านล่างสุดของหน้าจอ\"},{\"suggestion\":\"ดูการสลับเป็นสถานะ 'งดประชุมสัปดาห์นี้' พร้อมช่องระบุเหตุผล\"},{\"suggestion\":\"ออกแบบต่อ ขั้นที่ 2: เช็คชื่อสมาชิกและผู้เยี่ยม\"},{\"suggestion\":\"ออกแบบต่อ ขั้นที่ 3: สรุปผลและส่งรายงาน\"}]}",
+    "type": "text"
+   }
+  ],
+  "structuredContent": {
+   "outputComponents": [
+    {
+     "design": {
+      "screens": [
+       {
+        "designSystem": {
+         "designSystem": {
+          "displayName": "Pastoral Sanctuary",
+          "styleGuidelines": "## Brand & Style\n\nThis design system is tailored for elderly house-group leaders submitting weekly fellowship reports within a LINE Front-end Framework (LIFF) mobile container. The emotional resonance is pastoral, peaceful, dependable, and dignified. It respects the physical, visual, and cognitive needs of senior stewards by stripping away digital noise, micro-interactions, decorative novelties, and sensory overload.\n\nThe aesthetic philosophy is **Refined Flat Pastoralism**:\n- **Strictly Flat & Grounded:** No gradients, ambient glows, decorative drop shadows, or glassmorphic blurs. Depth is achieved purely through deliberate surface framing and high-contrast structural containment.\n- **Warm Editorial Legibility:** Tactile paper-like backdrops paired with deep typographic ink to eliminate harsh screen glare while maximizing readability under varied lighting conditions.\n- **Cognitive Clarity:** Explicit statuses, unambiguous physical affordances, ample breathing space, and plain, respectful Thai copy that avoids modern app jargon.\n\n## Layout & Spacing\n\nThe layout is built for single-column mobile viewports typical of LINE LIFF webviews. It uses a clean, padded single flow without horizontal multi-column fragmentation.\n\n- **Canvas Margins:** Fixed `1.25rem` (20px) on mobile edges ensures elderly users do not accidentally trigger gesture navigation when tapping edge controls.\n- **Card Separations:** Stacked cards and major report groups maintain `1.5rem` (24px) vertical separation.\n- **Touch Bounds:** All interactive elements must occupy a minimum touch surface of 48×48px. Where visual targets are smaller, the hit target extends automatically using transparent margins.\n- **Minimum Interactive Spacing:** Interactive controls (buttons, selectors, checkboxes) must maintain a minimum 8px (`0.5rem`) clear perimeter to prevent mis-taps caused by hand tremors.\n\n## Elevation & Depth\n\nThis design system avoids simulated elevation and drop shadows. Depth and visual grouping are communicated strictly through flat tonal layering and crisp boundaries:\n\n1. **Base Plane:** The foundational layer is Warm Paper (`#FAF9F6`).\n2. **Card Surfaces:** Form groups, member rosters, and metric summaries rest on Card White (`#FFFFFF`).\n3. **Outlines:** Every surface card possesses an unequivocal 1px solid hairline (`#E4E2DC`). This creates clear edges without visual weight.\n4. **State Transitions:** Pressed or selected states swap the background tint directly to a subtle warm stone (`#F3F1EC`) instead of lifting or casting shadows.\n\n## Components\n\n### Buttons\n- **Primary CTA:** Deep Slate-Indigo background (`#1E3A5F`), white text (`#FFFFFF`), 18px font weight 600, minimum height 54px. Full-width on mobile. Limit to only one primary button per screen.\n- **Secondary Action:** White background (`#FFFFFF`), 1.5px solid border (`#52606D`), Muted Ink text (`#1C242B`), minimum height 52px.\n- **Active State:** Instant color fill transition to `#142740` (Primary) or `#EFECE6` (Secondary). No ripple effects or elevation shifts.\n\n### Form Inputs & Steppers\n- **Text Inputs & Textareas:** White background (`#FFFFFF`), 1.5px solid border (`#C5C2BA`), 18px text, 14px padding. Explicit floating or stacked label in 18px SemiBold above the field. Never use placeholder text as a replacement for labels.\n- **Number Steppers (Attendance Counters):** Large minus (-) and plus (+) counter blocks measuring 52×52px minimum, flanking a central, bold numeric display (24px) for easy tallying of attendees.\n\n### Checkboxes & Radio Buttons\n- **Touch Target:** The entire row (label + control) is clickable, spanning at least 52px vertical height.\n- **Selection Box / Circle:** 26×26px physical target. Selected states show a 3px border in Primary Slate-Indigo (`#1E3A5F`) with a solid fill and high-contrast check mark.\n\n### Status Badges (Chips)\n- Structured with an icon on the left (18px) and bold Thai label on the right.\n- Minimum padding: 6px vertical, 12px horizontal.\n- 1px border colored slightly darker than the chip's background fill to guarantee readability on Card White.\n\n### Group Cards\n- Background: Card White (`#FFFFFF`).\n- Padding: 20px uniform internal spacing.\n- Grouping: Segment each reporting question (e.g., \"รายชื่อสมาชิกที่มาร่วม\", \"หัวข้อคำอธิษฐาน\") into discrete cards to maintain sequential focus.",
+          "theme": {
+           "bodyFont": "IBM_PLEX_SANS",
+           "bodyFontFamily": "IBM Plex Sans",
+           "colorMode": "LIGHT",
+           "colorVariant": "FIDELITY",
+           "customColor": "#1e3a5f",
+           "font": "IBM_PLEX_SANS",
+           "headlineFont": "IBM_PLEX_SANS",
+           "headlineFontFamily": "IBM Plex Sans",
+           "labelFont": "IBM_PLEX_SANS",
+           "labelFontFamily": "IBM Plex Sans",
+           "namedColors": {
+            "background": "#faf9f6",
+            "error": "#ba1a1a",
+            "error_container": "#ffdad6",
+            "inverse_on_surface": "#f2f1ee",
+            "inverse_primary": "#adc8f5",
+            "inverse_surface": "#2f312f",
+            "on_background": "#1a1c1a",
+            "on_error": "#ffffff",
+            "on_error_container": "#93000a",
+            "on_primary": "#ffffff",
+            "on_primary_container": "#8aa4cf",
+            "on_primary_fixed": "#001c3b",
+            "on_primary_fixed_variant": "#2d486d",
+            "on_secondary": "#ffffff",
+            "on_secondary_container": "#586673",
+            "on_secondary_fixed": "#0f1d28",
+            "on_secondary_fixed_variant": "#3a4855",
+            "on_surface": "#1a1c1a",
+            "on_surface_variant": "#43474e",
+            "on_tertiary": "#ffffff",
+            "on_tertiary_container": "#68b378",
+            "on_tertiary_fixed": "#00210b",
+            "on_tertiary_fixed_variant": "#005225",
+            "outline": "#74777f",
+            "outline_variant": "#c4c6cf",
+            "primary": "#022448",
+            "primary_container": "#1e3a5f",
+            "primary_fixed": "#d5e3ff",
+            "primary_fixed_dim": "#adc8f5",
+            "secondary": "#52606d",
+            "secondary_container": "#d5e4f4",
+            "secondary_fixed": "#d5e4f4",
+            "secondary_fixed_dim": "#bac8d7",
+            "surface": "#faf9f6",
+            "surface_bright": "#faf9f6",
+            "surface_container": "#efeeeb",
+            "surface_container_high": "#e9e8e5",
+            "surface_container_highest": "#e3e2e0",
+            "surface_container_low": "#f4f3f1",
+            "surface_container_lowest": "#ffffff",
+            "surface_dim": "#dbdad7",
+            "surface_tint": "#455f87",
+            "surface_variant": "#e3e2e0",
+            "tertiary": "#002b10",
+            "tertiary_container": "#00431d",
+            "tertiary_fixed": "#a6f4b3",
+            "tertiary_fixed_dim": "#8bd899"
+           },
+           "overrideNeutralColor": "#faf9f6",
+           "overridePrimaryColor": "#1e3a5f",
+           "overrideSecondaryColor": "#52606d",
+           "overrideTertiaryColor": "#1e6b38",
+           "roundness": "ROUND_EIGHT",
+           "spacing": {
+            "gutter": "1rem",
+            "margin": "1.25rem",
+            "space-lg": "1.5rem",
+            "space-md": "1rem",
+            "space-sm": "0.75rem",
+            "space-xl": "2.25rem",
+            "space-xs": "0.5rem"
+           },
+           "spacingScale": 2,
+           "typography": {
+            "body-lg": {
+             "fontFamily": "IBM Plex Sans",
+             "fontSize": "18px",
+             "fontWeight": "400",
+             "lineHeight": "30px"
+            },
+            "body-md": {
+             "fontFamily": "IBM Plex Sans",
+             "fontSize": "18px",
+             "fontWeight": "400",
+             "lineHeight": "28px"
+            },
+            "caption": {
+             "fontFamily": "IBM Plex Sans",
+             "fontSize": "16px",
+             "fontWeight": "400",
+             "lineHeight": "24px"
+            },
+            "display": {
+             "fontFamily": "IBM Plex Sans",
+             "fontSize": "32px",
+             "fontWeight": "600",
+             "lineHeight": "48px"
+            },
+            "headline-lg": {
+             "fontFamily": "IBM Plex Sans",
+             "fontSize": "26px",
+             "fontWeight": "600",
+             "lineHeight": "40px"
+            },
+            "headline-md": {
+             "fontFamily": "IBM Plex Sans",
+             "fontSize": "22px",
+             "fontWeight": "600",
+             "lineHeight": "36px"
+            },
+            "headline-sm": {
+             "fontFamily": "IBM Plex Sans",
+             "fontSize": "20px",
+             "fontWeight": "600",
+             "lineHeight": "32px"
+            },
+            "label-lg": {
+             "fontFamily": "IBM Plex Sans",
+             "fontSize": "20px",
+             "fontWeight": "600",
+             "lineHeight": "28px"
+            },
+            "label-md": {
+             "fontFamily": "IBM Plex Sans",
+             "fontSize": "18px",
+             "fontWeight": "500",
+             "lineHeight": "26px"
+            },
+            "title-lg": {
+             "fontFamily": "IBM Plex Sans",
+             "fontSize": "20px",
+             "fontWeight": "500",
+             "lineHeight": "32px"
+            }
+           }
+          }
+         },
+         "name": "assets/b54364626849408ebcac7beee251e4db",
+         "version": "1"
+        },
+        "deviceType": "MOBILE",
+        "generatedBy": "figaro_agent",
+        "height": "3400",
+        "htmlCode": {
+         "downloadUrl": "https://stitch.googleapis.com/v1/projects/5907544986834802965/files/a14a20397a4e41488947791033fb563a:download",
+         "mimeType": "text/html",
+         "name": "projects/5907544986834802965/files/a14a20397a4e41488947791033fb563a"
+        },
+        "id": "01f1960d3d5f4cf99203173c8e434bbc",
+        "name": "projects/5907544986834802965/screens/01f1960d3d5f4cf99203173c8e434bbc",
+        "prompt": "Design 'Step 1 of 3: การประชุม' (Weekly Fellowship Report Form) for LINE LIFF mobile web, specifically optimized for elderly house-group leaders in Thailand with calm pastoral styling, high legibility, and zero visual clutter.\n\nVisual Identity & System Tokens strictly followed:\n- Background: Warm Paper (#FAF9F6)\n- Surface: Card White (#FFFFFF) with 1px border (#E4E2DC) and subtle gentle shadow or flat outline\n- Typography: IBM Plex Sans Thai, generous line-height 1.6, body text >= 18px, form labels 18-20px font-medium/semibold, screen headings 24px+. High contrast text with Primary Ink (#1C242B) and Muted Ink (#52606D).\n- Primary CTA Accent: Deep Slate Teal (#1B4D5C) giving high contrast (WCAG AAA >= 7:1) on white/warm paper with clear white text.\n- Large accessible touch targets (minimum 48x48px, minimum 8px spacing, prominent focus/selection states).\n\nScreen Elements & Content Structure:\n1. Header & Context Area:\n   - Group Context: \"กลุ่มมิตรภาพ สวนพลู\" (Fellowship Group: Suan Phlu) & Week Label \"รายงานประจำสัปดาห์ที่ 42 (14 - 20 ต.ค. 2024)\"\n   - Step indicator: \"ขั้นที่ 1 จาก 3\" accompanied by a clear segmented progress bar (Step 1 active with distinct numeric & pattern fill, steps 2 & 3 inactive, not relying on colour alone: Step 1 labeled \"การประชุม\", Step 2 \"เช็คชื่อ\", Step 3 \"สรุปและส่ง\")\n   - Autosave Chip: Calm status pill with cloud-check icon and label \"บันทึกอัตโนมัติแล้ว 19:42 - ยังไม่ส่ง\" (subtle slate grey styling, never looking like a clickable button)\n   - Deadline notice banner: Subtle warm notice box with clock/calendar icon: \"ปิดรับรายงานวันอาทิตย์ 20:00 น.\" (plain friendly Thai text)\n\n2. Core Form Section - Meeting Status Selection:\n   - Field Label: \"สัปดาห์นี้มีการจัดประชุมกลุ่มหรือไม่?\" (Did the group hold a meeting this week?)\n   - Two large, high-contrast, easily tappable selection cards (min height 64px, large radio indicator and bold 19px text):\n     * Option A (Selected by default or prominently visible): \"จัดประชุมกลุ่มตามปกติ\" with icon/badge and subtext \"มีสมาชิกมานมัสการและแบ่งปันตามเวลาปกติ\"\n     * Option B: \"งดประชุมสัปดาห์นี้\" with subtext \"ไม่มีการจัดประชุม (ระบบจะข้ามไปสรุปรายงาน)\"\n   - Meeting Date Field (displayed prominently when held):\n     * Label: \"วันที่จัดประชุมกลุ่ม\" (Date of meeting)\n     * Clear native-style date picker trigger showing \"วันพุธที่ 16 ตุลาคม 2024\" with calendar icon and large tap target (54px height)\n   - Conditional Skip-Reason Field (illustrated clearly in the layout or interactive toggle):\n     * Required field: \"สาเหตุที่งดประชุม (จำเป็น)\"\n     * Textarea with large comfortable font and placeholder: \"เช่น สมาชิกร่วมงานบุญประเพณีชุมชน หรือผู้นำติดภารกิจ\"\n     * Clear helper note: \"เมื่อเลือกงดประชุม ระบบจะข้ามขั้นที่ 2 (เช็คชื่อ) และไปยังขั้นที่ 3 ทันที\"\n\n3. Fixed Bottom Action Container:\n   - Single dominant Primary CTA full-width button (56px height, rounded-xl, deep slate teal #1B4D5C background, crisp bold white text 19px):\n     * \"ถัดไป: เช็คชื่อและผู้เยี่ยม\" (with clear right arrow icon)\n     * (Also note secondary toggle/preview of the alternative state: \"ถัดไป: สรุปและส่งรายงาน\" if cancelled)\n   - Secondary quiet action: \"บันทึกแบบร่างไว้ก่อน\" or \"กลับไปหน้าหลัก\" in muted ink text link, no button style.\n\nInteractive details: Use clean vanilla JavaScript so clicking between \"จัดประชุมกลุ่มตามปกติ\" and \"งดประชุมสัปดาห์นี้\" dynamically switches the date field, the reason textarea, and updates the primary CTA button label seamlessly between \"ถัดไป: เช็คชื่อและผู้เยี่ยม\" and \"ถัดไป: สรุปและส่งรายงาน (ข้ามขั้นที่ 2)\". All Thai copy plain and warm. No purple gradients, no nested cards, no technical error text.",
+        "screenMetadata": {
+         "agentType": "PRO_AGENT",
+         "status": "COMPLETE"
+        },
+        "screenType": "DESIGN",
+        "screenshot": {
+         "downloadUrl": "https://stitch.googleapis.com/v1/projects/5907544986834802965/files/fd5cd4b00ecd47cabe62b39c9e51bb61:download",
+         "name": "projects/5907544986834802965/files/fd5cd4b00ecd47cabe62b39c9e51bb61"
+        },
+        "theme": {
+         "bodyFont": "IBM_PLEX_SANS",
+         "bodyFontFamily": "IBM Plex Sans",
+         "colorMode": "LIGHT",
+         "colorVariant": "FIDELITY",
+         "customColor": "#1e3a5f",
+         "font": "IBM_PLEX_SANS",
+         "headlineFont": "IBM_PLEX_SANS",
+         "headlineFontFamily": "IBM Plex Sans",
+         "labelFont": "IBM_PLEX_SANS",
+         "labelFontFamily": "IBM Plex Sans",
+         "namedColors": {
+          "background": "#faf9f6",
+          "error": "#ba1a1a",
+          "error_container": "#ffdad6",
+          "inverse_on_surface": "#f2f1ee",
+          "inverse_primary": "#adc8f5",
+          "inverse_surface": "#2f312f",
+          "on_background": "#1a1c1a",
+          "on_error": "#ffffff",
+          "on_error_container": "#93000a",
+          "on_primary": "#ffffff",
+          "on_primary_container": "#8aa4cf",
+          "on_primary_fixed": "#001c3b",
+          "on_primary_fixed_variant": "#2d486d",
+          "on_secondary": "#ffffff",
+          "on_secondary_container": "#586673",
+          "on_secondary_fixed": "#0f1d28",
+          "on_secondary_fixed_variant": "#3a4855",
+          "on_surface": "#1a1c1a",
+          "on_surface_variant": "#43474e",
+          "on_tertiary": "#ffffff",
+          "on_tertiary_container": "#68b378",
+          "on_tertiary_fixed": "#00210b",
+          "on_tertiary_fixed_variant": "#005225",
+          "outline": "#74777f",
+          "outline_variant": "#c4c6cf",
+          "primary": "#022448",
+          "primary_container": "#1e3a5f",
+          "primary_fixed": "#d5e3ff",
+          "primary_fixed_dim": "#adc8f5",
+          "secondary": "#52606d",
+          "secondary_container": "#d5e4f4",
+          "secondary_fixed": "#d5e4f4",
+          "secondary_fixed_dim": "#bac8d7",
+          "surface": "#faf9f6",
+          "surface_bright": "#faf9f6",
+          "surface_container": "#efeeeb",
+          "surface_container_high": "#e9e8e5",
+          "surface_container_highest": "#e3e2e0",
+          "surface_container_low": "#f4f3f1",
+          "surface_container_lowest": "#ffffff",
+          "surface_dim": "#dbdad7",
+          "surface_tint": "#455f87",
+          "surface_variant": "#e3e2e0",
+          "tertiary": "#002b10",
+          "tertiary_container": "#00431d",
+          "tertiary_fixed": "#a6f4b3",
+          "tertiary_fixed_dim": "#8bd899"
+         },
+         "overrideNeutralColor": "#faf9f6",
+         "overridePrimaryColor": "#1e3a5f",
+         "overrideSecondaryColor": "#52606d",
+         "overrideTertiaryColor": "#1e6b38",
+         "roundness": "ROUND_EIGHT",
+         "spacing": {
+          "gutter": "1rem",
+          "margin": "1.25rem",
+          "space-lg": "1.5rem",
+          "space-md": "1rem",
+          "space-sm": "0.75rem",
+          "space-xl": "2.25rem",
+          "space-xs": "0.5rem"
+         },
+         "spacingScale": 2,
+         "typography": {
+          "body-lg": {
+           "fontFamily": "IBM Plex Sans",
+           "fontSize": "18px",
+           "fontWeight": "400",
+           "lineHeight": "30px"
+          },
+          "body-md": {
+           "fontFamily": "IBM Plex Sans",
+           "fontSize": "18px",
+           "fontWeight": "400",
+           "lineHeight": "28px"
+          },
+          "caption": {
+           "fontFamily": "IBM Plex Sans",
+           "fontSize": "16px",
+           "fontWeight": "400",
+           "lineHeight": "24px"
+          },
+          "display": {
+           "fontFamily": "IBM Plex Sans",
+           "fontSize": "32px",
+           "fontWeight": "600",
+           "lineHeight": "48px"
+          },
+          "headline-lg": {
+           "fontFamily": "IBM Plex Sans",
+           "fontSize": "26px",
+           "fontWeight": "600",
+           "lineHeight": "40px"
+          },
+          "headline-md": {
+           "fontFamily": "IBM Plex Sans",
+           "fontSize": "22px",
+           "fontWeight": "600",
+           "lineHeight": "36px"
+          },
+          "headline-sm": {
+           "fontFamily": "IBM Plex Sans",
+           "fontSize": "20px",
+           "fontWeight": "600",
+           "lineHeight": "32px"
+          },
+          "label-lg": {
+           "fontFamily": "IBM Plex Sans",
+           "fontSize": "20px",
+           "fontWeight": "600",
+           "lineHeight": "28px"
+          },
+          "label-md": {
+           "fontFamily": "IBM Plex Sans",
+           "fontSize": "18px",
+           "fontWeight": "500",
+           "lineHeight": "26px"
+          },
+          "title-lg": {
+           "fontFamily": "IBM Plex Sans",
+           "fontSize": "20px",
+           "fontWeight": "500",
+           "lineHeight": "32px"
+          }
+         }
+        },
+        "title": "รายงานกลุ่มแคร์ - ขั้นที่ 1: การประชุม",
+        "width": "780"
+       }
+      ],
+      "theme": {}
+     }
+    },
+    {
+     "text": "### รายงานกลุ่มแคร์ - ขั้นที่ 1: การประชุม (Weekly Fellowship Report — Step 1)\n\nออกแบบหน้าจอรายงานกลุ่มแคร์สำหรับเปิดใช้งานใน LINE LIFF บนอุปกรณ์มือถือ (360–420px) โดยคำนึงถึงผู้นำกลุ่มที่เป็นผู้สูงอายุ เน้นความเรียบง่าย สบายตา อ่านง่าย และเข้าใจได้ทันทีโดยไม่ต้องมีผู้สอน\n\n---\n\n### ข้อเสนอแนะระบบสีและค่า Contrast (Design System Compliance)\n\n1. **Primary Accent (CTA หลักตัวเดียวของหน้า):**\n   - **เสนอใช้ `Deep Slate Teal (#1B4D5C)`**\n   - **Contrast Ratio บน Warm Paper (`#FAF9F6`):** **7.64:1** (ผ่านเกณฑ์ WCAG AAA สำหรับข้อความปกติและข้อความขนาดใหญ่)\n   - **Contrast Ratio บน Card White (`#FFFFFF`):** **8.21:1** (ผ่านเกณฑ์ WCAG AAA)\n   - **ตัวอักษรสีขาว (`#FFFFFF`) บนปุ่ม `#1B4D5C`:** **8.21:1** คมชัดและมองเห็นได้ชัดเจนแม้อยู่ในที่แจ้งหรือสายตาผู้สูงอายุ\n\n2. **Status Colors (ไม่ใช้ปุ่ม และไม่ซ้ำกับสี Primary CTA):**\n   - **ฉบับร่าง (Draft / Autosave):** `#5E6E78` (Muted Slate) + ไอคอนก้อนเมฆ ☁️ + ข้อความ *\"บันทึกอัตโนมัติแล้ว 19:42 - ยังไม่ส่ง\"* (Contrast 4.8:1)\n   - **ยังไม่ส่ง (Not submitted):** `#7A622A` (Warm Amber/Bronze) + ไอคอนนาฬิกา ⏳ + ข้อความ *\"ยังไม่ส่งรายงาน\"* (Contrast 5.4:1)\n   - **ส่งแล้ว/อนุมัติ (Submitted/Approved):** `#236343` (Deep Pastoral Sage) + ไอคอนเครื่องหมายถูก ✓ + ข้อความ *\"ส่งเรียบร้อยแล้ว\"* (Contrast 5.9:1)\n   - **ต้องแก้ไข (Needs revision):** `#9E4322` (Terra Cotta/Rust) + ไอคอนดินสอ ✎ + ข้อความ *\"ต้องการการแก้ไข\"* (Contrast 5.6:1)\n   - **ติดขัด/ระงับ (Blocked):** `#9C2B2B` (Muted Crimson) + ไอคอนเครื่องหมายตกใจ ⚠ + ข้อความ *\"ข้อมูลติดขัด\"* (Contrast 6.8:1)\n\n---\n\n### จุดเด่นของหน้าจอ Step 1:\n- **ลำดับขั้นและบริบทกลุ่ม:** ระบุชื่อกลุ่ม *\"กลุ่มมิตรภาพ สวนพลู\"* และสัปดาห์ที่รายงาน พร้อม Progress Bar ขั้นที่ 1 จาก 3 มีป้ายกำกับข้อความชัดเจน ไม่พึ่งพาสีเพียงอย่างเดียว\n- **แถบแจ้งเตือนกำหนดเวลา:** กล่องข้อความสไตล์นุ่มนวลระบุ *\"ปิดรับรายงานวันอาทิตย์ ก่อน 20:00 น.\"*\n- **ตัวเลือกขนาดใหญ่เพื่อผู้สูงอายุ:** 2 การ์ดตัวเลือกความสูงมากกว่า 60px พร้อมกรอบและจุดเลือกชัดเจน:\n  1. *จัดประชุมกลุ่มตามปกติ* ➔ แสดงช่องเลือกวันที่จัดประชุม และปุ่ม CTA *\"ถัดไป: เช็คชื่อและผู้เยี่ยม →\"*\n  2. *งดประชุมสัปดาห์นี้* ➔ ระบบรองรับการเปิดช่องระบุเหตุผล (พร้อมตัวอย่างภาษาพูดที่เป็นธรรมชาติ) และปรับปุ่ม CTA เป็น *\"ถัดไป: สรุปและส่งรายงาน\"* โดยข้ามขั้นตอนที่ 2 ไปทันที\n- **การปฏิบัติตามข้อกำหนด:** ไม่มีเกรเดียนต์สีม่วง ไม่มีการซ้อนการ์ดที่ซับซ้อน พื้นหลังกระดาษอบอุ่น (#FAF9F6) ขนาดทัชทาร์เก็ตทุกชิ้นเกิน 48×48px และมีปุ่มหลัก Primary CTA ตัวเดียวเต็มความกว้างด้านล่างสุดของหน้าจอ"
+    },
+    {
+     "suggestion": "ดูการสลับเป็นสถานะ 'งดประชุมสัปดาห์นี้' พร้อมช่องระบุเหตุผล"
+    },
+    {
+     "suggestion": "ออกแบบต่อ ขั้นที่ 2: เช็คชื่อสมาชิกและผู้เยี่ยม"
+    },
+    {
+     "suggestion": "ออกแบบต่อ ขั้นที่ 3: สรุปผลและส่งรายงาน"
+    }
+   ],
+   "projectId": "5907544986834802965",
+   "sessionId": "9176188449120284337"
+  }
+ }
+}

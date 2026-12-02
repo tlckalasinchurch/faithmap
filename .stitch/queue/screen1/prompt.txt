@@ -1,0 +1,33 @@
+A calm, plain-spoken mobile flow where an elderly, non-technical house-group leader
+files a weekly fellowship report in 3 guided steps, with no one teaching them how.
+
+**DESIGN SYSTEM (REQUIRED):**
+- Platform: Mobile web inside LINE LIFF, mobile-first, 360-420px wide
+- Theme: Light, calm, pastoral, high legibility; generous whitespace; flat (no gradients, no glow, no glass)
+- Background: Warm Paper (#FAF9F6)
+- Surface: Card White (#FFFFFF), 1px Subtle Border (#E4E2DC)
+- Text Primary: Primary Ink (#1C242B); Text Secondary: Muted Ink (#52606D)
+- Primary Accent: PROPOSE a deep teal or slate-indigo family. Do NOT use any hex not given
+  here; list your proposed hexes with WCAG contrast ratios on #FAF9F6 and #FFFFFF
+  (>= 4.5:1 required, aim for 7:1 for text). Accent is used ONLY for the single Primary CTA per screen.
+- Status colours: PROPOSE a separate set for: Not submitted, Draft, Submitted/Approved,
+  Needs revision, Blocked. Each status = icon + Thai text + colour. Status must never look
+  like a button and must never reuse the Primary CTA colour.
+- Typography: IBM Plex Sans Thai (or Noto Sans Thai), line-height 1.6; body 18px; labels 18-20px;
+  headings 24px+. No thin weights. Plain everyday Thai, no jargon.
+- Controls: every tappable element >= 48x48px, >= 8px apart, visible 3px focus ring
+- Exactly ONE dominant Primary CTA per screen, full-width, bottom of screen. Secondary actions are quiet.
+- Banned: purple gradients, nested cards, decorative animation, glassmorphism, icons without a Thai label, technical error text
+
+**This screen only (screen 1 of 4):**
+1. **Step 1 of 3 - การประชุม**
+   - Step indicator "ขั้นที่ 1 จาก 3" + progress bar (not colour alone); group name and week label at top
+   - Autosave/draft chip: "บันทึกอัตโนมัติแล้ว 19:42 - ยังไม่ส่ง" (variant: "ออฟไลน์ - เก็บไว้ในเครื่องแล้ว")
+   - Deadline banner: "ปิดรับรายงานวันอาทิตย์ 20:00 น."
+   - Two large choices: "จัดประชุมกลุ่มตามปกติ" / "งดประชุมสัปดาห์นี้"
+   - If "งดประชุม": required text field for the reason (placeholder "เช่น สมาชิกร่วมงานบุญประเพณีชุมชน"); the flow then SKIPS step 2 and goes to step 3
+   - Meeting date field (when meeting is held)
+   - Primary CTA: "ถัดไป: เช็คชื่อและผู้เยี่ยม" (or "ถัดไป: สรุปและส่งรายงาน" when not held)
+
+**Constraints:** design only. Do not add fields, steps or statuses not listed. Autosave never submits.
+Generic placeholder data only (no real people, phones or amounts).

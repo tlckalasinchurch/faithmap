@@ -6,7 +6,7 @@
 - **Exclusion of Secrets:** Never write credentials, API keys, database connection strings, or personal member data to memory.
 
 ## 2. Task Observer Protocol
-- **Pinned Workspace:** `C:\Users\Administrator\Desktop\Faithmap\skill-observations`
+- **Pinned Workspace:** `C:\Users\Administrator\Desktop\05 - Church & Ministry\00 - Projects\Faithmap\skill-observations`
 - **Trigger:** Activate before making the first tool call of any session; run Session Start Protocol anchored to `skill-observations`.
 - **Continuous Logging:** When an agent command fails, when the user corrects an assumption, or when a workflow pattern repeats, log an observation under `skill-observations/observation-log/`.
 - **Human Approval Gate:** Never generate, alter, or install new skills without explicit human review and approval.
