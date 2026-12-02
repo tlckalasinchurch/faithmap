@@ -17,6 +17,7 @@ import { recordReportAudit, recordSecurityAudit } from '../audit/service';
 import {
   assertCanAccessGroup,
   canAccessGroup,
+  canViewUnmaskedGroupPii,
   isAdmin,
   isBodyLeaderForBody,
   isGroupLeaderForGroup,
@@ -260,6 +261,32 @@ function maskDraftReportForViewer(
   };
 }
 
+/**
+ * DEC-06: the free text of a report can name people and carry health details. Only the group's direct
+ * stewards, the Body Leader of its Body and admins read it; any other reader in scope (Mission
+ * Leadership) gets the numbers and statuses, with the text removed here at the server.
+ */
+function canReadReportPrivateNotes(actor: ActorContext, report: typeof weeklyReports.$inferSelect): boolean {
+  return canViewUnmaskedGroupPii(actor, report.groupId, report.bodyId);
+}
+
+function projectReportForViewer(report: typeof weeklyReports.$inferSelect, actor: ActorContext) {
+  const masked = maskDraftReportForViewer(report, actor);
+  if (canReadReportPrivateNotes(actor, report)) {
+    return { ...masked, privateNotesMasked: false };
+  }
+  return {
+    ...masked,
+    notHeldReason: null,
+    summaryNotes: null,
+    prayerRequests: null,
+    careNeedsNotes: null,
+    supervisorNotes: null,
+    revisionReason: null,
+    privateNotesMasked: true,
+  };
+}
+
 export async function listReportsForPeriod(
   db: FaithMapDb,
   actor: ActorContext,
@@ -292,7 +319,7 @@ export async function listReportsForPeriod(
   return rows
     .filter((r) => canAccessGroup(actor, r.groupId, r.bodyId))
     .map((r) => {
-      const masked = maskDraftReportForViewer(r, actor);
+      const masked = projectReportForViewer(r, actor);
       const grp = groupMap.get(r.groupId);
       const body = r.bodyId ? bodyMap.get(r.bodyId) : undefined;
       return {
@@ -341,7 +368,7 @@ export async function getReportDetailForGroup(
     return null;
   }
 
-  const masked = maskDraftReportForViewer(report, actor);
+  const masked = projectReportForViewer(report, actor);
   const attRows = masked.isDraftHidden
     ? []
     : await db
@@ -357,10 +384,21 @@ export async function getReportDetailForGroup(
         .where(eq(reportAuditEvents.weeklyReportId, report.id))
         .orderBy(desc(reportAuditEvents.createdAt));
 
+  if (!masked.privateNotesMasked) {
+    return {
+      report: masked,
+      attendanceRecords: attRows,
+      auditEvents: auditRows,
+    };
+  }
+  // DEC-06: absence notes, revision reasons and supervisor notes stay with the group's stewards.
   return {
     report: masked,
-    attendanceRecords: attRows,
-    auditEvents: auditRows,
+    attendanceRecords: attRows.map((a) => ({ ...a, notes: null })),
+    auditEvents: auditRows.map((e) => {
+      const { supervisorNotes: _supervisorNotes, ...metadata } = e.metadata ?? {};
+      return { ...e, reason: null, metadata };
+    }),
   };
 }
 

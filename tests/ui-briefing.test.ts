@@ -202,6 +202,23 @@ describe('buildBriefing', () => {
     expect(item?.target).toEqual({ tab: 'pastoral' });
   });
 
+  it('shows only the open follow-up count when the API sends no follow-up rows (Mission Leadership, DEC-06)', () => {
+    const b = buildBriefing(
+      input({
+        overview: {
+          selectedPeriod: { id: 'p1', deadlineAt: DEADLINE, briefScheduledAt: BRIEF_AT },
+          metrics: { activeGroups: 3, expectedReports: 3, submittedReports: 3, missingReports: 0, lateReports: 0, blockedReports: 0, openFollowUps: 4 },
+        },
+        followUps: [],
+      }),
+      before
+    );
+    const item = b.items.find((i) => i.kind === 'follow_up');
+    expect(item?.headline).toBe('มีงานติดตาม 4 เรื่องที่ยังไม่เสร็จ');
+    expect(item?.entries).toEqual([]);
+    expect(item?.moreCount).toBe(0);
+  });
+
   it('sends blocked and review items to the approval queue, and a revision to that report’s group', () => {
     const b = buildBriefing(
       input({

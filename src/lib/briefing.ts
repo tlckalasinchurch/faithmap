@@ -221,6 +221,18 @@ export function buildBriefing(input: BriefingInput, now: Date): Briefing {
       actionLabel: 'เปิดงานติดตาม',
       target: { tab: 'pastoral' },
     });
+  } else if (metrics.openFollowUps > 0) {
+    // Readers who may not see follow-up details (Mission Leadership, DEC-06) get no rows from the
+    // API, only the canonical count, so the item says how many and names no one.
+    items.push({
+      kind: 'follow_up',
+      tone: 'info',
+      headline: `มีงานติดตาม ${metrics.openFollowUps} เรื่องที่ยังไม่เสร็จ`,
+      entries: [],
+      moreCount: 0,
+      actionLabel: 'เปิดงานติดตาม',
+      target: { tab: 'pastoral' },
+    });
   }
 
   // 7. Nothing needs attention.

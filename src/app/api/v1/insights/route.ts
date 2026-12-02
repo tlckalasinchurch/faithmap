@@ -7,6 +7,7 @@ import {
   canTriggerBrief,
   exportScopedCsvData,
   generateMeetingBriefForPeriod,
+  projectBriefForViewer,
 } from '@/server/modules/insights/service';
 import {
   markAllNotificationsRead,
@@ -71,7 +72,8 @@ export async function POST(req: NextRequest) {
         actorUserId: actor.user.id,
         isCronJob: false,
       });
-      return NextResponse.json({ ok: true, brief });
+      // DEC-06: the caller gets the same projection as in the workspace, never the stored free text.
+      return NextResponse.json({ ok: true, brief: projectBriefForViewer(brief, actor) });
     }
 
     if (data.action === 'mark_notification_read') {

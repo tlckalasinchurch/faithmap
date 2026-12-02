@@ -156,6 +156,8 @@ export interface ReportQueueItem {
   approvedByName: string | null;
   approvedAt: string | null;
   revisionReason: string | null;
+  /** True when the server removed the free-text notes because the reader is not a steward of the group (DEC-06). */
+  privateNotesMasked: boolean;
   version: number;
 }
 

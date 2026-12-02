@@ -400,6 +400,12 @@ export async function convertVisitorToMember(
   });
 }
 
+/**
+ * DEC-06: a follow-up names a person and why they need care (often health). Its rows go only to the
+ * group's direct stewards, the Body Leader of its Body and admins. Mission Leadership is in scope for
+ * the group but not for its people, so it gets no rows here; the permitted aggregate is the canonical
+ * open follow-up count in the dashboard overview (`metrics.openFollowUps`).
+ */
 export async function listScopedFollowUps(db: FaithMapDb, actor: ActorContext) {
   const allGroups = await db.select().from(houseMissionGroups);
   const groupMap = new Map(allGroups.map((g) => [g.id, g]));
@@ -408,7 +414,7 @@ export async function listScopedFollowUps(db: FaithMapDb, actor: ActorContext) {
   return items
     .filter((item) => {
       const grp = groupMap.get(item.groupId);
-      return grp ? canAccessGroup(actor, grp.id, grp.bodyId) : isAdmin(actor);
+      return grp ? canViewUnmaskedGroupPii(actor, grp.id, grp.bodyId) : isAdmin(actor);
     })
     .map((item) => {
       const grp = groupMap.get(item.groupId);

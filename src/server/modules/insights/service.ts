@@ -291,7 +291,7 @@ export async function generateMeetingBriefForPeriod(
       returningVisitors: metrics.returningVisitors,
     },
     section8OpenFollowUps: openFollowUps.slice(0, 10).map((f) => f.title),
-    section9PrayerAndCareThemes: prayerThemes.length > 0 ? prayerThemes : ['ไม่มีหัวข้ออธิษฐานเพิ่มเติมในสัปดาห์นี้'],
+    section9PrayerAndCareThemes: prayerThemes.length > 0 ? prayerThemes : [NO_PRAYER_THEMES],
     section10ActionDecisions: [
       ...(blockedItems.length > 0
         ? [`เร่งแก้ปัญหา Blocked Workflow (${blockedItems.length} กลุ่ม) ในระดับผู้ดูแลระบบ`]
@@ -346,11 +346,46 @@ export async function listMeetingBriefs(db: FaithMapDb, actor: ActorContext) {
   const periods = await db.select().from(reportingPeriods);
   const periodMap = new Map(periods.map((p) => [p.id, p]));
   return rows.map((b) => ({
-    ...b,
+    ...projectBriefForViewer(b, actor),
     periodKey: periodMap.get(b.periodId)?.periodKey ?? '',
     startDate: periodMap.get(b.periodId)?.startDate ?? '',
     endDate: periodMap.get(b.periodId)?.endDate ?? '',
   }));
+}
+
+const NO_PRAYER_THEMES = 'ไม่มีหัวข้ออธิษฐานเพิ่มเติมในสัปดาห์นี้';
+
+/**
+ * DEC-06: the stored brief is immutable and keeps the follow-up titles (section 8) and the prayer
+ * text from reports (section 9). Both can name people and carry health details, and the brief is not
+ * split by Body, so only admins read them as stored. Every other reader (Mission Leadership, Body
+ * Leaders) gets counts in those two sections. The stored row is never changed.
+ */
+export function projectBriefForViewer<T extends { sectionsJson: unknown; metricsJson: unknown }>(
+  brief: T,
+  actor: ActorContext
+): T {
+  if (isAdmin(actor)) return brief;
+  const sections = { ...((brief.sectionsJson ?? {}) as Record<string, unknown>) };
+  const metrics = (brief.metricsJson ?? {}) as Partial<CanonicalMetrics>;
+
+  const followUps = sections.section8OpenFollowUps;
+  const openCount =
+    typeof metrics.openFollowUps === 'number'
+      ? metrics.openFollowUps
+      : Array.isArray(followUps)
+        ? followUps.length
+        : 0;
+  sections.section8OpenFollowUps = [`งานติดตามที่ยังไม่เสร็จ ${openCount} เรื่อง`];
+
+  const themes = sections.section9PrayerAndCareThemes;
+  const written = Array.isArray(themes) ? themes.filter((t) => t !== NO_PRAYER_THEMES) : [];
+  sections.section9PrayerAndCareThemes =
+    written.length > 0
+      ? [`มีคำอธิษฐานจาก ${written.length} รายงาน อ่านรายละเอียดได้ในรายงานของกลุ่มที่คุณดูแล`]
+      : [NO_PRAYER_THEMES];
+
+  return { ...brief, sectionsJson: sections };
 }
 
 /**
