@@ -21,12 +21,15 @@ export function DashboardTab({
   onSelectPeriod,
   onNavigateTab,
   onOpenGroupReport,
+  canOpenTab,
 }: {
   workspace: WorkspacePayload;
   selectedPeriodId: string;
   onSelectPeriod: (periodId: string) => void;
   onNavigateTab: (tab: string) => void;
   onOpenGroupReport: (groupId: string) => void;
+  /** True when this person's menu offers the screen, so a briefing item never links to a screen they lack. */
+  canOpenTab: (tab: string) => boolean;
 }) {
   const { metrics, selectedPeriod, periods, bodyBreakdown } = workspace.overview;
   const briefing = useMemo(() => buildBriefing(workspace, new Date()), [workspace]);
@@ -41,7 +44,7 @@ export function DashboardTab({
         <BriefingView
           title={formatPeriodLabel(selectedPeriod)}
           briefing={briefing}
-          canOpen={() => true}
+          canOpen={(target) => canOpenTab(target.tab)}
           onOpen={(target, groupId) => {
             if (target.tab === 'report' && groupId) onOpenGroupReport(groupId);
             else onNavigateTab(target.tab);

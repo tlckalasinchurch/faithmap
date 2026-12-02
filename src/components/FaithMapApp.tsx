@@ -191,7 +191,12 @@ export function FaithMapApp() {
 
   const unreadCount = workspace.notifications.filter((n) => !n.readAt).length;
   const navItems = buildNavItems(
-    { systemRole: workspace.actor.user.systemRole, bodyLeaderBodyIds: workspace.actor.bodyLeaderBodyIds },
+    {
+      systemRole: workspace.actor.user.systemRole,
+      bodyLeaderBodyIds: workspace.actor.bodyLeaderBodyIds,
+      groupLeaderGroupIds: workspace.actor.groupLeaderGroupIds,
+      supervisorGroupIds: workspace.actor.supervisorGroupIds,
+    },
     workspace.overview.metrics.blockedReports
   );
   const tab: TabId = resolveTab(activeTab, navItems);
@@ -230,6 +235,7 @@ export function FaithMapApp() {
               await loadApp(pid);
             }}
             onNavigateTab={navigateTab}
+            canOpenTab={(t) => navItems.some((item) => item.id === t)}
             onOpenGroupReport={(gid) => {
               setReportTargetGroupId(gid);
               navigateTab('report');
