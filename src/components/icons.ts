@@ -37,6 +37,7 @@ export {
   LogOut,
   Map,
   MapPin,
+  Menu,
   MessageCircle,
   Minus,
   Navigation,

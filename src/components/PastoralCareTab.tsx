@@ -125,7 +125,7 @@ export function PastoralCareTab({
         <section className="fm-panel flex items-start gap-3.5 bg-fm-info-soft p-5 text-fm-ink">
           <Lock className="mt-0.5 h-6 w-6 shrink-0" aria-hidden="true" />
           <div>
-            <h1 className="font-display text-xl font-extrabold text-fm-ink">
+            <h1 className="font-display text-xl font-semibold text-fm-ink">
               ซ่อนเบอร์โทรส่วนตัวอัตโนมัติ
             </h1>
             <p className="mt-1 text-base font-medium text-fm-ink">
@@ -141,52 +141,61 @@ export function PastoralCareTab({
 
       {/* Visitor Registration Bento Form (DEC-10 PDPA) */}
       <form onSubmit={handleRegisterVisitor} className="fm-panel overflow-hidden">
-        <div className="flex items-center justify-between gap-3 border-b-2 border-fm-edge bg-fm-accent-soft px-6 py-4">
-          <h2 className="font-display text-2xl font-extrabold text-fm-ink">
+        <div className="flex items-center justify-between gap-3 border-b border-fm-border px-4 py-4 sm:px-6">
+          <h2 className="font-display text-2xl font-semibold text-fm-ink">
             บันทึกผู้เยี่ยมใหม่
           </h2>
           <UserPlus className="h-6 w-6 text-fm-ink" aria-hidden="true" />
         </div>
 
         <div className="space-y-4 p-6">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <select
-              aria-label="เลือกกลุ่มพันธกิจ"
-              value={groupId}
-              onChange={(e) => setGroupId(e.target.value)}
-              className="fm-input font-bold"
-            >
-              {workspace.groups.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.nameTh}
-                </option>
-              ))}
-            </select>
-            <input
-              type="text"
-              required
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              placeholder="ชื่อ-นามสกุลผู้เยี่ยม *"
-              className="fm-input"
-            />
-            <input
-              type="text"
-              value={nickname}
-              onChange={(e) => setNickname(e.target.value)}
-              placeholder="ชื่อเล่น"
-              className="fm-input"
-            />
-            <input
-              type="tel"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="เบอร์โทร เช่น 081-234-5678"
-              className="fm-input"
-            />
+          <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
+            <label className="block min-w-0 sm:col-span-2 2xl:col-span-1">
+              <span className="mb-1.5 block text-lg font-semibold text-fm-ink">กลุ่มพันธกิจ</span>
+              <select
+                value={groupId}
+                onChange={(e) => setGroupId(e.target.value)}
+                className="fm-input w-full font-bold"
+              >
+                {workspace.groups.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.nameTh}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block min-w-0">
+              <span className="mb-1.5 block text-lg font-semibold text-fm-ink">ชื่อ-นามสกุลผู้เยี่ยม *</span>
+              <input
+                type="text"
+                required
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                className="fm-input w-full"
+              />
+            </label>
+            <label className="block min-w-0">
+              <span className="mb-1.5 block text-lg font-semibold text-fm-ink">ชื่อเล่น</span>
+              <input
+                type="text"
+                value={nickname}
+                onChange={(e) => setNickname(e.target.value)}
+                className="fm-input w-full"
+              />
+            </label>
+            <label className="block min-w-0">
+              <span className="mb-1.5 block text-lg font-semibold text-fm-ink">เบอร์โทรศัพท์</span>
+              <input
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="เช่น 081-234-5678"
+                className="fm-input w-full"
+              />
+            </label>
           </div>
 
-          <div className="flex flex-col justify-between gap-3 border-t-2 border-dashed border-fm-edge/30 pt-4 sm:flex-row sm:items-center">
+          <div className="flex flex-col justify-between gap-3 border-t border-fm-border pt-4 sm:flex-row sm:items-center">
             <label className="flex min-h-[48px] cursor-pointer items-center gap-3 text-base font-bold text-fm-ink">
               <input
                 type="checkbox"
@@ -209,22 +218,22 @@ export function PastoralCareTab({
 
       {/* Follow-Up Queue Ledger */}
       <section className="fm-panel overflow-hidden">
-        <div className="flex items-center justify-between gap-3 border-b-2 border-fm-edge bg-fm-paper-tint px-6 py-4">
-          <h2 className="font-display text-2xl font-extrabold text-fm-ink">
+        <div className="flex items-center justify-between gap-3 border-b border-fm-border px-4 py-4 sm:px-6">
+          <h2 className="font-display text-2xl font-semibold text-fm-ink">
             คิวงานเยี่ยมติดตามอภิบาล ({workspace.followUps.length} รายการ)
           </h2>
           <ClipboardList className="h-6 w-6 text-fm-info" aria-hidden="true" />
         </div>
 
-        <div className="divide-y-2 divide-fm-ink">
+        <div className="divide-y divide-fm-border">
           {workspace.followUps.map((f) => (
             <div
               key={f.id}
               className="flex flex-col justify-between gap-3 bg-white px-6 py-4 sm:flex-row sm:items-center"
             >
               <div>
-                <div className="text-base font-extrabold text-fm-ink">{f.title}</div>
-                <div className="text-sm font-medium text-fm-ink-secondary">
+                <div className="text-base font-semibold text-fm-ink">{f.title}</div>
+                <div className="text-base font-medium text-fm-ink-secondary">
                   {f.groupName} {f.notes ? `· ${f.notes}` : ''}
                 </div>
               </div>
@@ -236,7 +245,7 @@ export function PastoralCareTab({
                         type="button"
                         disabled={busy}
                         onClick={() => handleFollowUpStatus(f.id, 'in_progress')}
-                        className="fm-btn bg-fm-info-soft px-3.5 py-1.5 text-sm text-fm-ink"
+                        className="fm-btn bg-fm-info-soft px-3.5 py-1.5 text-base text-fm-ink"
                       >
                         <span>กำลังติดตาม</span>
                       </button>
@@ -245,7 +254,7 @@ export function PastoralCareTab({
                       type="button"
                       disabled={busy}
                       onClick={() => handleFollowUpStatus(f.id, 'completed')}
-                      className="fm-btn fm-btn-primary px-4 py-1.5 text-sm"
+                      className="fm-btn fm-btn-primary px-4 py-1.5 text-base"
                     >
                       <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                       <span>เยี่ยมสำเร็จ</span>
@@ -265,22 +274,22 @@ export function PastoralCareTab({
       {/* Visitors & Members Split Ledgers */}
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="fm-panel overflow-hidden">
-          <div className="flex items-center justify-between gap-2 border-b-2 border-fm-edge bg-fm-info-soft px-6 py-4">
-            <h2 className="font-display text-2xl font-extrabold text-fm-ink">
+          <div className="flex items-center justify-between gap-2 border-b border-fm-border px-4 py-4 sm:px-6">
+            <h2 className="font-display text-2xl font-semibold text-fm-ink">
               ทำเนียบผู้เยี่ยม ({workspace.visitors.length})
             </h2>
             <UserCheck className="h-6 w-6 text-fm-ink" aria-hidden="true" />
           </div>
 
-          <div className="divide-y-2 divide-fm-ink">
+          <div className="divide-y divide-fm-border">
             {workspace.visitors.map((v) => (
               <div
                 key={v.id}
                 className="flex flex-col justify-between gap-3 bg-white px-6 py-4 sm:flex-row sm:items-center"
               >
                 <div>
-                  <div className="text-base font-extrabold text-fm-ink">{v.fullName}</div>
-                  <div className="text-sm font-medium text-fm-ink-secondary">
+                  <div className="text-base font-semibold text-fm-ink">{v.fullName}</div>
+                  <div className="text-base font-medium text-fm-ink-secondary">
                     {v.originGroupName} · โทร: {v.phone ?? 'ไม่ระบุ'} · PDPA:{' '}
                     {v.consentForContact ? 'ยินยอมแล้ว' : 'ยังไม่ให้เบอร์'}
                   </div>
@@ -295,7 +304,7 @@ export function PastoralCareTab({
                       type="button"
                       disabled={busy}
                       onClick={() => handleConvertVisitor(v.id, v.firstOriginGroupId)}
-                      className="fm-btn fm-btn-secondary px-3.5 py-1.5 text-sm"
+                      className="fm-btn fm-btn-secondary px-3.5 py-1.5 text-base"
                     >
                       <span>รับเป็นสมาชิกกลุ่ม</span>
                     </button>
@@ -307,22 +316,22 @@ export function PastoralCareTab({
         </section>
 
         <section className="fm-panel overflow-hidden">
-          <div className="flex items-center justify-between gap-2 border-b-2 border-fm-edge bg-fm-warn-soft px-6 py-4">
-            <h2 className="font-display text-2xl font-extrabold text-fm-ink">
+          <div className="flex items-center justify-between gap-2 border-b border-fm-border px-4 py-4 sm:px-6">
+            <h2 className="font-display text-2xl font-semibold text-fm-ink">
               สมาชิกกลุ่มพันธกิจบ้าน ({workspace.members.length})
             </h2>
             <Users className="h-6 w-6 text-fm-ink" aria-hidden="true" />
           </div>
 
-          <div className="max-h-[460px] divide-y-2 divide-fm-ink overflow-y-auto">
+          <div className="max-h-[460px] divide-y divide-fm-border overflow-y-auto">
             {workspace.members.map((m) => (
               <div
                 key={m.membershipId}
                 className="flex items-center justify-between gap-3 bg-white px-6 py-3.5"
               >
                 <div>
-                  <div className="text-base font-extrabold text-fm-ink">{m.fullName}</div>
-                  <div className="text-sm font-medium text-fm-ink-secondary">
+                  <div className="text-base font-semibold text-fm-ink">{m.fullName}</div>
+                  <div className="text-base font-medium text-fm-ink-secondary">
                     {m.groupName} · โทร: {m.phone ?? '-'}
                   </div>
                 </div>

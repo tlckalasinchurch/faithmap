@@ -72,7 +72,7 @@ export function buildNavItems(actor: NavActor, blockedCount: number): NavItem[] 
     {
       id: 'brief',
       label: 'สรุปประชุม 20:30',
-      shortLabel: 'สรุป 20:30',
+      shortLabel: 'สรุป',
       Icon: ScrollText,
       show: isAdmin || isMissionLeader || isBodyLeader,
     },

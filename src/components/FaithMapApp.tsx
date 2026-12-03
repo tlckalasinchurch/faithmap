@@ -19,10 +19,22 @@ import { PastoralCareTab } from './PastoralCareTab';
 import { GovernanceTab } from './GovernanceTab';
 import { DataIngestionTab } from './DataIngestionTab';
 import { clearAllOfflineDrafts } from '@/lib/offline-drafts';
-import { AppHeader } from './shell/AppHeader';
+import { AppHeader, MenuSheet } from './shell/AppHeader';
+import { AppSidebar } from './shell/AppSidebar';
 import { BottomNav } from './shell/BottomNav';
 import { NotificationDrawer } from './shell/NotificationDrawer';
 import { buildNavItems, resolveTab, type TabId } from './shell/nav';
+
+/** One line under the person's name in the sidebar: what they are responsible for, in plain Thai. */
+function describeRole(actor: ActorPayload): string {
+  const parts: string[] = [];
+  if (actor.user.systemRole === 'super_admin' || actor.user.systemRole === 'admin') parts.push('ผู้ดูแลระบบ');
+  if (actor.user.systemRole === 'mission_leader') parts.push('ผู้นำพันธกิจ');
+  if (actor.bodyLeaderBodyIds.length > 0) parts.push('หัวหน้าบอดี้');
+  if (actor.supervisorGroupIds.length > 0) parts.push('ผู้ดูแลกลุ่ม');
+  if (actor.groupLeaderGroupIds.length > 0) parts.push('หัวหน้ากลุ่ม');
+  return parts.length > 0 ? parts.join(' · ') : 'ผู้ใช้งาน';
+}
 
 interface AuthState {
   authenticated: boolean;
@@ -70,6 +82,8 @@ export function FaithMapApp() {
 
   // Stable so the drawer's focus handling does not restart on every render.
   const closeInbox = useCallback(() => setInboxOpen(false), []);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
 
   const loadApp = useCallback(
     async (overridePeriodId?: string, skipAutoDemo?: boolean) => {
@@ -168,7 +182,7 @@ export function FaithMapApp() {
   if (loading && !auth) {
     return (
       <div className="flex min-h-screen items-center justify-center px-4">
-        <div className="fm-panel bg-fm-accent-soft px-6 py-4 text-lg font-extrabold text-fm-ink">
+        <div role="status" className="fm-panel px-6 py-4 text-lg font-semibold text-fm-ink">
           กำลังเปิดระบบ FaithMap จังหวัดกาฬสินธุ์…
         </div>
       </div>
@@ -200,26 +214,51 @@ export function FaithMapApp() {
     workspace.overview.metrics.blockedReports
   );
   const tab: TabId = resolveTab(activeTab, navItems);
+  const demo = auth.demoEnabled
+    ? { accounts: auth.demoAccounts, currentUserId: workspace.actor.user.id, onSwitch: handleDemoSwitch }
+    : null;
+  const roleLabel = describeRole(workspace.actor);
+  const selectPeriod = async (pid: string) => {
+    setSelectedPeriodId(pid);
+    await loadApp(pid);
+  };
 
   return (
-    <div className="min-h-screen overflow-x-hidden text-fm-ink">
+    <div className="min-h-screen text-fm-ink md:grid md:grid-cols-[15rem_minmax(0,1fr)] lg:grid-cols-[16rem_minmax(0,1fr)]">
+      <a
+        href="#fm-main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-[0.75rem] focus:bg-fm-paper focus:px-4 focus:py-3 focus:font-semibold"
+      >
+        ข้ามไปเนื้อหาหลัก
+      </a>
+      <aside className="sticky top-0 hidden h-screen border-r border-fm-border bg-fm-canvas md:block">
+        <AppSidebar
+          navItems={navItems}
+          activeTab={tab}
+          onNavigate={navigateTab}
+          displayName={workspace.actor.user.displayName}
+          roleLabel={roleLabel}
+          onLogout={handleLogout}
+          demo={demo}
+        />
+      </aside>
+
+      <div className="min-w-0">
       <AppHeader
-        periodLabel={formatPeriodLabel(workspace.overview.selectedPeriod)}
-        displayName={workspace.actor.user.displayName}
-        navItems={navItems}
-        activeTab={tab}
-        onNavigate={navigateTab}
+        periods={workspace.overview.periods}
+        selectedPeriodId={selectedPeriodId}
+        onSelectPeriod={selectPeriod}
         unreadCount={unreadCount}
         onOpenInbox={() => setInboxOpen(true)}
-        onLogout={handleLogout}
-        demo={
-          auth.demoEnabled
-            ? { accounts: auth.demoAccounts, currentUserId: workspace.actor.user.id, onSwitch: handleDemoSwitch }
-            : null
-        }
+        menuOpen={menuOpen}
+        onToggleMenu={setMenuOpen}
       />
 
-      <main className="mx-auto w-full min-w-0 max-w-7xl overflow-x-hidden px-4 pb-24 pt-6 md:pb-8">
+      <main
+        id="fm-main"
+        tabIndex={-1}
+        className="mx-auto w-full min-w-0 max-w-[76rem] overflow-x-hidden px-4 pb-[calc(8rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 md:pb-12 lg:px-8 lg:pt-8"
+      >
         {errorMsg && (
           <Notice tone="error" className="mb-5">
             {errorMsg}
@@ -282,8 +321,24 @@ export function FaithMapApp() {
           <DataIngestionTab workspace={workspace} onRefreshWorkspace={() => loadApp()} />
         )}
       </main>
+      </div>
 
       <BottomNav navItems={navItems} activeTab={tab} onNavigate={navigateTab} />
+
+      <MenuSheet
+        open={menuOpen}
+        onClose={closeMenu}
+        periods={workspace.overview.periods}
+        selectedPeriodId={selectedPeriodId}
+        onSelectPeriod={selectPeriod}
+        navItems={navItems}
+        activeTab={tab}
+        onNavigate={navigateTab}
+        displayName={workspace.actor.user.displayName}
+        roleLabel={roleLabel}
+        onLogout={handleLogout}
+        demo={demo}
+      />
 
       {inboxOpen && (
         <NotificationDrawer

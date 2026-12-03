@@ -76,7 +76,7 @@ export function ApprovalQueueTab({
   return (
     <div className="space-y-6">
       <section className="fm-panel-deep p-6">
-        <h1 className="font-display text-3xl font-extrabold text-fm-canvas">
+        <h1 className="font-display text-3xl font-semibold text-fm-canvas">
           คิวตรวจทานและอนุมัติรายงาน · {formatPeriodLabel(workspace.overview.selectedPeriod)}
         </h1>
         <p className="mt-2 text-base font-medium text-fm-paper-tint">
@@ -99,7 +99,8 @@ export function ApprovalQueueTab({
             key={f.id}
             type="button"
             onClick={() => setStatusFilter(f.id)}
-            className={`min-h-[44px] rounded-xl border border-fm-edge px-3.5 py-1.5 text-sm font-extrabold ${
+            aria-pressed={statusFilter === f.id}
+            className={`min-h-[48px] rounded-xl border border-fm-edge px-3.5 py-1.5 text-base font-semibold ${
               statusFilter === f.id
                 ? 'bg-fm-ink text-fm-accent-soft'
                 : 'bg-fm-paper text-fm-ink'
@@ -110,7 +111,7 @@ export function ApprovalQueueTab({
         ))}
       </div>
 
-      <section className="fm-panel divide-y-2 divide-fm-ink overflow-hidden">
+      <section className="fm-panel divide-y divide-fm-border overflow-hidden">
         {filteredReports.length === 0 ? (
           <p className="p-8 text-center text-base font-bold text-fm-ink">
             ไม่มีรายงานในหมวดนี้
@@ -135,10 +136,10 @@ export function ApprovalQueueTab({
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
                 <div>
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <h2 className="font-display text-2xl font-extrabold text-fm-ink">
+                    <h2 className="font-display text-2xl font-semibold text-fm-ink">
                       {report.groupName}
                     </h2>
-                    <span className="rounded-lg border border-fm-edge bg-fm-paper-tint px-2.5 py-0.5 text-sm font-bold text-fm-ink">
+                    <span className="rounded-lg border border-fm-edge bg-fm-paper-tint px-2.5 py-0.5 text-base font-bold text-fm-ink">
                       {report.bodyName}
                     </span>
                   </div>
@@ -151,7 +152,7 @@ export function ApprovalQueueTab({
                   </div>
                 </div>
 
-                <div className="text-sm sm:text-right">
+                <div className="text-base sm:text-right">
                   {report.requiresSupervisorReview ? (
                     <span className="fm-sticker bg-fm-canvas text-fm-ink">
                       เส้นทาง: ผู้นำกลุ่ม → ผู้ตรวจทาน (แคร์/ประสานงาน) → หัวหน้าบอดี้
@@ -175,25 +176,25 @@ export function ApprovalQueueTab({
                 <div className="mt-4 space-y-3">
                   <div className="tabular-nums grid grid-cols-2 divide-x-2 divide-fm-ink rounded-xl border border-fm-edge bg-fm-canvas text-base sm:grid-cols-4">
                     <div className="p-3">
-                      <div className="text-sm font-bold text-fm-ink-secondary">สถานะประชุม</div>
-                      <div className="mt-0.5 font-extrabold text-fm-ink">
+                      <div className="text-base font-bold text-fm-ink-secondary">สถานะประชุม</div>
+                      <div className="mt-0.5 font-semibold text-fm-ink">
                         {report.meetingHeld ? 'จัดประชุม' : 'งดประชุม'}
                       </div>
                     </div>
                     <div className="p-3">
-                      <div className="text-sm font-bold text-fm-ink-secondary">ผู้เข้าร่วมรวม</div>
-                      <div className="mt-0.5 tabular-nums font-extrabold text-fm-ink">
+                      <div className="text-base font-bold text-fm-ink-secondary">ผู้เข้าร่วมรวม</div>
+                      <div className="mt-0.5 tabular-nums font-semibold text-fm-ink">
                         {report.totalAttendees} คน
                       </div>
                     </div>
                     <div className="p-3">
-                      <div className="text-sm font-bold text-fm-ink-secondary">ผู้เยี่ยมใหม่</div>
-                      <div className="mt-0.5 tabular-nums font-extrabold text-fm-info">
+                      <div className="text-base font-bold text-fm-ink-secondary">ผู้เยี่ยมใหม่</div>
+                      <div className="mt-0.5 tabular-nums font-semibold text-fm-info">
                         {report.newVisitorsCount} คน
                       </div>
                     </div>
                     <div className="p-3">
-                      <div className="text-sm font-bold text-fm-ink-secondary">ผู้ส่งรายงาน</div>
+                      <div className="text-base font-bold text-fm-ink-secondary">ผู้ส่งรายงาน</div>
                       <div className="mt-0.5 font-bold text-fm-ink">
                         {report.submittedByName ?? '-'}
                       </div>
@@ -202,12 +203,12 @@ export function ApprovalQueueTab({
 
                   {report.summaryNotes && (
                     <p className="text-base font-medium text-fm-ink">
-                      <strong className="font-extrabold">สรุปกลุ่ม:</strong> {report.summaryNotes}
+                      <strong className="font-semibold">สรุปกลุ่ม:</strong> {report.summaryNotes}
                     </p>
                   )}
                   {report.prayerRequests && (
                     <p className="text-base font-medium text-fm-ink">
-                      <strong className="font-extrabold">คำอธิษฐาน:</strong> {report.prayerRequests}
+                      <strong className="font-semibold">คำอธิษฐาน:</strong> {report.prayerRequests}
                     </p>
                   )}
                   {report.revisionReason && (
@@ -231,12 +232,13 @@ export function ApprovalQueueTab({
               )}
 
               {(canReview || canApproveRole || (isAdmin && report.isBlocked)) && (
-                <div className="mt-4 space-y-3 border-t-2 border-dashed border-fm-edge/30 pt-4">
+                <div className="mt-4 space-y-3 border-t border-fm-border pt-4">
                   <input
                     ref={(el) => {
                       noteInputRefs.current[report.id] = el;
                     }}
                     type="text"
+                    aria-label="หมายเหตุการตรวจทาน หรือเหตุผลที่ส่งกลับ"
                     value={noteText}
                     onChange={(e) => {
                       setReasonErrorId((prev) => (prev === report.id ? null : prev));
@@ -248,7 +250,7 @@ export function ApprovalQueueTab({
                     }`}
                   />
                   {reasonErrorId === report.id && (
-                    <p className="text-sm font-extrabold text-fm-danger">
+                    <p className="text-base font-semibold text-fm-danger">
                       กรุณาระบุเหตุผลในการส่งกลับขอแก้ไขก่อนกดปุ่มนี้
                     </p>
                   )}
@@ -309,7 +311,7 @@ export function ApprovalQueueTab({
                     {canApproveRole && (
                       <>
                         {isSelfSubmitter ? (
-                          <span className="inline-flex min-h-[48px] items-center rounded-xl border border-fm-edge bg-fm-danger-soft px-4 text-sm font-extrabold text-fm-danger-ink">
+                          <span className="inline-flex min-h-[48px] items-center rounded-xl border border-fm-edge bg-fm-danger-soft px-4 text-base font-semibold text-fm-danger-ink">
                             ผู้ส่งรายงานไม่สามารถอนุมัติรายงานของตนเองได้
                           </span>
                         ) : (

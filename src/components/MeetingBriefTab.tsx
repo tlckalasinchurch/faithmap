@@ -93,7 +93,7 @@ export function MeetingBriefTab({
     <div className="space-y-6">
       <section className="fm-panel-deep flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center">
         <div>
-          <h1 className="font-display text-3xl font-extrabold text-fm-canvas">
+          <h1 className="font-display text-3xl font-semibold text-fm-canvas">
             สรุปประชุมผู้นำวันอาทิตย์ 20:30 น. (10 หัวข้อ)
           </h1>
           <p className="mt-1.5 text-base font-medium text-fm-paper-tint">
@@ -121,7 +121,7 @@ export function MeetingBriefTab({
             <button
               type="button"
               onClick={handleCopySummary}
-              className="fm-btn fm-btn-secondary text-sm"
+              className="fm-btn fm-btn-secondary text-base"
             >
               {copied ? (
                 <Check className="h-4 w-4 text-fm-ok" aria-hidden="true" />
@@ -151,7 +151,7 @@ export function MeetingBriefTab({
       </section>
 
       {feedback && (
-        <div className="fm-panel bg-fm-accent-soft p-4 text-base font-extrabold text-fm-ink">
+        <div className="fm-panel bg-fm-accent-soft p-4 text-base font-semibold text-fm-ink">
           {feedback}
         </div>
       )}
@@ -163,12 +163,12 @@ export function MeetingBriefTab({
         </div>
       ) : (
         <section className="fm-panel overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-fm-edge bg-fm-paper-tint px-6 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-fm-border bg-fm-paper-tint px-6 py-4">
             <div>
-              <h2 className="font-display text-2xl font-extrabold text-fm-ink">
+              <h2 className="font-display text-2xl font-semibold text-fm-ink">
                 หัวข้อที่ 1 · ภาพรวม: {String(s.section1Overview ?? brief.periodKey)}
               </h2>
-              <p className="tabular-nums text-sm font-bold text-fm-ink-secondary">
+              <p className="tabular-nums text-base font-bold text-fm-ink-secondary">
                 สร้างเมื่อ {new Date(brief.generatedAt).toLocaleString('th-TH')}
               </p>
             </div>
@@ -178,9 +178,9 @@ export function MeetingBriefTab({
             </span>
           </div>
 
-          <div className="grid divide-y-2 divide-fm-ink md:grid-cols-2 md:divide-y-0">
-            <div className="border-b-2 border-fm-edge bg-white p-5 md:border-r-2">
-              <h3 className="font-display text-lg font-extrabold text-fm-ink">
+          <div className="grid divide-y divide-fm-border md:grid-cols-2 md:divide-y-0">
+            <div className="border-b border-fm-border bg-white p-5 md:border-r-2">
+              <h3 className="font-display text-lg font-semibold text-fm-ink">
                 หัวข้อที่ 2 · ภาพรวมการส่งรายงาน
               </h3>
               <p className="tabular-nums mt-2 tabular-nums text-base font-bold text-fm-ink-secondary">
@@ -189,8 +189,8 @@ export function MeetingBriefTab({
               </p>
             </div>
 
-            <div className="border-b-2 border-fm-edge bg-fm-info-soft p-5">
-              <h3 className="font-display text-lg font-extrabold text-fm-ink">
+            <div className="border-b border-fm-border bg-fm-info-soft p-5">
+              <h3 className="font-display text-lg font-semibold text-fm-ink">
                 หัวข้อที่ 3 · สถิติผู้เข้าร่วมประจำสัปดาห์
               </h3>
               <p className="tabular-nums mt-2 tabular-nums text-base font-bold text-fm-ink">
@@ -199,8 +199,8 @@ export function MeetingBriefTab({
               </p>
             </div>
 
-            <div className="border-b-2 border-fm-edge bg-fm-canvas p-5 md:col-span-2">
-              <h3 className="font-display text-lg font-extrabold text-fm-ink">
+            <div className="border-b border-fm-border bg-fm-canvas p-5 md:col-span-2">
+              <h3 className="font-display text-lg font-semibold text-fm-ink">
                 หัวข้อที่ 4 · สรุปแยกตามบอดี้พันธกิจ
               </h3>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -209,7 +209,7 @@ export function MeetingBriefTab({
                     key={idx}
                     className="rounded-xl border border-fm-edge bg-white px-4 py-3 text-base font-bold text-fm-ink"
                   >
-                    <span className="font-extrabold">{String(row.bodyName)}</span>: กลุ่ม{' '}
+                    <span className="font-semibold">{String(row.bodyName)}</span>: กลุ่ม{' '}
                     {String(row.activeGroups)} · อนุมัติ {String(row.approved)} · ผู้เข้าร่วม{' '}
                     {String(row.attendance)}
                   </div>
@@ -217,8 +217,8 @@ export function MeetingBriefTab({
               </div>
             </div>
 
-            <div className="border-b-2 border-fm-edge bg-white p-5 md:border-r-2">
-              <h3 className="font-display text-lg font-extrabold text-fm-ink">
+            <div className="border-b border-fm-border bg-white p-5 md:border-r-2">
+              <h3 className="font-display text-lg font-semibold text-fm-ink">
                 หัวข้อที่ 5 · กลุ่มที่ส่งช้าหรือยังไม่ส่ง
               </h3>
               <ul className="mt-2 list-disc space-y-1 pl-5 text-base font-medium text-fm-ink-secondary">
@@ -230,8 +230,8 @@ export function MeetingBriefTab({
               </ul>
             </div>
 
-            <div className="border-b-2 border-fm-edge bg-fm-danger-soft p-5">
-              <h3 className="font-display text-lg font-extrabold text-fm-danger-ink">
+            <div className="border-b border-fm-border bg-fm-danger-soft p-5">
+              <h3 className="font-display text-lg font-semibold text-fm-danger-ink">
                 หัวข้อที่ 6 · รายการติดปัญหาส่งต่อ
               </h3>
               <ul className="mt-2 list-disc space-y-1 pl-5 text-base font-bold text-fm-danger-ink">
@@ -243,8 +243,8 @@ export function MeetingBriefTab({
               </ul>
             </div>
 
-            <div className="border-b-2 border-fm-edge bg-white p-5 md:border-r-2">
-              <h3 className="font-display text-lg font-extrabold text-fm-ink">
+            <div className="border-b border-fm-border bg-white p-5 md:border-r-2">
+              <h3 className="font-display text-lg font-semibold text-fm-ink">
                 หัวข้อที่ 7 · สรุปผู้เยี่ยมใหม่
               </h3>
               <p className="mt-2 text-base font-medium text-fm-ink-secondary">
@@ -253,8 +253,8 @@ export function MeetingBriefTab({
               </p>
             </div>
 
-            <div className="border-b-2 border-fm-edge bg-white p-5">
-              <h3 className="font-display text-lg font-extrabold text-fm-ink">
+            <div className="border-b border-fm-border bg-white p-5">
+              <h3 className="font-display text-lg font-semibold text-fm-ink">
                 หัวข้อที่ 8 · งานเยี่ยมติดตามที่เปิดอยู่
               </h3>
               <ul className="mt-2 list-disc space-y-1 pl-5 text-base font-medium text-fm-ink-secondary">
@@ -267,7 +267,7 @@ export function MeetingBriefTab({
             </div>
 
             <div className="bg-white p-5 md:border-r-2 md:border-fm-edge">
-              <h3 className="font-display text-lg font-extrabold text-fm-ink">
+              <h3 className="font-display text-lg font-semibold text-fm-ink">
                 หัวข้อที่ 9 · หัวข้ออธิษฐานและการอภิบาล
               </h3>
               <ul className="mt-2 list-disc space-y-1 pl-5 text-base font-medium text-fm-ink-secondary">
@@ -278,10 +278,10 @@ export function MeetingBriefTab({
             </div>
 
             <div className="bg-fm-accent-soft p-5">
-              <h3 className="font-display text-lg font-extrabold text-fm-ink">
+              <h3 className="font-display text-lg font-semibold text-fm-ink">
                 หัวข้อที่ 10 · ข้อเสนอเพื่อการตัดสินใจในที่ประชุม
               </h3>
-              <ul className="mt-2 list-disc space-y-1 pl-5 text-base font-extrabold text-fm-ink">
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-base font-semibold text-fm-ink">
                 {actionDecisions.map((d, i) => (
                   <li key={i}>{d}</li>
                 ))}

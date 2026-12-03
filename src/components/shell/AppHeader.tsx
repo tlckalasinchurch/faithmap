@@ -1,128 +1,215 @@
 'use client';
 
-import { Bell, LogOut, Sparkles } from '@/components/icons';
-import type { DemoAccountOption } from '@/lib/types';
+import { useEffect, useRef } from 'react';
+import { Bell, Menu, X } from '@/components/icons';
+import { formatPeriodRange } from '@/lib/period-label';
+import type { PeriodRow } from '@/lib/types';
+import { AppSidebar, type DemoSwitch } from './AppSidebar';
+import { BrandMark } from './BrandMark';
 import type { NavItem, TabId } from './nav';
+import { useModalDialog } from './useModalDialog';
 
-/**
- * Sticky carbon-ink command header: brand and period on the first row, the screen dock
- * on the second. The dock scrolls sideways on phones instead of hiding behind a menu.
- */
-export function AppHeader({
-  periodLabel,
-  displayName,
-  navItems,
-  activeTab,
-  onNavigate,
-  unreadCount,
-  onOpenInbox,
-  onLogout,
-  demo,
+function periodStatusLabel(status: string): string {
+  if (status === 'open') return 'เปิดรับรายงาน';
+  if (status === 'cutoff_reached') return 'ปิดรับแล้ว';
+  if (status === 'brief_published') return 'สรุปผลแล้ว';
+  return 'ปิดรอบ';
+}
+
+/** The reporting week every screen is scoped to. It lives in the frame because it scopes the whole workspace. */
+export function PeriodSelect({
+  periods,
+  selectedPeriodId,
+  onSelectPeriod,
+  className = '',
 }: {
-  periodLabel: string;
-  displayName: string;
-  navItems: NavItem[];
-  activeTab: TabId;
-  onNavigate: (tab: TabId) => void;
-  unreadCount: number;
-  onOpenInbox: () => void;
-  onLogout: () => void;
-  demo: { accounts: DemoAccountOption[]; currentUserId: string; onSwitch: (userId: string) => void } | null;
+  periods: PeriodRow[];
+  selectedPeriodId: string;
+  onSelectPeriod: (periodId: string) => void;
+  className?: string;
 }) {
   return (
-    <header className="sticky top-0 z-30 border-b-2 border-fm-edge bg-fm-ink text-fm-canvas">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-        <div className="flex min-w-0 flex-wrap items-center gap-3">
-          <span className="font-display inline-flex items-center gap-2 rounded-xl border border-fm-edge bg-fm-accent-soft px-3.5 py-1 text-xl font-extrabold tracking-tight text-fm-ink">
-            <Sparkles className="h-5 w-5" aria-hidden="true" />
-            <span>FaithMap</span>
-          </span>
-          <span className="hidden rounded-full border border-fm-canvas/30 bg-fm-ink-secondary px-3 py-1 text-sm font-bold text-fm-canvas sm:inline-block">
-            พันธกิจบ้าน จ.กาฬสินธุ์ · {periodLabel}
-          </span>
+    <label className={`flex min-w-0 flex-col gap-1 md:flex-row md:items-center md:gap-3 ${className}`}>
+      <span className="shrink-0 text-base text-fm-ink-muted md:sr-only lg:not-sr-only">รอบสัปดาห์</span>
+      <select
+        aria-label="เลือกรอบสัปดาห์"
+        value={selectedPeriodId}
+        onChange={(e) => onSelectPeriod(e.target.value)}
+        className="fm-input w-full min-w-0 flex-1 text-base xl:w-[26rem] xl:flex-none"
+      >
+        {periods.map((p) => (
+          <option key={p.id} value={p.id}>
+            {formatPeriodRange(p.startDate, p.endDate) ?? p.periodKey} · {periodStatusLabel(p.status)}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function InboxButton({ unreadCount, onOpenInbox }: { unreadCount: number; onOpenInbox: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onOpenInbox}
+      aria-label={unreadCount > 0 ? `เปิดกล่องแจ้งเตือน ยังไม่อ่าน ${unreadCount} รายการ` : 'เปิดกล่องแจ้งเตือน'}
+      className="relative inline-flex min-h-touch min-w-touch shrink-0 items-center justify-center gap-2 rounded-[0.75rem] px-3 text-base font-medium text-fm-ink-secondary transition-colors hover:bg-fm-paper-tint hover:text-fm-ink"
+    >
+      <Bell className="h-5 w-5" aria-hidden="true" />
+      <span className="hidden xl:inline">แจ้งเตือน</span>
+      {unreadCount > 0 && (
+        <span
+          aria-hidden="true"
+          className="min-w-[1.5rem] rounded-full bg-fm-danger px-1.5 text-center text-base font-semibold tabular-nums leading-6 text-fm-paper"
+        >
+          {unreadCount}
+        </span>
+      )}
+    </button>
+  );
+}
+
+/**
+ * The top bar. On a wide screen it sits beside the sidebar and carries the reporting week and the
+ * inbox. Below 768px the sidebar folds away: the bar names the product and opens a full-screen
+ * menu sheet that holds every screen, the week, the account and sign-out.
+ */
+export function AppHeader({
+  periods,
+  selectedPeriodId,
+  onSelectPeriod,
+  unreadCount,
+  onOpenInbox,
+  menuOpen,
+  onToggleMenu,
+}: {
+  periods: PeriodRow[];
+  selectedPeriodId: string;
+  onSelectPeriod: (periodId: string) => void;
+  unreadCount: number;
+  onOpenInbox: () => void;
+  menuOpen: boolean;
+  onToggleMenu: (open: boolean) => void;
+}) {
+  return (
+    <header className="sticky top-0 z-30 border-b border-fm-border bg-fm-canvas">
+      <div className="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
+        <div className="flex min-w-0 items-center gap-2.5 md:hidden">
+          <BrandMark className="h-8 w-8 shrink-0" />
+          <span className="font-display text-lg font-semibold text-fm-ink">FaithMap</span>
         </div>
 
-        {/* On phones this row takes the full width so all three controls share one line. */}
-        <div className="flex w-full min-w-0 items-center gap-2.5 sm:w-auto">
-          {demo && (
-            <select
-              aria-label="สลับบทบาทผู้ใช้งานทดสอบ"
-              value={demo.currentUserId}
-              onChange={(e) => demo.onSwitch(e.target.value)}
-              className="min-h-[48px] min-w-0 flex-1 rounded-xl border border-fm-accent sm:max-w-[260px] sm:flex-none bg-fm-ink-secondary px-3 text-base font-bold text-fm-canvas"
-            >
-              {demo.accounts.map((acc) => (
-                <option key={acc.id} value={acc.id} className="bg-fm-ink text-fm-canvas">
-                  {acc.displayName}
-                </option>
-              ))}
-            </select>
-          )}
+        <PeriodSelect
+          periods={periods}
+          selectedPeriodId={selectedPeriodId}
+          onSelectPeriod={onSelectPeriod}
+          className="hidden flex-1 md:flex"
+        />
 
+        <div className="ml-auto flex items-center gap-1">
+          <InboxButton unreadCount={unreadCount} onOpenInbox={onOpenInbox} />
           <button
             type="button"
-            onClick={onOpenInbox}
-            aria-label={unreadCount > 0 ? `เปิดกล่องแจ้งเตือน ยังไม่อ่าน ${unreadCount} รายการ` : 'เปิดกล่องแจ้งเตือน'}
-            className="relative inline-flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center rounded-xl border border-fm-canvas bg-fm-ink-secondary px-3 font-bold text-fm-canvas transition hover:bg-fm-info"
+            onClick={() => onToggleMenu(!menuOpen)}
+            aria-expanded={menuOpen}
+            aria-controls={menuOpen ? 'fm-menu-sheet' : undefined}
+            className="inline-flex min-h-touch shrink-0 items-center gap-2 rounded-[0.75rem] px-3 text-base font-medium text-fm-ink-secondary transition-colors hover:bg-fm-paper-tint hover:text-fm-ink md:hidden"
           >
-            <Bell className="h-5 w-5" aria-hidden="true" />
-            {unreadCount > 0 && (
-              <span
-                aria-hidden="true"
-                className="ml-1.5 rounded-full border border-fm-edge bg-fm-accent-soft px-2 py-0.5 tabular-nums text-sm font-extrabold tabular-nums text-fm-ink"
-              >
-                {unreadCount}
-              </span>
-            )}
+            <Menu className="h-5 w-5" aria-hidden="true" />
+            <span>เมนู</span>
           </button>
-
-          <button
-            type="button"
-            onClick={onLogout}
-            aria-label="ออกจากระบบ"
-            className="inline-flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-fm-canvas bg-fm-ink-secondary px-3.5 text-base font-bold text-fm-canvas transition hover:bg-fm-danger"
-          >
-            <LogOut className="h-5 w-5" aria-hidden="true" />
-            <span className="hidden sm:inline">ออก</span>
-          </button>
-        </div>
-      </div>
-
-      <div className="border-t border-fm-edge-secondary bg-fm-ink">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5">
-          <nav
-            aria-label="เมนูหลัก FaithMap"
-            className="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible md:pb-0"
-          >
-            {navItems.map(({ id, label, Icon }) => {
-              const isActive = activeTab === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  aria-current={isActive ? 'page' : undefined}
-                  onClick={() => onNavigate(id)}
-                  className={`flex min-h-[48px] shrink-0 items-center gap-2 rounded-xl border px-3 py-2 text-base font-extrabold transition ${
-                    isActive
-                      ? 'border-fm-edge bg-fm-accent-soft text-fm-ink shadow-[3px_3px_0px_#1d4ed8]'
-                      : 'border-fm-edge-secondary bg-fm-ink-secondary text-fm-canvas hover:border-fm-accent'
-                  }`}
-                >
-                  <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-                  <span className="whitespace-nowrap">{label}</span>
-                </button>
-              );
-            })}
-          </nav>
-
-          {/* The demo switcher already names the signed-in user; show the name only without it. */}
-          {!demo && (
-            <span className="hidden shrink-0 rounded-lg border border-fm-canvas/30 bg-fm-ink-secondary px-3 py-1.5 text-sm font-bold text-fm-canvas xl:inline-block">
-              {displayName}
-            </span>
-          )}
         </div>
       </div>
     </header>
+  );
+}
+
+/** Full-screen menu for phones. Escape or the close button returns to the screen. */
+export function MenuSheet({
+  open,
+  onClose,
+  periods,
+  selectedPeriodId,
+  onSelectPeriod,
+  navItems,
+  activeTab,
+  onNavigate,
+  displayName,
+  roleLabel,
+  onLogout,
+  demo,
+}: {
+  open: boolean;
+  onClose: () => void;
+  periods: PeriodRow[];
+  selectedPeriodId: string;
+  onSelectPeriod: (periodId: string) => void;
+  navItems: NavItem[];
+  activeTab: TabId;
+  onNavigate: (tab: TabId) => void;
+  displayName: string;
+  roleLabel: string;
+  onLogout: () => void;
+  demo: DemoSwitch | null;
+}) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useModalDialog(open, onClose, panelRef, closeRef);
+
+  // From 768px the sidebar is on screen, so an open sheet must close and release the scroll lock.
+  useEffect(() => {
+    if (!open) return;
+    const wide = window.matchMedia('(min-width: 768px)');
+    if (wide.matches) onClose();
+    const onChange = (e: MediaQueryListEvent) => {
+      if (e.matches) onClose();
+    };
+    wide.addEventListener('change', onChange);
+    return () => wide.removeEventListener('change', onChange);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      ref={panelRef}
+      id="fm-menu-sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-label="เมนู FaithMap"
+      className="fixed inset-0 z-50 flex flex-col bg-fm-canvas md:hidden"
+    >
+      <div className="flex h-16 shrink-0 items-center gap-2.5 border-b border-fm-border px-4 sm:px-6">
+        <BrandMark className="h-8 w-8 shrink-0" />
+        <span className="font-display text-lg font-semibold text-fm-ink">FaithMap</span>
+        <button
+          ref={closeRef}
+          type="button"
+          onClick={onClose}
+          className="ml-auto inline-flex min-h-touch items-center gap-2 rounded-[0.75rem] px-3 text-base font-medium text-fm-ink-secondary hover:bg-fm-paper-tint"
+        >
+          <X className="h-5 w-5" aria-hidden="true" />
+          <span>ปิดเมนู</span>
+        </button>
+      </div>
+      <div className="shrink-0 border-b border-fm-border px-4 py-4 sm:px-6">
+        <PeriodSelect periods={periods} selectedPeriodId={selectedPeriodId} onSelectPeriod={onSelectPeriod} />
+      </div>
+      <div className="min-h-0 flex-1">
+        <AppSidebar
+          showBrand={false}
+          navItems={navItems}
+          activeTab={activeTab}
+          onNavigate={(tab) => {
+            onNavigate(tab);
+            onClose();
+          }}
+          displayName={displayName}
+          roleLabel={roleLabel}
+          onLogout={onLogout}
+          demo={demo}
+        />
+      </div>
+    </div>
   );
 }

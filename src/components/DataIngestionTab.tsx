@@ -357,7 +357,7 @@ export function DataIngestionTab({
       <header className="fm-panel min-w-0 p-4 sm:p-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <h1 className="font-display text-2xl font-extrabold text-fm-ink sm:text-3xl">
+            <h1 className="font-display text-2xl font-semibold text-fm-ink sm:text-3xl">
               ศูนย์นำเข้าและตรวจสอบคุณภาพข้อมูล
             </h1>
             <p className="mt-1 text-base text-fm-ink-secondary">
@@ -368,7 +368,7 @@ export function DataIngestionTab({
             <button
               type="button"
               onClick={() => setActiveSection('queue')}
-              className={`fm-btn text-sm ${
+              className={`fm-btn text-base ${
                 activeSection === 'queue' ? 'fm-btn-primary' : 'fm-btn-secondary'
               }`}
             >
@@ -377,7 +377,7 @@ export function DataIngestionTab({
             <button
               type="button"
               onClick={() => setActiveSection('locations')}
-              className={`fm-btn text-sm ${
+              className={`fm-btn text-base ${
                 activeSection === 'locations' ? 'fm-btn-primary' : 'fm-btn-secondary'
               }`}
             >
@@ -388,7 +388,7 @@ export function DataIngestionTab({
                 <button
                   type="button"
                   onClick={() => setActiveSection('mappings')}
-                  className={`fm-btn text-sm ${
+                  className={`fm-btn text-base ${
                     activeSection === 'mappings' ? 'fm-btn-primary' : 'fm-btn-secondary'
                   }`}
                 >
@@ -397,7 +397,7 @@ export function DataIngestionTab({
                 <button
                   type="button"
                   onClick={() => setActiveSection('import')}
-                  className={`fm-btn text-sm ${
+                  className={`fm-btn text-base ${
                     activeSection === 'import' ? 'fm-btn-primary' : 'fm-btn-secondary'
                   }`}
                 >
@@ -408,28 +408,28 @@ export function DataIngestionTab({
           </div>
         </div>
 
-        <dl className="mt-5 grid grid-cols-2 gap-3 border-t-2 border-fm-edge pt-4 sm:grid-cols-4">
+        <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-fm-border pt-4 sm:grid-cols-4">
           <div className="rounded-xl border border-fm-edge bg-fm-canvas p-3">
-            <dt className="text-sm font-bold text-fm-ink-muted">รายการรอตรวจสอบ</dt>
-            <dd className="tabular-nums font-display mt-1 text-2xl font-extrabold text-fm-danger">
+            <dt className="text-base font-bold text-fm-ink-muted">รายการรอตรวจสอบ</dt>
+            <dd className="tabular-nums font-display mt-1 text-2xl font-semibold text-fm-danger">
               {openIssueCount}
             </dd>
           </div>
           <div className="rounded-xl border border-fm-edge bg-fm-canvas p-3">
-            <dt className="text-sm font-bold text-fm-ink-muted">กลุ่มรอปักหมุด GPS</dt>
-            <dd className="tabular-nums font-display mt-1 text-2xl font-extrabold text-fm-ink">
+            <dt className="text-base font-bold text-fm-ink-muted">กลุ่มรอปักหมุด GPS</dt>
+            <dd className="tabular-nums font-display mt-1 text-2xl font-semibold text-fm-ink">
               {overview?.unlocatedGroups.length ?? 0}
             </dd>
           </div>
           <div className="rounded-xl border border-fm-edge bg-fm-canvas p-3">
-            <dt className="text-sm font-bold text-fm-ink-muted">พิกัดรอยืนยัน</dt>
-            <dd className="tabular-nums font-display mt-1 text-2xl font-extrabold text-fm-info">
+            <dt className="text-base font-bold text-fm-ink-muted">พิกัดรอยืนยัน</dt>
+            <dd className="tabular-nums font-display mt-1 text-2xl font-semibold text-fm-info">
               {pendingLocationMatches.length}
             </dd>
           </div>
           <div className="rounded-xl border border-fm-edge bg-fm-canvas p-3">
-            <dt className="text-sm font-bold text-fm-ink-muted">ชุดข้อมูลรอตรวจ</dt>
-            <dd className="tabular-nums font-display mt-1 text-2xl font-extrabold text-fm-ok">
+            <dt className="text-base font-bold text-fm-ink-muted">ชุดข้อมูลรอตรวจ</dt>
+            <dd className="tabular-nums font-display mt-1 text-2xl font-semibold text-fm-ok">
               {overview?.batches.length ?? 0}
             </dd>
           </div>
@@ -450,15 +450,15 @@ export function DataIngestionTab({
         </div>
       ) : activeSection === 'queue' ? (
         <section className="fm-panel p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-fm-edge pb-3">
-            <h2 className="font-display text-xl font-extrabold text-fm-ink">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-fm-border pb-3">
+            <h2 className="font-display text-xl font-semibold text-fm-ink">
               รายการตรวจสอบคุณภาพข้อมูล
             </h2>
             <div className="flex gap-2">
               <button
                 type="button"
                 onClick={() => setIssueFilter('open')}
-                className={`min-h-[44px] rounded-lg border border-fm-edge px-3 text-sm font-bold ${
+                className={`min-h-[48px] rounded-lg border border-fm-edge px-3 text-base font-bold ${
                   issueFilter === 'open'
                     ? 'bg-fm-ink text-fm-paper'
                     : 'bg-fm-paper text-fm-ink'
@@ -469,7 +469,7 @@ export function DataIngestionTab({
               <button
                 type="button"
                 onClick={() => setIssueFilter('all')}
-                className={`min-h-[44px] rounded-lg border border-fm-edge px-3 text-sm font-bold ${
+                className={`min-h-[48px] rounded-lg border border-fm-edge px-3 text-base font-bold ${
                   issueFilter === 'all'
                     ? 'bg-fm-ink text-fm-paper'
                     : 'bg-fm-paper text-fm-ink'
@@ -485,7 +485,7 @@ export function DataIngestionTab({
               ไม่มีรายการค้างตรวจสอบในหมวดนี้
             </p>
           ) : (
-            <div className="mt-4 divide-y-2 divide-fm-ink/15">
+            <div className="mt-4 divide-y divide-fm-border/15">
               {filteredIssues.map((issue) => (
                 <div
                   key={issue.id}
@@ -493,10 +493,10 @@ export function DataIngestionTab({
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-md border border-fm-edge bg-fm-warn-soft px-2.5 py-0.5 text-sm font-extrabold text-fm-ink">
+                      <span className="rounded-md border border-fm-edge bg-fm-warn-soft px-2.5 py-0.5 text-base font-semibold text-fm-ink">
                         {ISSUE_CODE_LABEL[issue.issueCode] ?? issue.issueCode}
                       </span>
-                      <span className="text-sm font-bold text-fm-ink-muted">
+                      <span className="text-base font-bold text-fm-ink-muted">
                         สถานะ: {ISSUE_STATUS_LABEL[issue.status] ?? issue.status}
                       </span>
                     </div>
@@ -504,7 +504,7 @@ export function DataIngestionTab({
                       {issue.summarySafeText}
                     </p>
                     {issue.resolutionNote && (
-                      <p className="mt-1 text-sm text-fm-ink-muted">
+                      <p className="mt-1 text-base text-fm-ink-muted">
                         บันทึก: {issue.resolutionNote}
                       </p>
                     )}
@@ -515,7 +515,7 @@ export function DataIngestionTab({
                         type="button"
                         disabled={busyAction === issue.id}
                         onClick={() => handleResolveIssue(issue.id, 'approved_fix')}
-                        className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-fm-edge bg-fm-accent-soft px-3.5 text-sm font-extrabold text-fm-ink"
+                        className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-fm-edge bg-fm-accent-soft px-3.5 text-base font-semibold text-fm-ink"
                       >
                         <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                         <span>อนุมัติ</span>
@@ -524,7 +524,7 @@ export function DataIngestionTab({
                         type="button"
                         disabled={busyAction === issue.id}
                         onClick={() => handleResolveIssue(issue.id, 'deferred')}
-                        className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-fm-edge bg-fm-paper px-3.5 text-sm font-bold text-fm-ink"
+                        className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-fm-edge bg-fm-paper px-3.5 text-base font-bold text-fm-ink"
                       >
                         <span>พักไว้ก่อน</span>
                       </button>
@@ -532,7 +532,7 @@ export function DataIngestionTab({
                         type="button"
                         disabled={busyAction === issue.id}
                         onClick={() => handleResolveIssue(issue.id, 'rejected')}
-                        className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-fm-edge bg-fm-danger-soft px-3.5 text-sm font-extrabold text-fm-danger"
+                        className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-fm-edge bg-fm-danger-soft px-3.5 text-base font-semibold text-fm-danger"
                       >
                         <XCircle className="h-4 w-4" aria-hidden="true" />
                         <span>ปฏิเสธ</span>
@@ -547,10 +547,10 @@ export function DataIngestionTab({
       ) : activeSection === 'locations' ? (
         <section className="space-y-6">
           <div className="fm-panel p-6">
-            <h2 className="font-display text-xl font-extrabold text-fm-ink">
+            <h2 className="font-display text-xl font-semibold text-fm-ink">
               พิกัดอ้างอิงรอยืนยัน (จากจุดพันธกิจทีม G)
             </h2>
-            <p className="mt-1 text-sm text-fm-ink-muted">
+            <p className="mt-1 text-base text-fm-ink-muted">
               ระบบจับคู่ชื่อเบื้องต้นให้เท่านั้น ต้องให้ผู้รับผิดชอบกดยืนยันก่อนนำไปปักหมุดจริง
             </p>
             {pendingLocationMatches.length === 0 ? (
@@ -558,7 +558,7 @@ export function DataIngestionTab({
                 ไม่มีพิกัดอ้างอิงที่รอยืนยัน
               </p>
             ) : (
-              <div className="mt-4 divide-y-2 divide-fm-ink/15">
+              <div className="mt-4 divide-y divide-fm-border/15">
                 {pendingLocationMatches.map((m) => (
                   <div
                     key={m.id}
@@ -571,7 +571,7 @@ export function DataIngestionTab({
                           จุดอ้างอิง G#{m.candidateNo}: {m.candidateName}
                         </span>
                       </div>
-                      <p className="mt-0.5 tabular-nums text-sm text-fm-ink-muted">
+                      <p className="mt-0.5 tabular-nums text-base text-fm-ink-muted">
                         {m.latitude.toFixed(6)}, {m.longitude.toFixed(6)}
                       </p>
                     </div>
@@ -580,7 +580,7 @@ export function DataIngestionTab({
                         type="button"
                         disabled={busyAction === m.id}
                         onClick={() => handleReviewLocation(m.id, 'confirmed')}
-                        className="min-h-[48px] rounded-xl border border-fm-edge bg-fm-accent-soft px-4 text-sm font-extrabold text-fm-ink"
+                        className="min-h-[48px] rounded-xl border border-fm-edge bg-fm-accent-soft px-4 text-base font-semibold text-fm-ink"
                       >
                         ยืนยันพิกัดนี้
                       </button>
@@ -588,7 +588,7 @@ export function DataIngestionTab({
                         type="button"
                         disabled={busyAction === m.id}
                         onClick={() => handleReviewLocation(m.id, 'rejected')}
-                        className="min-h-[48px] rounded-xl border border-fm-edge bg-fm-paper px-4 text-sm font-bold text-fm-danger"
+                        className="min-h-[48px] rounded-xl border border-fm-edge bg-fm-paper px-4 text-base font-bold text-fm-danger"
                       >
                         ไม่ใช่จุดนี้
                       </button>
@@ -600,7 +600,7 @@ export function DataIngestionTab({
           </div>
 
           <div className="fm-panel p-6">
-            <h2 className="font-display text-xl font-extrabold text-fm-ink">
+            <h2 className="font-display text-xl font-semibold text-fm-ink">
               กลุ่มที่ยังไม่มีพิกัด GPS ({overview?.unlocatedGroups.length ?? 0})
             </h2>
             {(overview?.unlocatedGroups.length ?? 0) === 0 ? (
@@ -608,19 +608,19 @@ export function DataIngestionTab({
                 ทุกกลุ่มที่มองเห็นมีพิกัดครบแล้ว
               </p>
             ) : (
-              <div className="mt-4 divide-y-2 divide-fm-ink/15">
+              <div className="mt-4 divide-y divide-fm-border/15">
                 {overview!.unlocatedGroups.map((g) => (
                   <div
                     key={g.id}
                     className="flex flex-col justify-between gap-2 py-3 sm:flex-row sm:items-center"
                   >
                     <div>
-                      <div className="flex flex-wrap items-center gap-2 text-sm font-extrabold">
+                      <div className="flex flex-wrap items-center gap-2 text-base font-semibold">
                         <span className="tabular-nums text-fm-info">{g.groupCode}</span>
                         <span className="text-fm-ink">{g.nameTh}</span>
                         <span className="text-fm-ink-muted">อ.{g.district}</span>
                       </div>
-                      <p className="mt-0.5 text-sm text-fm-ink-secondary">
+                      <p className="mt-0.5 text-base text-fm-ink-secondary">
                         {g.addressSummary || 'ยังไม่ระบุสถานที่นัดหมาย'}
                       </p>
                     </div>
@@ -636,7 +636,7 @@ export function DataIngestionTab({
       ) : activeSection === 'mappings' ? (
         <section className="space-y-6">
           <div className="fm-panel p-6">
-            <h2 className="font-display text-xl font-extrabold text-fm-ink">
+            <h2 className="font-display text-xl font-semibold text-fm-ink">
               กลุ่มรอจัดสรรบอดี้ ({overview?.unassignedBodyGroups.length ?? 0})
             </h2>
             {(overview?.unassignedBodyGroups.length ?? 0) === 0 ? (
@@ -644,17 +644,17 @@ export function DataIngestionTab({
                 ไม่มีกลุ่มที่รอจัดสรรบอดี้
               </p>
             ) : (
-              <div className="mt-4 divide-y-2 divide-fm-ink/15">
+              <div className="mt-4 divide-y divide-fm-border/15">
                 {overview!.unassignedBodyGroups.map((g) => (
                   <div
                     key={g.id}
                     className="flex flex-col justify-between gap-3 py-3 sm:flex-row sm:items-center"
                   >
                     <div>
-                      <span className="tabular-nums text-sm font-extrabold text-fm-info">
+                      <span className="tabular-nums text-base font-semibold text-fm-info">
                         {g.groupCode} {g.careCodeRaw ? `(${g.careCodeRaw})` : ''}
                       </span>
-                      <p className="font-display text-lg font-extrabold text-fm-ink">
+                      <p className="font-display text-lg font-semibold text-fm-ink">
                         {g.nameTh} (อ.{g.district})
                       </p>
                     </div>
@@ -665,7 +665,7 @@ export function DataIngestionTab({
                         onChange={(e) =>
                           setGroupBodySelection((prev) => ({ ...prev, [g.id]: e.target.value }))
                         }
-                        className="min-h-[48px] w-full min-w-0 max-w-full rounded-xl border border-fm-edge bg-fm-canvas px-3 text-sm font-bold text-fm-ink sm:w-auto"
+                        className="min-h-[48px] w-full min-w-0 max-w-full rounded-xl border border-fm-edge bg-fm-canvas px-3 text-base font-bold text-fm-ink sm:w-auto"
                       >
                         <option value="">-- เลือกบอดี้ --</option>
                         {(overview?.bodies ?? []).map((b) => (
@@ -690,7 +690,7 @@ export function DataIngestionTab({
                             await onRefreshWorkspace();
                           }
                         }}
-                        className="min-h-[48px] rounded-xl border border-fm-edge bg-fm-accent-soft px-4 text-sm font-extrabold text-fm-ink"
+                        className="min-h-[48px] rounded-xl border border-fm-edge bg-fm-accent-soft px-4 text-base font-semibold text-fm-ink"
                       >
                         บันทึกบอดี้
                       </button>
@@ -703,23 +703,25 @@ export function DataIngestionTab({
 
           <div className="grid gap-6 lg:grid-cols-2">
             <div className="fm-panel min-w-0 overflow-hidden p-6">
-              <h2 className="font-display text-xl font-extrabold text-fm-ink">
+              <h2 className="font-display text-xl font-semibold text-fm-ink">
                 จับคู่ชื่ออำเภอมาตรฐาน
               </h2>
               <div className="mt-3 flex flex-wrap gap-2">
                 <input
                   type="text"
+                  aria-label="ชื่ออำเภอตามข้อมูลต้นทาง"
                   value={districtRawInput}
                   onChange={(e) => setDistrictRawInput(e.target.value)}
                   placeholder="ชื่อดิบ เช่น สหสขันธุ์"
-                  className="min-h-[48px] w-full min-w-0 max-w-full flex-1 rounded-xl border border-fm-edge bg-fm-canvas px-3 text-sm font-bold sm:w-auto"
+                  className="min-h-[48px] w-full min-w-0 max-w-full flex-1 rounded-xl border border-fm-edge bg-fm-canvas px-3 text-base font-bold sm:w-auto"
                 />
                 <input
                   type="text"
+                  aria-label="ชื่ออำเภอมาตรฐาน"
                   value={districtCanonInput}
                   onChange={(e) => setDistrictCanonInput(e.target.value)}
                   placeholder="ชื่อมาตรฐาน เช่น สหัสขันธ์"
-                  className="min-h-[48px] w-full min-w-0 max-w-full flex-1 rounded-xl border border-fm-edge bg-fm-canvas px-3 text-sm font-bold sm:w-auto"
+                  className="min-h-[48px] w-full min-w-0 max-w-full flex-1 rounded-xl border border-fm-edge bg-fm-canvas px-3 text-base font-bold sm:w-auto"
                 />
                 <button
                   type="button"
@@ -740,12 +742,12 @@ export function DataIngestionTab({
                       await loadOverview();
                     }
                   }}
-                  className="min-h-[48px] rounded-xl border border-fm-edge bg-fm-accent-soft px-4 text-sm font-extrabold"
+                  className="min-h-[48px] rounded-xl border border-fm-edge bg-fm-accent-soft px-4 text-base font-semibold"
                 >
                   บันทึก
                 </button>
               </div>
-              <ul className="mt-4 space-y-1.5 text-sm font-bold text-fm-ink">
+              <ul className="mt-4 space-y-1.5 text-base font-bold text-fm-ink">
                 {(overview?.districtMappings ?? []).map((m) => (
                   <li key={m.id}>
                     {m.districtRaw} = {m.districtCanonical}
@@ -755,22 +757,23 @@ export function DataIngestionTab({
             </div>
 
             <div className="fm-panel p-6">
-              <h2 className="font-display text-xl font-extrabold text-fm-ink">
+              <h2 className="font-display text-xl font-semibold text-fm-ink">
                 จับคู่รหัสแคร์ (G*) เข้าบอดี้
               </h2>
               <div className="mt-3 flex flex-wrap gap-2">
                 <input
                   type="text"
+                  aria-label="รหัสแคร์"
                   value={careCodeInput}
                   onChange={(e) => setCareCodeInput(e.target.value)}
                   placeholder="รหัสแคร์ เช่น G2"
-                  className="min-h-[48px] w-32 rounded-xl border border-fm-edge bg-fm-canvas px-3 text-sm font-bold"
+                  className="min-h-[48px] w-32 rounded-xl border border-fm-edge bg-fm-canvas px-3 text-base font-bold"
                 />
                 <select
                   aria-label="เลือกบอดี้สำหรับรหัสแคร์"
                   value={careBodyIdInput}
                   onChange={(e) => setCareBodyIdInput(e.target.value)}
-                  className="min-h-[48px] w-full min-w-0 max-w-full flex-1 rounded-xl border border-fm-edge bg-fm-canvas px-3 text-sm font-bold sm:w-auto"
+                  className="min-h-[48px] w-full min-w-0 max-w-full flex-1 rounded-xl border border-fm-edge bg-fm-canvas px-3 text-base font-bold sm:w-auto"
                 >
                   <option value="">-- เลือกบอดี้ --</option>
                   {(overview?.bodies ?? []).map((b) => (
@@ -798,12 +801,12 @@ export function DataIngestionTab({
                       await loadOverview();
                     }
                   }}
-                  className="min-h-[48px] rounded-xl border border-fm-edge bg-fm-accent-soft px-4 text-sm font-extrabold"
+                  className="min-h-[48px] rounded-xl border border-fm-edge bg-fm-accent-soft px-4 text-base font-semibold"
                 >
                   บันทึก
                 </button>
               </div>
-              <ul className="mt-4 space-y-1.5 text-sm font-bold text-fm-ink">
+              <ul className="mt-4 space-y-1.5 text-base font-bold text-fm-ink">
                 {(overview?.careMappings ?? []).map((m) => (
                   <li key={m.id}>
                     {m.careCodeRaw} เข้าบอดี้{' '}
@@ -815,10 +818,10 @@ export function DataIngestionTab({
           </div>
 
           <div className="fm-panel p-6">
-            <h2 className="font-display text-xl font-extrabold text-fm-ink">
+            <h2 className="font-display text-xl font-semibold text-fm-ink">
               ผูกบัญชีผู้ดูแลที่ยังไม่มี User ({overview?.unlinkedStewards.length ?? 0})
             </h2>
-            <p className="mt-1 text-sm text-fm-ink-muted">
+            <p className="mt-1 text-base text-fm-ink-muted">
               ผู้ดูแลที่นำเข้าจากรายชื่อจริงสามารถมีบทบาทได้ก่อนมีบัญชีผู้ใช้ และผูกกับ User เมื่อพร้อมเข้าสู่ระบบ
             </p>
             {(overview?.unlinkedStewards.length ?? 0) === 0 ? (
@@ -826,7 +829,7 @@ export function DataIngestionTab({
                 ผู้ดูแลทั้งหมดถูกผูกบัญชีผู้ใช้เรียบร้อยแล้ว
               </p>
             ) : (
-              <div className="mt-4 divide-y-2 divide-fm-ink/15">
+              <div className="mt-4 divide-y divide-fm-border/15">
                 {overview!.unlinkedStewards.map((st) => (
                   <div
                     key={st.id}
@@ -836,7 +839,7 @@ export function DataIngestionTab({
                       <p className="font-bold text-fm-ink">
                         {st.stewardDisplayName ?? 'ไม่ระบุชื่อผู้ดูแล'}
                       </p>
-                      <p className="text-sm font-bold text-fm-ink-muted">
+                      <p className="text-base font-bold text-fm-ink-muted">
                         บทบาท: {st.roleType} — สถานะ: {LINK_STATUS_LABEL[st.linkStatus] ?? st.linkStatus}
                       </p>
                     </div>
@@ -850,7 +853,7 @@ export function DataIngestionTab({
                             [st.id]: e.target.value,
                           }))
                         }
-                        className="min-h-[48px] w-full min-w-0 max-w-full rounded-xl border border-fm-edge bg-fm-canvas px-3 text-sm font-bold text-fm-ink sm:w-auto"
+                        className="min-h-[48px] w-full min-w-0 max-w-full rounded-xl border border-fm-edge bg-fm-canvas px-3 text-base font-bold text-fm-ink sm:w-auto"
                       >
                         <option value="">-- เลือกบัญชีผู้ใช้ --</option>
                         {(overview?.linkableUsers ?? []).map((u) => (
@@ -875,7 +878,7 @@ export function DataIngestionTab({
                             await onRefreshWorkspace();
                           }
                         }}
-                        className="min-h-[48px] rounded-xl border border-fm-edge bg-fm-accent-soft px-4 text-sm font-extrabold text-fm-ink"
+                        className="min-h-[48px] rounded-xl border border-fm-edge bg-fm-accent-soft px-4 text-base font-semibold text-fm-ink"
                       >
                         ผูกบัญชี
                       </button>
@@ -889,25 +892,26 @@ export function DataIngestionTab({
       ) : (
         <section className="space-y-6">
           <div className="fm-panel min-w-0 overflow-hidden p-6">
-            <h2 className="font-display text-xl font-extrabold text-fm-ink">
+            <h2 className="font-display text-xl font-semibold text-fm-ink">
               นำเข้าข้อมูลกลุ่มและสมาชิก
             </h2>
-            <p className="mt-1 text-sm text-fm-ink-muted">
+            <p className="mt-1 text-base text-fm-ink-muted">
               วางข้อมูลชุดนำเข้า (JSON) เพื่อตรวจความถูกต้องก่อนบันทึกเข้าคิวตรวจสอบ
             </p>
             <textarea
               rows={6}
+              aria-label="ชุดข้อมูลนำเข้าแบบ JSON"
               value={rawJsonText}
               onChange={(e) => setRawJsonText(e.target.value)}
               placeholder='{"sourceArchiveName": "kalasin-pack.json", "groups": [...], "members": [...]}'
-              className="mt-3 w-full max-w-full min-w-0 rounded-xl border border-fm-edge bg-fm-canvas p-3 tabular-nums text-sm text-fm-ink"
+              className="mt-3 w-full max-w-full min-w-0 rounded-xl border border-fm-edge bg-fm-canvas p-3 tabular-nums text-base text-fm-ink"
             />
             <div className="mt-3 flex flex-wrap gap-3">
               <button
                 type="button"
                 disabled={!rawJsonText.trim() || busyAction === 'preview'}
                 onClick={handlePreview}
-                className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-fm-edge bg-fm-paper px-4 text-base font-extrabold text-fm-ink"
+                className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-fm-edge bg-fm-paper px-4 text-base font-semibold text-fm-ink"
               >
                 <FileCheck2 className="h-5 w-5" aria-hidden="true" />
                 <span>ตรวจข้อมูลเบื้องต้น</span>
@@ -916,7 +920,7 @@ export function DataIngestionTab({
                 type="button"
                 disabled={!rawJsonText.trim() || busyAction === 'stage'}
                 onClick={handleStage}
-                className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-fm-edge bg-fm-accent-soft px-4 text-base font-extrabold text-fm-ink"
+                className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-fm-edge bg-fm-accent-soft px-4 text-base font-semibold text-fm-ink"
               >
                 <Upload className="h-5 w-5" aria-hidden="true" />
                 <span>ส่งเข้าคิวตรวจสอบ</span>
@@ -925,11 +929,11 @@ export function DataIngestionTab({
 
             {preview && (
               <div className="mt-4 rounded-xl border border-fm-edge bg-fm-warn-soft p-4">
-                <div className="flex items-center gap-2 font-display text-lg font-extrabold text-fm-ink">
+                <div className="flex items-center gap-2 font-display text-lg font-semibold text-fm-ink">
                   <AlertTriangle className="h-5 w-5" aria-hidden="true" />
                   <span>ผลตรวจสอบตัวอย่าง: {preview.sourceArchiveName}</span>
                 </div>
-                <ul className="mt-2 grid gap-1.5 text-sm font-bold text-fm-ink sm:grid-cols-2">
+                <ul className="mt-2 grid gap-1.5 text-base font-bold text-fm-ink sm:grid-cols-2">
                   <li>กลุ่มทั้งหมด: {preview.totalGroups}</li>
                   <li>แถวสมาชิก: {preview.totalMemberRows}</li>
                   <li>สมาชิกไม่มีชื่อจริง: {preview.missingFullNameCount}</li>
@@ -942,7 +946,7 @@ export function DataIngestionTab({
           </div>
 
           <div className="fm-panel min-w-0 overflow-hidden p-6">
-            <h2 className="font-display text-xl font-extrabold text-fm-ink">
+            <h2 className="font-display text-xl font-semibold text-fm-ink">
               ประวัติชุดข้อมูลนำเข้า ({overview?.batches.length ?? 0})
             </h2>
             {(overview?.batches.length ?? 0) === 0 ? (
@@ -950,7 +954,7 @@ export function DataIngestionTab({
                 ยังไม่มีชุดข้อมูลนำเข้าในระบบ
               </p>
             ) : (
-              <div className="mt-4 divide-y-2 divide-fm-ink/15">
+              <div className="mt-4 divide-y divide-fm-border/15">
                 {overview!.batches.map((b) => (
                   <div
                     key={b.id}
@@ -959,14 +963,14 @@ export function DataIngestionTab({
                     <div>
                       <div className="flex items-center gap-2">
                         <Database className="h-4 w-4 text-fm-info" aria-hidden="true" />
-                        <span className="tabular-nums text-sm font-extrabold text-fm-ink">
+                        <span className="tabular-nums text-base font-semibold text-fm-ink">
                           {b.batchCode}
                         </span>
-                        <span className="rounded-md border border-fm-edge bg-fm-canvas px-2 py-0.5 text-sm font-bold">
+                        <span className="rounded-md border border-fm-edge bg-fm-canvas px-2 py-0.5 text-base font-bold">
                           {BATCH_STATUS_LABEL[b.status] ?? b.status}
                         </span>
                       </div>
-                      <p className="mt-1 text-sm text-fm-ink-secondary">
+                      <p className="mt-1 text-base text-fm-ink-secondary">
                         {b.sourceArchiveName}
                       </p>
                     </div>
@@ -976,7 +980,7 @@ export function DataIngestionTab({
                           type="button"
                           disabled={busyAction === `promote-${b.id}`}
                           onClick={() => handlePromote(b.id)}
-                          className="min-h-[48px] rounded-xl border border-fm-edge bg-fm-accent-soft px-4 text-sm font-extrabold text-fm-ink"
+                          className="min-h-[48px] rounded-xl border border-fm-edge bg-fm-accent-soft px-4 text-base font-semibold text-fm-ink"
                         >
                           อนุมัติเข้าทะเบียนจริง
                         </button>
@@ -986,7 +990,7 @@ export function DataIngestionTab({
                           type="button"
                           disabled={busyAction === `rollback-${b.id}`}
                           onClick={() => handleRollback(b.id)}
-                          className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-fm-edge bg-fm-paper px-3.5 text-sm font-bold text-fm-danger"
+                          className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-fm-edge bg-fm-paper px-3.5 text-base font-bold text-fm-danger"
                         >
                           <RotateCcw className="h-4 w-4" aria-hidden="true" />
                           <span>ยกเลิกชุดข้อมูลนี้</span>

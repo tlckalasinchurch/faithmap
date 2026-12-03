@@ -1,10 +1,9 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { CheckCheck, X } from '@/components/icons';
 import type { NotificationView } from '@/lib/types';
-
-const FOCUSABLE = 'button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+import { useModalDialog } from './useModalDialog';
 
 /**
  * In-app notification inbox (DEC-07: in-app + LINE OA only, no Web Push).
@@ -25,37 +24,7 @@ export function NotificationDrawer({
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    closeRef.current?.focus();
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-        return;
-      }
-      if (e.key !== 'Tab' || !panelRef.current) return;
-      const focusable = Array.from(panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE));
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (!first || !last) return;
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = previousOverflow;
-      opener?.focus();
-    };
-  }, [onClose]);
+  useModalDialog(true, onClose, panelRef, closeRef);
 
   return (
     <div
@@ -65,15 +34,15 @@ export function NotificationDrawer({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex justify-end bg-fm-ink/70"
+      className="fixed inset-0 z-50 flex justify-end bg-fm-ink/50"
     >
-      <div ref={panelRef} className="flex h-full w-full max-w-md flex-col border-l-4 border-fm-edge bg-fm-canvas">
-        <div className="flex items-center justify-between border-b-2 border-fm-edge bg-fm-accent-soft p-4">
+      <div ref={panelRef} className="flex h-full w-full max-w-md flex-col border-l border-fm-border bg-fm-canvas">
+        <div className="flex items-center justify-between gap-3 border-b border-fm-border p-4">
           <div>
-            <h2 id="fm-inbox-title" className="font-display text-xl font-extrabold text-fm-ink">
+            <h2 id="fm-inbox-title" className="font-display text-xl font-semibold text-fm-ink">
               กล่องแจ้งเตือน
             </h2>
-            <p className="text-sm font-bold text-fm-ink">แจ้งเตือนในระบบและ LINE OA</p>
+            <p className="text-base text-fm-ink-muted">แจ้งเตือนในระบบและ LINE OA</p>
           </div>
           <button
             ref={closeRef}
@@ -87,7 +56,7 @@ export function NotificationDrawer({
         </div>
 
         {unreadCount > 0 && (
-          <div className="border-b-2 border-fm-edge bg-fm-paper-tint p-3">
+          <div className="border-b border-fm-border p-3">
             <button type="button" onClick={onMarkAllRead} className="fm-btn fm-btn-secondary w-full">
               <CheckCheck className="h-4 w-4" aria-hidden="true" />
               <span>ทำเครื่องหมายว่าอ่านแล้วทั้งหมด ({unreadCount})</span>
@@ -95,9 +64,9 @@ export function NotificationDrawer({
           </div>
         )}
 
-        <ul className="divide-y-2 divide-fm-ink overflow-y-auto">
+        <ul className="divide-y divide-fm-border overflow-y-auto">
           {notifications.length === 0 ? (
-            <li className="p-8 text-center text-base font-bold text-fm-ink-secondary">
+            <li className="p-8 text-center text-base text-fm-ink-secondary">
               ยังไม่มีรายการแจ้งเตือนในรอบนี้
             </li>
           ) : (
@@ -106,13 +75,13 @@ export function NotificationDrawer({
                 key={n.id}
                 className={`p-4 ${n.readAt ? 'bg-fm-paper text-fm-ink-secondary' : 'bg-fm-info-soft text-fm-ink'}`}
               >
-                <p className="text-base font-extrabold">
+                <p className="text-base font-semibold">
                   {!n.readAt && <span className="sr-only">ยังไม่อ่าน: </span>}
                   {n.title}
                 </p>
-                <p className="mt-1 text-base font-medium">{n.body}</p>
-                <p className="mt-1.5 tabular-nums text-sm font-bold tabular-nums text-fm-ink-secondary">
-                  {new Date(n.createdAt).toLocaleString('th-TH')}
+                <p className="mt-1 text-base">{n.body}</p>
+                <p className="mt-1.5 text-base tabular-nums text-fm-ink-secondary">
+                  {new Date(n.createdAt).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok' })}
                 </p>
               </li>
             ))
