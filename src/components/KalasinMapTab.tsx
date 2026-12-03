@@ -22,8 +22,21 @@ import {
   Users,
 } from '@/components/icons';
 import type { GroupWithContext, WorkspacePayload } from '@/lib/types';
-import { KALASIN_TEAM_G_POINTS, type FieldMissionPoint } from '@/lib/kalasin-field-points';
+import { apiRequest } from '@/lib/api-client';
+import type { TeamFieldPointView } from '@/server/modules/team-field-points/service';
 import { StatusBadge } from './StatusBadge';
+
+/** Names and phones arrive only from the authorized API, which masks phones for non-admins. */
+type FieldMissionPoint = {
+  no: number;
+  name: string;
+  team: string;
+  coordinator: string;
+  phone: string;
+  latitude: number;
+  longitude: number;
+  mapsUrl: string;
+};
 
 const KALASIN_PROVINCE_CENTER: [number, number] = [103.62, 16.56];
 
@@ -82,13 +95,10 @@ export function KalasinMapTab({
   workspace: WorkspacePayload;
   onSelectGroupReport: (groupId: string) => void;
 }) {
-  const [selected, setSelected] = useState<SelectedItem | null>(
-    KALASIN_TEAM_G_POINTS[0]
-      ? { kind: 'field', point: KALASIN_TEAM_G_POINTS[0] }
-      : workspace.groups[0]
-        ? { kind: 'group', group: workspace.groups[0] }
-        : null
-  );
+  const [selected, setSelected] = useState<SelectedItem | null>(null);
+  const [fieldPoints, setFieldPoints] = useState<FieldMissionPoint[]>([]);
+  const [pointsState, setPointsState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [pointsError, setPointsError] = useState('');
   const [mapMode, setMapMode] = useState<'maplibre' | 'schematic'>('maplibre');
   const [layerFilter, setLayerFilter] = useState<'ALL' | 'GROUPS' | 'TEAM_G'>('TEAM_G');
   const [mapError, setMapError] = useState<string | null>(null);
@@ -96,6 +106,42 @@ export function KalasinMapTab({
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<MapLibreMap | null>(null);
   const markersRef = useRef<MapLibreMarker[]>([]);
+
+  const firstGroup = workspace.groups[0];
+  const firstGroupRef = useRef(firstGroup);
+  firstGroupRef.current = firstGroup;
+
+  useEffect(() => {
+    let stale = false;
+    const fallback = (): SelectedItem | null =>
+      firstGroupRef.current ? { kind: 'group', group: firstGroupRef.current } : null;
+    apiRequest<{ points: TeamFieldPointView[] }>('/api/v1/team-field-points?teamCode=G')
+      .then(({ points }) => {
+        if (stale) return;
+        const loaded = points.map((p) => ({
+          no: p.pointNo,
+          name: p.pointName,
+          team: p.teamCode,
+          coordinator: p.coordinatorName ?? '',
+          phone: p.phone ?? '',
+          latitude: p.latitude,
+          longitude: p.longitude,
+          mapsUrl: p.mapsUrl ?? '',
+        }));
+        setFieldPoints(loaded);
+        setPointsState('ready');
+        setSelected((prev) => prev ?? (loaded[0] ? { kind: 'field', point: loaded[0] } : fallback()));
+      })
+      .catch((err: unknown) => {
+        if (stale) return;
+        setPointsError(err instanceof Error ? err.message : 'โหลดจุดพันธกิจไม่สำเร็จ');
+        setPointsState('failed');
+        setSelected((prev) => prev ?? fallback());
+      });
+    return () => {
+      stale = true;
+    };
+  }, []);
 
   const locatedGroups = useMemo(
     () =>
@@ -125,8 +171,8 @@ export function KalasinMapTab({
   );
 
   const visibleFieldPoints = useMemo(
-    () => (layerFilter === 'GROUPS' ? [] : KALASIN_TEAM_G_POINTS),
-    [layerFilter]
+    () => (layerFilter === 'GROUPS' ? [] : fieldPoints),
+    [layerFilter, fieldPoints]
   );
 
   const totalVisible = visibleGroups.length + visibleFieldPoints.length;
@@ -335,7 +381,7 @@ export function KalasinMapTab({
     <div className="space-y-6">
       <PageHeader
         title="แผนที่กลุ่มบ้าน จังหวัดกาฬสินธุ์"
-        description={`เลือกจุดบนแผนที่หรือชื่อในรายการเพื่อดูรายละเอียด มีกลุ่มส่งรายงาน ${workspace.groups.length} กลุ่ม และจุดพันธกิจทีม G ${KALASIN_TEAM_G_POINTS.length} จุด`}
+        description={`เลือกจุดบนแผนที่หรือชื่อในรายการเพื่อดูรายละเอียด มีกลุ่มส่งรายงาน ${workspace.groups.length} กลุ่ม และจุดพันธกิจทีม G ${fieldPoints.length} จุด`}
       >
           <div className="inline-flex flex-wrap gap-1 rounded-xl border border-fm-border bg-fm-paper p-1">
             <button
@@ -374,6 +420,16 @@ export function KalasinMapTab({
           </span>
       </PageHeader>
 
+      {pointsState !== 'ready' || fieldPoints.length === 0 ? (
+        <p role="status" className="fm-panel p-4 text-base text-fm-ink">
+          {pointsState === 'loading'
+            ? 'กำลังโหลดจุดพันธกิจ…'
+            : pointsState === 'failed'
+              ? pointsError
+              : 'ยังไม่มีจุดพันธกิจในระบบ กรุณาแจ้งผู้ดูแลระบบ'}
+        </p>
+      ) : null}
+
       {/* Layer Filter + Quick Jump Chips */}
       <section className="fm-panel space-y-3 p-4">
         <div className="flex flex-wrap items-center gap-2">
@@ -387,7 +443,7 @@ export function KalasinMapTab({
                 : 'bg-fm-paper text-fm-ink'
             }`}
           >
-            ทั้งหมด ({workspace.groups.length + KALASIN_TEAM_G_POINTS.length})
+            ทั้งหมด ({workspace.groups.length + fieldPoints.length})
           </button>
           <button
             type="button"
@@ -398,7 +454,7 @@ export function KalasinMapTab({
                 : 'bg-fm-paper text-fm-ink'
             }`}
           >
-            จุดพันธกิจจริง ทีม G ({KALASIN_TEAM_G_POINTS.length})
+            จุดพันธกิจจริง ทีม G ({fieldPoints.length})
           </button>
           <button
             type="button"
@@ -701,13 +757,13 @@ export function KalasinMapTab({
                       <dt className="text-base font-semibold text-fm-ink">ผู้ประสานงานจุดพันธกิจ</dt>
                       <dd className="mt-1 flex items-center gap-2 font-semibold text-fm-ink">
                         <Users className="h-4 w-4 text-fm-info" aria-hidden="true" />
-                        <span>{selected.point.coordinator}</span>
+                        <span>{selected.point.coordinator || '-'}</span>
                       </dd>
                     </div>
                     <div className="p-3">
                       <dt className="text-base font-semibold text-fm-ink">เบอร์โทรติดต่อ</dt>
                       <dd className="mt-1 tabular-nums text-base font-semibold text-fm-ink">
-                        {selected.point.phone}
+                        {selected.point.phone || '-'}
                       </dd>
                     </div>
                     <div className="p-3">
@@ -721,22 +777,27 @@ export function KalasinMapTab({
               </div>
 
               <div className="space-y-2.5 border-t border-fm-border bg-fm-canvas p-5">
-                <a
-                  href={`tel:${selected.point.phone.replace(/[^0-9+]/g, '')}`}
-                  className="fm-btn fm-btn-primary flex w-full items-center justify-center gap-2 whitespace-nowrap text-base"
-                >
-                  <Phone className="h-5 w-5" aria-hidden="true" />
-                  <span>โทรหา {selected.point.coordinator.split(' ')[0]}</span>
-                </a>
-                <a
-                  href={selected.point.mapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="fm-btn fm-btn-secondary flex w-full items-center justify-center gap-2 whitespace-nowrap text-base"
-                >
-                  <Navigation className="h-4 w-4" aria-hidden="true" />
-                  <span>เปิดนำทางด้วย Google Maps</span>
-                </a>
+                {/* A masked number cannot be dialled, so no call button for it. */}
+                {selected.point.phone && !selected.point.phone.includes('*') && (
+                  <a
+                    href={`tel:${selected.point.phone.replace(/[^0-9+]/g, '')}`}
+                    className="fm-btn fm-btn-primary flex w-full items-center justify-center gap-2 whitespace-nowrap text-base"
+                  >
+                    <Phone className="h-5 w-5" aria-hidden="true" />
+                    <span>โทรหา {selected.point.coordinator.split(' ')[0]}</span>
+                  </a>
+                )}
+                {selected.point.mapsUrl && (
+                  <a
+                    href={selected.point.mapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="fm-btn fm-btn-secondary flex w-full items-center justify-center gap-2 whitespace-nowrap text-base"
+                  >
+                    <Navigation className="h-4 w-4" aria-hidden="true" />
+                    <span>เปิดนำทางด้วย Google Maps</span>
+                  </a>
+                )}
               </div>
             </div>
           ) : (
