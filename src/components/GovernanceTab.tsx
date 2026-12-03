@@ -1,9 +1,10 @@
 'use client';
 
+import { shortName, thaiLabel } from '@/lib/thai-labels';
+import { PageHeader } from './ui/PageHeader';
 import { useState } from 'react';
 import {
   ArrowRightLeft,
-  Building2,
   ShieldCheck,
   UserCog,
   UserPlus,
@@ -66,24 +67,17 @@ export function GovernanceTab({
 
   return (
     <div className="space-y-6">
-      <section className="fm-panel-deep flex flex-wrap items-center justify-between gap-4 p-6">
-        <div>
-          <h1 className="font-display text-3xl font-semibold text-fm-canvas">
-            จัดการองค์กร (บอดี้ → กลุ่มบ้าน) และสิทธิ์ผู้ดูแล
-          </h1>
-          <p className="mt-1 text-base font-medium text-fm-paper-tint">
-            มอบหมายบทบาทผู้รับผิดชอบ ย้ายสังกัดบอดี้โดยคงประวัติรายงานเดิม และตรวจสอบบันทึกความปลอดภัย
-          </p>
-        </div>
-        <Building2 className="h-8 w-8 text-fm-accent-soft" aria-hidden="true" />
-      </section>
+      <PageHeader
+        title="องค์กรและสิทธิ์ผู้ดูแล"
+        description="ดูว่าแต่ละบอดี้มีใครรับผิดชอบ มอบหมายหน้าที่ และดูแลบัญชีผู้ใช้ การย้ายกลุ่มไม่ลบประวัติรายงานเดิม"
+      />
 
       {msg && (
         <Notice tone={msg.type === 'ok' ? 'success' : 'error'}>{msg.text}</Notice>
       )}
 
       {/* Bodies Health Ledger */}
-      <section className="fm-panel grid divide-y divide-fm-border overflow-hidden md:grid-cols-2 md:divide-x-2 md:divide-y-0">
+      <section className="fm-panel grid divide-y divide-fm-border overflow-hidden xl:grid-cols-2 xl:divide-x xl:divide-y-0">
         {workspace.bodies.map((b) => (
           <div key={b.id} className="bg-white p-6">
             <div className="flex flex-wrap items-start justify-between gap-2">
@@ -108,14 +102,14 @@ export function GovernanceTab({
               </span>
             </div>
 
-            <div className="mt-4 divide-y divide-fm-border rounded-xl border border-fm-edge bg-fm-canvas">
+            <div className="mt-4 divide-y divide-fm-border rounded-xl border border-fm-border bg-fm-canvas">
               {b.bodyLeaders.map((l) => (
                 <div
                   key={l.assignmentId}
                   className="flex items-center justify-between px-4 py-2.5 text-base font-bold text-fm-ink"
                 >
                   <span>
-                    {l.displayName} ({l.accountStatus})
+                    {l.displayName} ({thaiLabel(l.accountStatus)})
                   </span>
                   {isAdmin && (
                     <button
@@ -156,9 +150,9 @@ export function GovernanceTab({
       {/* Assign Leadership Role (DEC-09 Enforced) */}
       {canManageAnyGroup && (
         <section className="fm-panel overflow-hidden">
-          <div className="flex items-center justify-between gap-3 border-b border-fm-border bg-fm-accent-soft px-6 py-4">
+          <div className="flex items-center justify-between gap-3 border-b border-fm-border px-6 py-4">
             <h2 className="font-display text-2xl font-semibold text-fm-ink">
-              มอบหมายหน้าที่ผู้นำแบบยืดหยุ่น (Care / Coordinator / Group / Body Leader)
+              มอบหมายหน้าที่ผู้นำ
             </h2>
             <UserCog className="h-6 w-6 text-fm-ink" aria-hidden="true" />
           </div>
@@ -169,78 +163,88 @@ export function GovernanceTab({
               และระบบรับเฉพาะบัญชีที่เปิดใช้งานพร้อมล็อกอินแล้ว
             </p>
 
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <select
-                aria-label="ระดับการมอบหมาย"
-                value={assignScope}
-                onChange={(e) => {
-                  const v = e.target.value as 'body' | 'group';
-                  setAssignScope(v);
-                  setAssignRole(v === 'body' ? 'body_leader' : 'care_leader');
-                }}
-                className="fm-input font-bold"
-              >
-                <option value="group">ระดับกลุ่มพันธกิจบ้าน</option>
-                {isAdmin && <option value="body">ระดับบอดี้ (Body Leader)</option>}
-              </select>
+            <div className="grid max-w-2xl gap-4">
+              <label className="block min-w-0">
+                <span className="mb-1.5 block text-lg font-semibold text-fm-ink">ระดับการมอบหมาย</span>
+                <select
+                  value={assignScope}
+                  onChange={(e) => {
+                    const v = e.target.value as 'body' | 'group';
+                    setAssignScope(v);
+                    setAssignRole(v === 'body' ? 'body_leader' : 'care_leader');
+                  }}
+                  className="fm-input w-full font-bold"
+                >
+                  <option value="group">ระดับกลุ่มพันธกิจบ้าน</option>
+                  {isAdmin && <option value="body">ระดับบอดี้ (Body Leader)</option>}
+                </select>
+              </label>
 
               {assignScope === 'body' ? (
-                <select
-                  aria-label="เลือกบอดี้"
-                  value={assignBodyId}
-                  onChange={(e) => setAssignBodyId(e.target.value)}
-                  className="fm-input font-bold"
-                >
-                  {workspace.bodies.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.nameTh}
-                    </option>
-                  ))}
-                </select>
+                <label className="block min-w-0">
+                  <span className="mb-1.5 block text-lg font-semibold text-fm-ink">เลือกบอดี้</span>
+                  <select
+                    value={assignBodyId}
+                    onChange={(e) => setAssignBodyId(e.target.value)}
+                    className="fm-input w-full font-bold"
+                  >
+                    {workspace.bodies.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {shortName(b.nameTh)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
               ) : (
-                <select
-                  aria-label="เลือกกลุ่มพันธกิจ"
-                  value={assignGroupId}
-                  onChange={(e) => setAssignGroupId(e.target.value)}
-                  className="fm-input font-bold"
-                >
-                  {workspace.groups.map((g) => (
-                    <option key={g.id} value={g.id}>
-                      {g.nameTh} ({g.bodyName})
-                    </option>
-                  ))}
-                </select>
+                <label className="block min-w-0">
+                  <span className="mb-1.5 block text-lg font-semibold text-fm-ink">เลือกกลุ่มพันธกิจ</span>
+                  <select
+                    value={assignGroupId}
+                    onChange={(e) => setAssignGroupId(e.target.value)}
+                    className="fm-input w-full font-bold"
+                  >
+                    {workspace.groups.map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {shortName(g.nameTh)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
               )}
 
-              <select
-                aria-label="เลือกบทบาท"
-                value={assignRole}
-                onChange={(e) => setAssignRole(e.target.value as AssignmentRole)}
-                className="fm-input font-bold"
-              >
-                {assignScope === 'body' ? (
-                  <option value="body_leader">หัวหน้าบอดี้ (body_leader)</option>
-                ) : (
-                  <>
-                    <option value="care_leader">หัวหน้าแคร์ (care_leader)</option>
-                    <option value="coordinator">ผู้ประสานงาน (coordinator)</option>
-                    <option value="group_leader">ผู้นำกลุ่ม (group_leader)</option>
-                  </>
-                )}
-              </select>
+              <label className="block min-w-0">
+                <span className="mb-1.5 block text-lg font-semibold text-fm-ink">เลือกบทบาท</span>
+                <select
+                  value={assignRole}
+                  onChange={(e) => setAssignRole(e.target.value as AssignmentRole)}
+                  className="fm-input w-full font-bold"
+                >
+                  {assignScope === 'body' ? (
+                    <option value="body_leader">หัวหน้าบอดี้</option>
+                  ) : (
+                    <>
+                      <option value="care_leader">หัวหน้าแคร์</option>
+                      <option value="coordinator">ผู้ประสานงาน</option>
+                      <option value="group_leader">ผู้นำกลุ่ม</option>
+                    </>
+                  )}
+                </select>
+              </label>
 
-              <select
-                aria-label="เลือกผู้ใช้งาน"
-                value={assignUserId}
-                onChange={(e) => setAssignUserId(e.target.value)}
-                className="fm-input font-bold"
-              >
-                {workspace.governanceUsers.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.displayName} [{u.isUsable ? 'พร้อมใช้งาน' : u.status}]
-                  </option>
-                ))}
-              </select>
+              <label className="block min-w-0">
+                <span className="mb-1.5 block text-lg font-semibold text-fm-ink">เลือกผู้ใช้งาน</span>
+                <select
+                  value={assignUserId}
+                  onChange={(e) => setAssignUserId(e.target.value)}
+                  className="fm-input w-full font-bold"
+                >
+                  {workspace.governanceUsers.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.displayName}{u.isUsable ? '' : ` [${thaiLabel(u.status)}]`}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
 
             <button
@@ -272,7 +276,7 @@ export function GovernanceTab({
       {canManageAnyGroup && (
         <div className="grid gap-6 lg:grid-cols-2">
           <section className="fm-panel overflow-hidden">
-            <div className="flex items-center justify-between gap-2 border-b border-fm-border bg-fm-paper-tint px-6 py-4">
+            <div className="flex items-center justify-between gap-2 border-b border-fm-border px-6 py-4">
               <h2 className="font-display text-xl font-semibold text-fm-ink">
                 ตั้งกลุ่มพันธกิจบ้านใหม่
               </h2>
@@ -280,43 +284,51 @@ export function GovernanceTab({
             </div>
 
             <div className="space-y-4 p-6">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <input
-                  type="text"
-                  aria-label="รหัสกลุ่ม"
-                  value={newGroupCode}
-                  onChange={(e) => setNewGroupCode(e.target.value)}
-                  placeholder="รหัสกลุ่ม เช่น GRP-KHAMPHAENG"
-                  className="fm-input"
-                />
-                <input
-                  type="text"
-                  aria-label="ชื่อกลุ่มพันธกิจบ้าน"
-                  value={newGroupName}
-                  onChange={(e) => setNewGroupName(e.target.value)}
-                  placeholder="ชื่อกลุ่มพันธกิจบ้าน"
-                  className="fm-input"
-                />
-                <select
-                  aria-label="บอดี้ของกลุ่มใหม่"
-                  value={newGroupBodyId}
-                  onChange={(e) => setNewGroupBodyId(e.target.value)}
-                  className="fm-input font-bold"
-                >
-                  {workspace.bodies.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.nameTh}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  type="text"
-                  aria-label="อำเภอของกลุ่มใหม่"
-                  value={newGroupDistrict}
-                  onChange={(e) => setNewGroupDistrict(e.target.value)}
-                  placeholder="อำเภอ"
-                  className="fm-input"
-                />
+              <div className="grid gap-4">
+                <label className="block min-w-0">
+                  <span className="mb-1.5 block text-lg font-semibold text-fm-ink">รหัสกลุ่ม</span>
+                  <input
+                    type="text"
+                    value={newGroupCode}
+                    onChange={(e) => setNewGroupCode(e.target.value)}
+                    placeholder="รหัสกลุ่ม เช่น GRP-KHAMPHAENG"
+                    className="fm-input w-full"
+                  />
+                </label>
+                <label className="block min-w-0">
+                  <span className="mb-1.5 block text-lg font-semibold text-fm-ink">ชื่อกลุ่มพันธกิจบ้าน</span>
+                  <input
+                    type="text"
+                    value={newGroupName}
+                    onChange={(e) => setNewGroupName(e.target.value)}
+                    placeholder="ชื่อกลุ่มพันธกิจบ้าน"
+                    className="fm-input w-full"
+                  />
+                </label>
+                <label className="block min-w-0">
+                  <span className="mb-1.5 block text-lg font-semibold text-fm-ink">บอดี้ของกลุ่มใหม่</span>
+                  <select
+                    value={newGroupBodyId}
+                    onChange={(e) => setNewGroupBodyId(e.target.value)}
+                    className="fm-input w-full font-bold"
+                  >
+                    {workspace.bodies.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {shortName(b.nameTh)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block min-w-0">
+                  <span className="mb-1.5 block text-lg font-semibold text-fm-ink">อำเภอของกลุ่มใหม่</span>
+                  <input
+                    type="text"
+                    value={newGroupDistrict}
+                    onChange={(e) => setNewGroupDistrict(e.target.value)}
+                    placeholder="อำเภอ"
+                    className="fm-input w-full"
+                  />
+                </label>
               </div>
               <button
                 type="button"
@@ -345,7 +357,7 @@ export function GovernanceTab({
 
           {isAdmin && (
             <section className="fm-panel overflow-hidden">
-              <div className="flex items-center justify-between gap-2 border-b border-fm-border bg-fm-info-soft px-6 py-4">
+              <div className="flex items-center justify-between gap-2 border-b border-fm-border px-6 py-4">
                 <h2 className="font-display text-xl font-semibold text-fm-ink">
                   ย้ายกลุ่มข้ามบอดี้ (คงประวัติรายงานเดิมไว้ครบ)
                 </h2>
@@ -353,39 +365,45 @@ export function GovernanceTab({
               </div>
 
               <div className="space-y-4 p-6">
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <select
-                    aria-label="กลุ่มที่ต้องการย้าย"
-                    value={transferGroupId}
-                    onChange={(e) => setTransferGroupId(e.target.value)}
-                    className="fm-input font-bold"
-                  >
-                    {workspace.groups.map((g) => (
-                      <option key={g.id} value={g.id}>
-                        {g.nameTh}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    aria-label="บอดี้ปลายทาง"
-                    value={transferBodyId}
-                    onChange={(e) => setTransferBodyId(e.target.value)}
-                    className="fm-input font-bold"
-                  >
-                    {workspace.bodies.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        → {b.nameTh}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    type="text"
-                    aria-label="เหตุผลในการย้ายกลุ่ม"
-                    value={transferReason}
-                    onChange={(e) => setTransferReason(e.target.value)}
-                    placeholder="เหตุผลในการย้ายบอดี้"
-                    className="fm-input sm:col-span-2"
-                  />
+                <div className="grid gap-4">
+                  <label className="block min-w-0">
+                    <span className="mb-1.5 block text-lg font-semibold text-fm-ink">กลุ่มที่ต้องการย้าย</span>
+                    <select
+                      value={transferGroupId}
+                      onChange={(e) => setTransferGroupId(e.target.value)}
+                      className="fm-input w-full font-bold"
+                    >
+                      {workspace.groups.map((g) => (
+                        <option key={g.id} value={g.id}>
+                          {shortName(g.nameTh)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="block min-w-0">
+                    <span className="mb-1.5 block text-lg font-semibold text-fm-ink">บอดี้ปลายทาง</span>
+                    <select
+                      value={transferBodyId}
+                      onChange={(e) => setTransferBodyId(e.target.value)}
+                      className="fm-input w-full font-bold"
+                    >
+                      {workspace.bodies.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {shortName(b.nameTh)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="block min-w-0">
+                    <span className="mb-1.5 block text-lg font-semibold text-fm-ink">เหตุผลในการย้ายกลุ่ม</span>
+                    <input
+                      type="text"
+                      value={transferReason}
+                      onChange={(e) => setTransferReason(e.target.value)}
+                      placeholder="เหตุผลในการย้ายบอดี้"
+                      className="fm-input w-full"
+                    />
+                  </label>
                 </div>
                 <button
                   type="button"
@@ -398,7 +416,7 @@ export function GovernanceTab({
                         toBodyId: transferBodyId,
                         reason: transferReason,
                       },
-                      'ย้ายกลุ่มไปยังบอดี้ใหม่เรียบร้อย (Snapshot รอบเดิมคงอยู่)'
+                      'ย้ายกลุ่มไปยังบอดี้ใหม่เรียบร้อย (ข้อมูลรอบเดิมคงอยู่)'
                     )
                   }
                   className="fm-btn fm-btn-secondary text-base"
@@ -415,7 +433,7 @@ export function GovernanceTab({
       {isAdmin && (
         <div className="grid gap-6 lg:grid-cols-2">
           <section className="fm-panel overflow-hidden">
-            <div className="border-b border-fm-border bg-fm-paper-tint px-6 py-4">
+            <div className="border-b border-fm-border px-6 py-4">
               <h2 className="font-display text-xl font-semibold text-fm-ink">
                 จัดการสถานะบัญชีผู้ใช้
               </h2>
@@ -432,7 +450,7 @@ export function GovernanceTab({
                       {u.displayName}
                     </div>
                     <div className="tabular-nums text-base font-bold text-fm-ink-secondary">
-                      @{u.username} · {u.systemRole} · {u.status}
+                      @{u.username} · {thaiLabel(u.systemRole)} · {thaiLabel(u.status)}
                     </div>
                   </div>
                   {u.id !== actor.user.id && (
@@ -477,11 +495,11 @@ export function GovernanceTab({
           </section>
 
           <section className="fm-panel overflow-hidden">
-            <div className="flex items-center justify-between gap-2 border-b border-fm-border bg-fm-ink px-6 py-4 text-fm-canvas">
-              <h2 className="font-display text-xl font-semibold text-fm-canvas">
-                บันทึกเหตุการณ์ความปลอดภัย (Append-Only Audit Log)
+            <div className="flex items-center justify-between gap-2 border-b border-fm-border px-6 py-4">
+              <h2 className="font-display text-xl font-semibold text-fm-ink">
+                ประวัติเหตุการณ์ความปลอดภัย (ลบหรือแก้ไม่ได้)
               </h2>
-              <ShieldCheck className="h-5 w-5 text-fm-accent-soft" aria-hidden="true" />
+              <ShieldCheck className="h-5 w-5 text-fm-ink" aria-hidden="true" />
             </div>
 
             <div className="max-h-[380px] divide-y divide-fm-border overflow-y-auto tabular-nums text-base">
@@ -489,7 +507,7 @@ export function GovernanceTab({
                 <div key={log.id} className="bg-white px-6 py-3 text-fm-ink">
                   <div className="font-bold">
                     <span className="rounded bg-fm-accent-soft px-1.5 py-0.5 text-fm-ink">
-                      {log.outcome}
+                      {thaiLabel(log.outcome)}
                     </span>{' '}
                     {log.action} · {log.targetType}
                   </div>

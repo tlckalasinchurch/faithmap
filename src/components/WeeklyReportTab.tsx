@@ -1,5 +1,7 @@
 'use client';
 
+import { ReviewSubmitDialog } from './ReviewSubmitDialog';
+import { shortName, thaiLabel } from '@/lib/thai-labels';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -18,10 +20,22 @@ import { apiRequest } from '@/lib/api-client';
 import { formatPeriodLabel } from '@/lib/period-label';
 import { normalizeThaiPhone } from '@/lib/phone';
 import {
+  buildDraftKey,
   clearOfflineDraft,
+  draftEpoch,
   loadOfflineDraft,
   saveOfflineDraft,
+  type OfflineDraftRecord,
 } from '@/lib/offline-drafts';
+import {
+  classifySaveError,
+  decideDraft,
+  fromDraftPayload,
+  sameAsServer,
+  saveErrorMessage,
+  toDraftPayload,
+  type WebReportForm,
+} from '@/lib/web-report-draft';
 import { createRetryKeyKeeper } from '@/lib/idempotency';
 import type { WorkspacePayload } from '@/lib/types';
 import { StatusBadge } from './StatusBadge';
@@ -77,6 +91,8 @@ export function WeeklyReportTab({
   );
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [reviewing, setReviewing] = useState(false);
+  const closeReview = useCallback(() => setReviewing(false), []);
   const submitKeys = useRef(createRetryKeyKeeper());
   const [meetingHeld, setMeetingHeld] = useState(true);
   const [notHeldReason, setNotHeldReason] = useState('');
@@ -100,13 +116,37 @@ export function WeeklyReportTab({
   const [blockedReason, setBlockedReason] = useState<string | null>(null);
   const [version, setVersion] = useState<number | undefined>(undefined);
 
-  const [saveState, setSaveState] = useState<
-    'idle' | 'saving' | 'saved' | 'offline_queued' | 'error'
-  >('idle');
+  const [saving, setSaving] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [isOnline, setIsOnline] = useState(true);
-  const loadedKeyRef = useRef<string>('');
+
+  // Draft safety: what is on screen, what the server holds, and what is still only on this device.
+  const userId = workspace.actor.user.id;
+  const currentKey = `${period.id}:${selectedGroupId}`;
+  const [loadState, setLoadState] = useState<'loading' | 'ready' | 'offline_draft' | 'failed'>('loading');
+  const [formKey, setFormKey] = useState('');
+  const [baseline, setBaseline] = useState<WebReportForm | null>(null);
+  const [conflict, setConflict] = useState<{ form: WebReportForm; baseVersion?: number } | null>(null);
+  const [lockedDraft, setLockedDraft] = useState(false);
+  const [badge, setBadge] = useState<{ kind: 'local' | 'server' | 'local_failed'; at: string } | null>(null);
+  const seqRef = useRef(0);
+  const pendingRef = useRef<{ record: OfflineDraftRecord; epoch: number } | null>(null);
+  const writtenRef = useRef<string>('');
+  const dirtyRef = useRef(false);
+  const membersRef = useRef(groupMembers);
+  membersRef.current = groupMembers;
+  const saveKeys = useRef(createRetryKeyKeeper());
+  // Async work may finish after the person has moved to another group: these say what is on screen now.
+  const draftKeyRef = useRef('');
+  draftKeyRef.current = buildDraftKey(period.id, selectedGroupId, userId);
+  const formKeyRef = useRef(formKey);
+  formKeyRef.current = formKey;
+  const listedStatusRef = useRef(selectedGroup?.currentReport.status);
+  listedStatusRef.current = selectedGroup?.currentReport.status;
+
+  const clock = () =>
+    new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' });
 
   // Quick inline visitor state (DEC-10 PDPA)
   const [showVisitorForm, setShowVisitorForm] = useState(false);
@@ -130,109 +170,208 @@ export function WeeklyReportTab({
     };
   }, []);
 
-  const loadGroupReport = useCallback(async () => {
-    if (!selectedGroupId) return;
+  /** Writes anything still waiting to this device. Never contacts the server (CD-01). */
+  const flushDraft = useCallback(async (): Promise<boolean> => {
+    const pending = pendingRef.current;
+    if (!pending) return true;
+    pendingRef.current = null;
+    // Logout wiped the drafts after this was queued: do not bring it back (DEC-06).
+    if (pending.epoch !== draftEpoch()) return false;
+    const ok = await saveOfflineDraft(pending.record);
+    // A late write for another group must not mark (or later clear) the one now shown.
+    if (pending.record.key !== draftKeyRef.current) return ok;
+    if (ok) writtenRef.current = JSON.stringify(pending.record.payload);
+    setBadge({ kind: ok ? 'local' : 'local_failed', at: clock() });
+    return ok;
+  }, []);
+
+  function applyForm(f: WebReportForm) {
+    setMeetingHeld(f.meetingHeld);
+    setNotHeldReason(f.notHeldReason);
+    setMeetingDate(f.meetingDate);
+    setTotalAttendees(f.totalAttendees);
+    setMemberAttendees(f.memberAttendees);
+    setNewVisitorsCount(f.newVisitorsCount);
+    setReturningVisitorsCount(f.returningVisitorsCount);
+    setChildrenCount(f.childrenCount);
+    setOfferingAmountThb(f.offeringAmountThb);
+    setSummaryNotes(f.summaryNotes);
+    setPrayerRequests(f.prayerRequests);
+    setCareNeedsNotes(f.careNeedsNotes);
+    setAttendanceMap(f.attendance);
+  }
+
+  // `silent` keeps the screen and its messages, for a refresh the person did not ask for.
+  const loadGroupReport = useCallback(async (silent = false): Promise<string | null> => {
+    if (!selectedGroupId) return null;
+    const seq = ++seqRef.current;
     const key = `${period.id}:${selectedGroupId}`;
-    loadedKeyRef.current = key;
-    setStatusMessage(null);
-
-    try {
-      const res = await apiRequest<{
-        detail: {
-          report: {
-            status: string;
-            isDraftHidden: boolean;
-            meetingHeld: boolean | null;
-            notHeldReason: string | null;
-            meetingDate: string | null;
-            totalAttendees: number;
-            memberAttendees: number;
-            newVisitorsCount: number;
-            returningVisitorsCount: number;
-            childrenCount: number;
-            offeringAmountThb: string;
-            summaryNotes: string | null;
-            prayerRequests: string | null;
-            careNeedsNotes: string | null;
-            revisionReason: string | null;
-            isBlocked: boolean;
-            blockedReason: string | null;
-            version: number;
-          };
-          attendanceRecords: Array<{
-            memberId: string;
-            attendanceStatus: 'present' | 'absent' | 'excused';
-          }>;
-        } | null;
-      }>(`/api/v1/reports?periodId=${period.id}&groupId=${selectedGroupId}`);
-
-      const detail = res.detail;
-      const offline = await loadOfflineDraft(period.id, selectedGroupId);
-
-      if (detail?.report && !detail.report.isDraftHidden) {
-        const r = detail.report;
-        setReportStatus(r.status);
-        setRevisionReason(r.revisionReason);
-        setIsBlocked(r.isBlocked);
-        setBlockedReason(r.blockedReason);
-        setVersion(r.version);
-        setMeetingHeld(r.meetingHeld ?? true);
-        setNotHeldReason(r.notHeldReason ?? '');
-        setMeetingDate(r.meetingDate || period.startDate);
-        setTotalAttendees(r.totalAttendees);
-        setMemberAttendees(r.memberAttendees);
-        setNewVisitorsCount(r.newVisitorsCount);
-        setReturningVisitorsCount(r.returningVisitorsCount);
-        setChildrenCount(r.childrenCount);
-        setOfferingAmountThb(String(r.offeringAmountThb ?? '0'));
-        setSummaryNotes(r.summaryNotes ?? '');
-        setPrayerRequests(r.prayerRequests ?? '');
-        setCareNeedsNotes(r.careNeedsNotes ?? '');
-
-        const map: Record<string, 'present' | 'absent' | 'excused'> = {};
-        for (const m of groupMembers) map[m.id] = 'present';
-        for (const rec of detail.attendanceRecords) map[rec.memberId] = rec.attendanceStatus;
-        setAttendanceMap(map);
-      } else {
-        setReportStatus(detail?.report?.status ?? 'not_submitted');
-        setRevisionReason(null);
-        setIsBlocked(false);
-        setBlockedReason(null);
-        setVersion(undefined);
-        setMeetingHeld(true);
-        setNotHeldReason('');
-        setMeetingDate(period.startDate);
-        setMemberAttendees(groupMembers.length);
-        setTotalAttendees(groupMembers.length);
-        setNewVisitorsCount(0);
-        setReturningVisitorsCount(0);
-        setChildrenCount(0);
-        setOfferingAmountThb('0');
-        setSummaryNotes('');
-        setPrayerRequests('');
-        setCareNeedsNotes('');
-        const map: Record<string, 'present' | 'absent' | 'excused'> = {};
-        for (const m of groupMembers) map[m.id] = 'present';
-        setAttendanceMap(map);
-      }
-
-      if (offline && !offline.synced && canEditSelected) {
-        const p = offline.payload;
-        if (typeof p.summaryNotes === 'string') setSummaryNotes(p.summaryNotes);
-        if (typeof p.totalAttendees === 'number') setTotalAttendees(p.totalAttendees);
-        setSaveState('offline_queued');
-        setStatusMessage('กู้คืนฉบับร่างค้างส่งจากในเครื่องเรียบร้อยแล้ว');
-      } else {
-        setSaveState('idle');
-      }
-    } catch (err) {
-      setStatusMessage(err instanceof Error ? err.message : 'โหลดข้อมูลรายงานไม่สำเร็จ');
+    void flushDraft();
+    if (!silent) {
+      setLoadState('loading');
+      setStatusMessage(null);
+      setBadge(null);
+      setConflict(null);
+      setLockedDraft(false);
     }
-  }, [period.id, period.startDate, selectedGroupId, groupMembers, canEditSelected]);
+
+    const memberIds = membersRef.current.map((m) => m.id);
+    const attendance: WebReportForm['attendance'] = {};
+    for (const id of memberIds) attendance[id] = 'present';
+    const blank: WebReportForm = {
+      meetingHeld: true,
+      notHeldReason: '',
+      meetingDate: period.startDate,
+      totalAttendees: memberIds.length,
+      memberAttendees: memberIds.length,
+      newVisitorsCount: 0,
+      returningVisitorsCount: 0,
+      childrenCount: 0,
+      offeringAmountThb: '0',
+      summaryNotes: '',
+      prayerRequests: '',
+      careNeedsNotes: '',
+      attendance,
+    };
+
+    type Detail = {
+      report: {
+        status: string;
+        isDraftHidden: boolean;
+        meetingHeld: boolean | null;
+        notHeldReason: string | null;
+        meetingDate: string | null;
+        totalAttendees: number;
+        memberAttendees: number;
+        newVisitorsCount: number;
+        returningVisitorsCount: number;
+        childrenCount: number;
+        offeringAmountThb: string;
+        summaryNotes: string | null;
+        prayerRequests: string | null;
+        careNeedsNotes: string | null;
+        revisionReason: string | null;
+        isBlocked: boolean;
+        blockedReason: string | null;
+        version: number;
+      };
+      attendanceRecords: Array<{ memberId: string; attendanceStatus: 'present' | 'absent' | 'excused' }>;
+    } | null;
+
+    let detail: Detail = null;
+    let failure: unknown = null;
+    try {
+      detail = (await apiRequest<{ detail: Detail }>(`/api/v1/reports?periodId=${period.id}&groupId=${selectedGroupId}`)).detail;
+    } catch (err) {
+      failure = err;
+    }
+    // Read outside the try above: the device copy must be reachable without the server.
+    const draft = canEditSelected ? await loadOfflineDraft(period.id, selectedGroupId, userId) : null;
+    if (seq !== seqRef.current) return null; // an older answer must not land on a newer screen
+
+    if (failure) {
+      // Keep what is shown only if it really is this report; otherwise handle the failure below.
+      if (silent && formKeyRef.current === key) return null;
+      setStatusMessage(
+        classifySaveError(failure) === 'network'
+          ? 'โหลดข้อมูลจากระบบไม่ได้ กรุณาตรวจอินเทอร์เน็ต'
+          : failure instanceof Error ? failure.message : 'โหลดข้อมูลรายงานไม่สำเร็จ'
+      );
+      if (!draft || classifySaveError(failure) !== 'network') {
+        setLoadState('failed');
+        return null;
+      }
+      const restored = fromDraftPayload(draft.payload, blank, memberIds);
+      applyForm(restored.form);
+      writtenRef.current = JSON.stringify(draft.payload);
+      setVersion(restored.baseVersion);
+      setReportStatus(listedStatusRef.current ?? 'not_submitted');
+      setBaseline(null);
+      setBadge({ kind: 'local', at: clock() });
+      setFormKey(key);
+      setLoadState('offline_draft');
+      return null;
+    }
+
+    const r = detail?.report && !detail.report.isDraftHidden ? detail.report : null;
+    let server = blank;
+    if (r) {
+      const marks = { ...attendance };
+      for (const rec of detail!.attendanceRecords) marks[rec.memberId] = rec.attendanceStatus;
+      server = {
+        meetingHeld: r.meetingHeld ?? true,
+        notHeldReason: r.notHeldReason ?? '',
+        meetingDate: r.meetingDate || period.startDate,
+        totalAttendees: r.totalAttendees,
+        memberAttendees: r.memberAttendees,
+        newVisitorsCount: r.newVisitorsCount,
+        returningVisitorsCount: r.returningVisitorsCount,
+        childrenCount: r.childrenCount,
+        offeringAmountThb: String(r.offeringAmountThb ?? '0'),
+        summaryNotes: r.summaryNotes ?? '',
+        prayerRequests: r.prayerRequests ?? '',
+        careNeedsNotes: r.careNeedsNotes ?? '',
+        attendance: marks,
+      };
+    }
+    const status = detail?.report?.status ?? 'not_submitted';
+    setReportStatus(status);
+    setRevisionReason(r?.revisionReason ?? null);
+    setIsBlocked(r?.isBlocked ?? false);
+    setBlockedReason(r?.blockedReason ?? null);
+    setVersion(r?.version);
+
+    const restored = draft ? fromDraftPayload(draft.payload, server, memberIds) : null;
+    const decision = decideDraft({
+      hasDraft: Boolean(restored),
+      same: restored ? sameAsServer(restored.form, server) : false,
+      locked: ['submitted', 'under_review', 'approved'].includes(status),
+      baseVersion: restored?.baseVersion,
+      serverVersion: r?.version,
+    });
+    applyForm(decision === 'restore' ? restored!.form : server);
+    setBaseline(server);
+    setConflict(decision === 'conflict' ? restored : null);
+    setLockedDraft(decision === 'locked');
+    writtenRef.current = decision === 'restore' ? JSON.stringify(toDraftPayload(restored!.form, r?.version)) : '';
+    if (decision === 'discard_same') await clearOfflineDraft(period.id, selectedGroupId, userId);
+    if (decision === 'restore') {
+      setBadge({ kind: 'local', at: clock() });
+      setStatusMessage('กู้ข้อมูลที่กรอกค้างไว้ในเครื่องนี้แล้ว ยังไม่เข้าระบบ');
+    }
+    setFormKey(key);
+    setLoadState('ready');
+    return status;
+  }, [period.id, period.startDate, selectedGroupId, canEditSelected, userId, flushDraft]);
 
   useEffect(() => {
     void loadGroupReport();
   }, [loadGroupReport]);
+
+  // A newly listed member joins the list as present; marks already made are kept.
+  useEffect(() => {
+    const addMissing = (marks: WebReportForm['attendance']) => {
+      const missing = groupMembers.filter((m) => !(m.id in marks));
+      if (missing.length === 0) return marks;
+      const next = { ...marks };
+      for (const m of missing) next[m.id] = 'present';
+      return next;
+    };
+    if (loadState !== 'ready' || formKey !== currentKey) return;
+    setAttendanceMap(addMissing);
+    setBaseline((b) => (b ? { ...b, attendance: addMissing(b.attendance) } : b));
+  }, [groupMembers, loadState, formKey, currentKey]);
+
+  // The status changed elsewhere (a refresh): reload only if nothing unsaved would be lost.
+  const listedStatus = selectedGroup?.currentReport.status;
+  const listedRef = useRef({ key: currentKey, status: listedStatus });
+  useEffect(() => {
+    const seen = listedRef.current;
+    listedRef.current = { key: currentKey, status: listedStatus };
+    // Another group or week is a normal load, not a status change.
+    if (seen.key !== currentKey || seen.status === listedStatus) return;
+    if (!dirtyRef.current) void loadGroupReport(true);
+  }, [currentKey, listedStatus, loadGroupReport]);
 
   function buildPayload() {
     return {
@@ -272,60 +411,119 @@ export function WeeklyReportTab({
   }
 
   const isLocked = ['submitted', 'under_review', 'approved'].includes(reportStatus);
+  const shown = formKey === currentKey && (loadState === 'ready' || loadState === 'offline_draft');
+  const editable = canEditSelected && !isLocked && shown && !conflict && !lockedDraft;
+
+  const form: WebReportForm = {
+    meetingHeld, notHeldReason, meetingDate, totalAttendees, memberAttendees, newVisitorsCount,
+    returningVisitorsCount, childrenCount, offeringAmountThb, summaryNotes, prayerRequests,
+    careNeedsNotes, attendance: attendanceMap,
+  };
+  const snapshot = JSON.stringify(toDraftPayload(form, version));
+  const dirty = editable && (baseline === null || !sameAsServer(form, baseline));
+  dirtyRef.current = dirty;
+
+  function draftRecord(): OfflineDraftRecord {
+    return {
+      key: buildDraftKey(period.id, selectedGroupId, userId),
+      periodId: period.id,
+      groupId: selectedGroupId,
+      payload: JSON.parse(snapshot) as Record<string, unknown>,
+      savedAt: new Date().toISOString(),
+      synced: false,
+    };
+  }
+
+  // Autosave to this device only. It never saves to the server and never submits (CD-01).
+  useEffect(() => {
+    if (!editable) return;
+    if (!dirty) {
+      pendingRef.current = null;
+      if (writtenRef.current) {
+        writtenRef.current = '';
+        void clearOfflineDraft(period.id, selectedGroupId, userId);
+        setBadge((b) => (b?.kind === 'server' ? b : null));
+      }
+      return;
+    }
+    if (snapshot === writtenRef.current) return;
+    pendingRef.current = { record: draftRecord(), epoch: draftEpoch() };
+    const timer = setTimeout(() => void flushDraft(), 500);
+    return () => clearTimeout(timer);
+    // draftRecord reads only values already listed here.
+  }, [snapshot, dirty, editable, period.id, selectedGroupId, userId, flushDraft]);
+
+  useEffect(() => {
+    const flush = () => void flushDraft();
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', flush);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      document.removeEventListener('visibilitychange', flush);
+      flush(); // leaving the tab unmounts this screen
+    };
+  }, [flushDraft]);
+
+  // Back online after opening from the device copy: read the server again (a GET, nothing is sent).
+  useEffect(() => {
+    if (isOnline && (loadState === 'offline_draft' || loadState === 'failed')) void loadGroupReport();
+    // Only a change of connectivity should trigger this.
+  }, [isOnline]);
+
+  /** Keeps the device copy before a request, and says whether it really was kept. */
+  async function keepLocal(): Promise<boolean> {
+    pendingRef.current = { record: draftRecord(), epoch: draftEpoch() };
+    return flushDraft();
+  }
+
+  async function markSaved() {
+    pendingRef.current = null;
+    writtenRef.current = '';
+    setBaseline(form);
+    await clearOfflineDraft(period.id, selectedGroupId, userId);
+  }
 
   async function handleSaveDraft() {
-    if (!canEditSelected || isLocked) return;
-    setSaveState('saving');
+    if (!editable) return;
+    setSaving(true);
     setStatusMessage(null);
-    const payload = buildPayload();
+    const stored = await keepLocal();
+    const body = { action: 'save_draft', periodId: period.id, groupId: selectedGroupId, payload: buildPayload() };
 
     try {
-      const res = await apiRequest<{ report: { version: number; status: string } }>(
-        '/api/v1/reports',
-        {
-          method: 'POST',
-          body: {
-            action: 'save_draft',
-            periodId: period.id,
-            groupId: selectedGroupId,
-            payload,
-          },
-        }
-      );
+      const res = await apiRequest<{ report: { version: number; status: string } }>('/api/v1/reports', {
+        method: 'POST',
+        idempotencyKey: saveKeys.current.keyFor(body),
+        body,
+      });
+      saveKeys.current.succeeded();
+      await markSaved();
       setVersion(res.report.version);
       setReportStatus(res.report.status);
-      setSaveState('saved');
-      await clearOfflineDraft(period.id, selectedGroupId);
+      listedRef.current = { key: currentKey, status: res.report.status as typeof listedStatus };
+      setLoadState('ready');
+      setBadge({ kind: 'server', at: clock() });
       setStatusMessage('บันทึกร่างรายงานเรียบร้อย (ฉบับร่างนี้เป็นส่วนตัว เฉพาะผู้นำกลุ่ม)');
       await onRefresh();
     } catch (err) {
-      await saveOfflineDraft({
-        key: `${period.id}:${selectedGroupId}`,
-        periodId: period.id,
-        groupId: selectedGroupId,
-        payload,
-        savedAt: new Date().toISOString(),
-        synced: false,
-      });
-      setSaveState('offline_queued');
-      setStatusMessage(
-        err instanceof Error
-          ? `${err.message} — ระบบสำรองฉบับร่างไว้ในเครื่องให้แล้ว`
-          : 'สำรองฉบับร่างในเครื่องแล้ว จะส่งเข้าระบบเมื่อมีเน็ต'
-      );
+      const kind = classifySaveError(err);
+      setStatusMessage(saveErrorMessage(kind, err instanceof Error ? err.message : null, stored));
+      if (kind === 'conflict' && stored) await loadGroupReport(true);
+    } finally {
+      setSaving(false);
     }
   }
 
   async function handleSubmitReport() {
-    if (!canEditSelected || isLocked) return;
+    if (!editable || loadState !== 'ready') return;
     setSubmitting(true);
     setStatusMessage(null);
-    const payload = buildPayload();
+    const stored = await keepLocal();
     const body = {
       action: 'submit',
       periodId: period.id,
       groupId: selectedGroupId,
-      payload,
+      payload: buildPayload(),
     };
 
     try {
@@ -343,22 +541,49 @@ export function WeeklyReportTab({
         body,
       });
       submitKeys.current.succeeded();
+      await markSaved();
       setVersion(res.report.version);
       setReportStatus(res.report.status);
+      listedRef.current = { key: currentKey, status: res.report.status as typeof listedStatus };
+      setBadge(null);
       setIsBlocked(res.report.isBlocked);
       setBlockedReason(res.report.blockedReason);
-      await clearOfflineDraft(period.id, selectedGroupId);
       setStatusMessage(
         res.report.isBlocked
-          ? `ส่งรายงานแล้ว แต่ติดปัญหาส่งต่อ (${res.report.blockedReason}) ระบบแจ้งเตือนผู้ดูแลระบบแล้ว`
+          ? `ส่งรายงานแล้ว แต่ติดปัญหาส่งต่อ (${thaiLabel(res.report.blockedReason ?? '')}) ระบบแจ้งเตือนผู้ดูแลระบบแล้ว`
           : 'ส่งรายงานประจำสัปดาห์เรียบร้อยแล้ว! ขอบคุณที่ร่วมรับใช้'
       );
       await onRefresh();
     } catch (err) {
-      setStatusMessage(err instanceof Error ? err.message : 'ส่งรายงานไม่สำเร็จ');
+      const kind = classifySaveError(err);
+      // With no reply the server may or may not hold it, so do not claim either.
+      const head = kind === 'network' ? 'ยังยืนยันไม่ได้ว่าส่งสำเร็จ' : 'ยังไม่ได้ส่งรายงาน';
+      setStatusMessage(`${head}: ${saveErrorMessage(kind, err instanceof Error ? err.message : null, stored)}`);
+      // Read it again and compare (a lost reply).
+      if (kind !== 'rejected' && stored) {
+        const status = await loadGroupReport(true);
+        if (status === 'submitted' || status === 'under_review' || status === 'approved') {
+          setStatusMessage('ระบบได้รับรายงานของกลุ่มนี้แล้ว');
+        }
+      }
     } finally {
       setSubmitting(false);
     }
+  }
+
+  async function useLocalDraft() {
+    if (!conflict) return;
+    applyForm(conflict.form);
+    setConflict(null);
+    setStatusMessage('ใช้ข้อมูลที่กรอกในเครื่องนี้แล้ว กด "บันทึกร่างส่วนตัว" เพื่อเข้าระบบ');
+  }
+
+  async function discardLocalDraft() {
+    await clearOfflineDraft(period.id, selectedGroupId, userId);
+    setConflict(null);
+    setLockedDraft(false);
+    setBadge(null);
+    setStatusMessage('ใช้ข้อมูลในระบบแล้ว');
   }
 
   async function handleQuickVisitorSubmit(e: React.FormEvent) {
@@ -452,7 +677,7 @@ export function WeeklyReportTab({
             ) : (
               <span className="fm-sticker bg-fm-warn text-fm-ink">
                 <CloudOff className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>ไม่มีเน็ต (บันทึกลงเครื่องไว้ก่อนได้)</span>
+                <span>ไม่มีเน็ต (กรอกต่อได้ ระบบเก็บไว้ในเครื่องนี้)</span>
               </span>
             )}
             <StatusBadge status={reportStatus} isBlocked={isBlocked} />
@@ -489,7 +714,7 @@ export function WeeklyReportTab({
                             : 'ยังไม่ส่ง';
                 return (
                   <option key={g.id} value={g.id}>
-                    {g.nameTh} ({g.district}) — {statusLabel}
+                    {shortName(g.nameTh)} — {statusLabel}
                   </option>
                 );
               })}
@@ -515,7 +740,7 @@ export function WeeklyReportTab({
           {isBlocked && (
             <div className="rounded-xl border border-fm-edge bg-fm-danger-soft p-4 text-fm-danger-ink">
               <div className="text-base font-semibold">
-                รายงานนี้ติดปัญหาส่งต่อ ({blockedReason})
+                รายงานนี้ติดปัญหาส่งต่อ ({thaiLabel(blockedReason ?? '')})
               </div>
               <p className="mt-1 text-base font-bold">
                 ระบบแจ้งเตือนผู้ดูแลระบบเพื่อมอบหมายหัวหน้าบอดี้ที่ใช้งานได้แล้ว
@@ -527,6 +752,60 @@ export function WeeklyReportTab({
             <div role="status" className="rounded-xl border border-fm-edge bg-fm-accent-soft p-4 text-base font-semibold text-fm-ink">
               {statusMessage}
             </div>
+          )}
+
+          <div aria-live="polite" className="text-base font-semibold text-fm-ink">
+            {badge?.kind === 'local' && `เก็บในเครื่องนี้แล้ว ${badge.at} น. — ยังไม่เข้าระบบ`}
+            {badge?.kind === 'server' && !dirty && `บันทึกเข้าระบบแล้ว ${badge.at} น. — ยังไม่ส่ง`}
+            {badge?.kind === 'local_failed' && 'เก็บในเครื่องไม่สำเร็จ กรุณากดบันทึกร่าง'}
+          </div>
+
+          {isOnline && dirty && badge?.kind === 'local' && loadState === 'ready' && (
+            <button type="button" onClick={handleSaveDraft} disabled={saving} className="fm-btn fm-btn-secondary min-h-touch text-base">
+              บันทึกเข้าระบบ
+            </button>
+          )}
+
+          {conflict && (
+            <div role="alert" className="space-y-3 rounded-xl border border-fm-edge bg-fm-warn-soft p-4 text-base text-fm-ink">
+              <p className="font-semibold">
+                ข้อมูลในเครื่องนี้ไม่ตรงกับในระบบ (ในระบบถูกแก้หลังจากที่คุณเริ่มกรอก) ตอนนี้แสดงข้อมูลในระบบ กรุณาเลือก
+              </p>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <button type="button" onClick={useLocalDraft} className="fm-btn fm-btn-secondary min-h-touch text-base">
+                  ใช้ที่กรอกในเครื่องนี้
+                </button>
+                <button type="button" onClick={discardLocalDraft} className="fm-btn fm-btn-secondary min-h-touch text-base">
+                  ใช้ข้อมูลในระบบ
+                </button>
+              </div>
+            </div>
+          )}
+
+          {lockedDraft && (
+            <div role="alert" className="space-y-3 rounded-xl border border-fm-edge bg-fm-warn-soft p-4 text-base text-fm-ink">
+              <p className="font-semibold">
+                รายงานนี้ส่งแล้ว แก้ไม่ได้ ในเครื่องนี้ยังมีข้อมูลที่ต่างออกไปซึ่งไม่ได้ส่ง
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  if (window.confirm('ลบข้อมูลที่ค้างในเครื่องนี้ใช่หรือไม่')) void discardLocalDraft();
+                }}
+                className="fm-btn fm-btn-secondary min-h-touch text-base"
+              >
+                ลบร่างในเครื่อง
+              </button>
+            </div>
+          )}
+
+          {!shown && loadState !== 'failed' && (
+            <p role="status" className="text-lg font-semibold text-fm-ink">กำลังโหลดรายงาน…</p>
+          )}
+          {loadState === 'failed' && (
+            <button type="button" onClick={() => void loadGroupReport()} className="fm-btn fm-btn-secondary min-h-touch text-base">
+              ลองโหลดอีกครั้ง
+            </button>
           )}
         </div>
       </section>
@@ -553,7 +832,7 @@ export function WeeklyReportTab({
       </div>
 
       {/* STEP 1: Meeting Status */}
-      {step === 1 && (
+      {shown && step === 1 && (
         <section className="fm-panel space-y-5 p-6">
           <h2 className="font-display text-2xl font-semibold text-fm-ink">
             ขั้นตอนที่ 1: สัปดาห์นี้กลุ่มของคุณจัดประชุมหรือไม่?
@@ -562,7 +841,7 @@ export function WeeklyReportTab({
           <div className="grid gap-4 sm:grid-cols-2">
             <button
               type="button"
-              disabled={!canEditSelected || isLocked}
+              disabled={!editable}
               onClick={() => setMeetingHeld(true)}
               aria-pressed={meetingHeld}
               className={`fm-btn min-h-[64px] text-lg ${
@@ -573,7 +852,7 @@ export function WeeklyReportTab({
             </button>
             <button
               type="button"
-              disabled={!canEditSelected || isLocked}
+              disabled={!editable}
               onClick={() => setMeetingHeld(false)}
               aria-pressed={!meetingHeld}
               className={`fm-btn min-h-[64px] text-lg ${
@@ -591,7 +870,7 @@ export function WeeklyReportTab({
               </label>
               <textarea
                 rows={3}
-                disabled={!canEditSelected || isLocked}
+                disabled={!editable}
                 aria-label="เหตุผลที่งดประชุม"
                 value={notHeldReason}
                 onChange={(e) => setNotHeldReason(e.target.value)}
@@ -606,7 +885,7 @@ export function WeeklyReportTab({
               </label>
               <input
                 type="date"
-                disabled={!canEditSelected || isLocked}
+                disabled={!editable}
                 aria-label="วันที่พบปะกลุ่มพันธกิจบ้าน"
                 value={meetingDate}
                 onChange={(e) => setMeetingDate(e.target.value)}
@@ -636,13 +915,13 @@ export function WeeklyReportTab({
       )}
 
       {/* STEP 2: Attendance & Tactile Steppers */}
-      {step === 2 && (
+      {shown && step === 2 && (
         <section className="fm-panel overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-fm-border bg-fm-paper-tint px-6 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-fm-border px-6 py-4">
             <h2 className="font-display text-2xl font-semibold text-fm-ink">
               ขั้นตอนที่ 2: เช็คชื่อสมาชิกและแตะนับผู้เยี่ยม
             </h2>
-            {canEditSelected && (
+            {canEditSelected && loadState === 'ready' && (
               <button
                 type="button"
                 onClick={() => setShowVisitorForm((v) => !v)}
@@ -744,7 +1023,7 @@ export function WeeklyReportTab({
                             <button
                               key={opt}
                               type="button"
-                              disabled={!canEditSelected || isLocked}
+                              disabled={!editable}
                               onClick={() => handleToggleAttendance(m.id, opt)}
                               className={`min-h-[48px] min-w-[78px] rounded-xl border border-fm-edge px-3 text-base font-semibold transition ${
                                 status === opt
@@ -780,7 +1059,7 @@ export function WeeklyReportTab({
                           type="number"
                           min={0}
                           aria-label={item.label}
-                          disabled={!canEditSelected || isLocked}
+                          disabled={!editable}
                           value={item.value}
                           onChange={(e) => item.setter(Math.max(0, Number(e.target.value)))}
                           className="tabular-nums mt-1 w-24 rounded-lg border border-fm-edge bg-fm-paper px-2.5 py-1 tabular-nums text-2xl font-semibold text-fm-ink"
@@ -791,7 +1070,7 @@ export function WeeklyReportTab({
                         <button
                           type="button"
                           aria-label={`ลด ${item.label}`}
-                          disabled={!canEditSelected || isLocked || item.value <= 0}
+                          disabled={!editable || item.value <= 0}
                           onClick={() => item.setter(Math.max(0, item.value - 1))}
                           className="fm-btn fm-btn-secondary min-h-[48px] min-w-[48px] p-0"
                         >
@@ -800,7 +1079,7 @@ export function WeeklyReportTab({
                         <button
                           type="button"
                           aria-label={`เพิ่ม ${item.label}`}
-                          disabled={!canEditSelected || isLocked}
+                          disabled={!editable}
                           onClick={() => item.setter(item.value + 1)}
                           className="fm-btn fm-btn-secondary min-h-[48px] min-w-[48px] p-0"
                         >
@@ -824,7 +1103,7 @@ export function WeeklyReportTab({
                       id="fm-children-count"
                       type="number"
                       min={0}
-                      disabled={!canEditSelected || isLocked}
+                      disabled={!editable}
                       value={childrenCount}
                       onChange={(e) => setChildrenCount(Math.max(0, Number(e.target.value)))}
                       className="fm-input tabular-nums mt-1.5 w-full tabular-nums text-xl font-semibold"
@@ -842,7 +1121,7 @@ export function WeeklyReportTab({
                       type="number"
                       min={0}
                       step="1"
-                      disabled={!canEditSelected || isLocked}
+                      disabled={!editable}
                       value={offeringAmountThb}
                       onChange={(e) => setOfferingAmountThb(e.target.value)}
                       className="fm-input tabular-nums mt-1.5 w-full tabular-nums text-xl font-semibold"
@@ -881,7 +1160,7 @@ export function WeeklyReportTab({
       )}
 
       {/* STEP 3: Prayer, Quick Vibe Chips & Submit */}
-      {step === 3 && (
+      {shown && step === 3 && (
         <section className="fm-panel space-y-5 p-6">
           <h2 className="font-display text-2xl font-semibold text-fm-ink">
             ขั้นตอนที่ 3: บันทึกคำอธิษฐาน การอภิบาล และกดส่งรายงาน
@@ -891,7 +1170,7 @@ export function WeeklyReportTab({
             <label className="mb-1.5 block text-base font-semibold text-fm-ink">
               สรุปบรรยากาศและการแบ่งปันในกลุ่ม
             </label>
-            {canEditSelected && !isLocked && (
+            {editable && (
               <div className="mb-2 flex flex-wrap gap-2">
                 {QUICK_SUMMARY_CHIPS.map((chip) => (
                   <button
@@ -900,7 +1179,7 @@ export function WeeklyReportTab({
                     onClick={() =>
                       setSummaryNotes((prev) => (prev ? `${prev} · ${chip}` : chip))
                     }
-                    className="rounded-full border border-fm-edge bg-fm-paper-tint px-3 py-1 text-base font-semibold text-fm-ink transition hover:bg-fm-accent-soft"
+                    className="min-h-[48px] rounded-full border border-fm-edge bg-fm-paper-tint px-4 py-1 text-base font-semibold text-fm-ink transition hover:bg-fm-accent-soft"
                   >
                     <Sparkles className="mr-1 inline h-3 w-3" aria-hidden="true" />
                     + {chip}
@@ -910,7 +1189,7 @@ export function WeeklyReportTab({
             )}
             <textarea
               rows={3}
-              disabled={!canEditSelected || isLocked}
+              disabled={!editable}
               aria-label="สรุปการพบปะกลุ่ม"
               value={summaryNotes}
               onChange={(e) => setSummaryNotes(e.target.value)}
@@ -923,7 +1202,7 @@ export function WeeklyReportTab({
             <label className="mb-1.5 block text-base font-semibold text-fm-ink">
               หัวข้ออธิษฐานและการหนุนใจ
             </label>
-            {canEditSelected && !isLocked && (
+            {editable && (
               <div className="mb-2 flex flex-wrap gap-2">
                 {QUICK_PRAYER_CHIPS.map((chip) => (
                   <button
@@ -932,7 +1211,7 @@ export function WeeklyReportTab({
                     onClick={() =>
                       setPrayerRequests((prev) => (prev ? `${prev} · ${chip}` : chip))
                     }
-                    className="rounded-full border border-fm-edge bg-fm-info-soft px-3 py-1 text-base font-semibold text-fm-ink transition hover:bg-fm-accent-soft hover:text-fm-ink"
+                    className="min-h-[48px] rounded-full border border-fm-edge bg-fm-info-soft px-4 py-1 text-base font-semibold text-fm-ink transition hover:bg-fm-accent-soft hover:text-fm-ink"
                   >
                     + {chip}
                   </button>
@@ -941,7 +1220,7 @@ export function WeeklyReportTab({
             )}
             <textarea
               rows={2}
-              disabled={!canEditSelected || isLocked}
+              disabled={!editable}
               aria-label="คำอธิษฐาน"
               value={prayerRequests}
               onChange={(e) => setPrayerRequests(e.target.value)}
@@ -956,7 +1235,7 @@ export function WeeklyReportTab({
             </label>
             <textarea
               rows={2}
-              disabled={!canEditSelected || isLocked}
+              disabled={!editable}
               aria-label="ความต้องการการเยี่ยมเยียนหรือการอภิบาลเร่งด่วน"
               value={careNeedsNotes}
               onChange={(e) => setCareNeedsNotes(e.target.value)}
@@ -968,13 +1247,13 @@ export function WeeklyReportTab({
           <div className="flex flex-col gap-3 border-t border-fm-border pt-4 sm:flex-row sm:justify-between">
             <button
               type="button"
-              disabled={!canEditSelected || isLocked || saveState === 'saving'}
+              disabled={!editable || saving}
               onClick={handleSaveDraft}
               className="fm-btn fm-btn-secondary min-h-[56px] px-5 text-lg"
             >
               <Save className="h-5 w-5" aria-hidden="true" />
               <span>
-                {saveState === 'saving'
+                {saving
                   ? 'กำลังบันทึกร่าง...'
                   : 'บันทึกร่างส่วนตัว'}
               </span>
@@ -982,8 +1261,8 @@ export function WeeklyReportTab({
 
             <button
               type="button"
-              disabled={!canEditSelected || isLocked || submitting}
-              onClick={handleSubmitReport}
+              disabled={!editable || loadState !== 'ready' || submitting}
+              onClick={() => setReviewing(true)}
               className="fm-btn fm-btn-primary min-h-[56px] px-7 text-lg"
             >
               <Send className="h-5 w-5" aria-hidden="true" />
@@ -992,11 +1271,22 @@ export function WeeklyReportTab({
                   ? 'กำลังส่งรายงาน...'
                   : isLocked
                   ? 'ส่งรายงานแล้ว'
-                  : 'ยืนยันส่งรายงานประจำสัปดาห์'}
+                  : 'ตรวจทานก่อนส่ง'}
               </span>
             </button>
           </div>
         </section>
+      )}
+      {reviewing && editable && loadState === 'ready' && (
+        <ReviewSubmitDialog
+          title={`${selectedGroup?.nameTh ?? ''} · ${formatPeriodLabel(period)}`}
+          payload={buildPayload() as React.ComponentProps<typeof ReviewSubmitDialog>["payload"]}
+          onCancel={closeReview}
+          onConfirm={() => {
+            setReviewing(false);
+            void handleSubmitReport();
+          }}
+        />
       )}
     </div>
   );

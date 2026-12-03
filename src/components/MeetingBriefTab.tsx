@@ -1,10 +1,19 @@
 'use client';
 
+import { PageHeader } from './ui/PageHeader';
 import { useState } from 'react';
 import { Check, Copy, FileText, Lock, Sparkles } from '@/components/icons';
 import { apiRequest } from '@/lib/api-client';
 import { formatPeriodLabel } from '@/lib/period-label';
 import type { WorkspacePayload } from '@/lib/types';
+
+/** The stored brief is immutable; only its machine-made week code is reworded for reading. */
+function overviewText(stored: unknown, week: Parameters<typeof formatPeriodLabel>[0]): string {
+  const text = typeof stored === 'string' ? stored : '';
+  return !text || /^สรุป.*สัปดาห์ \d{4}-W\d+ \([^)]*\)$/.test(text)
+    ? formatPeriodLabel(week)
+    : text;
+}
 
 export function MeetingBriefTab({
   workspace,
@@ -75,7 +84,7 @@ export function MeetingBriefTab({
   async function handleCopySummary() {
     if (!brief) return;
     const text = [
-      `⚡ สรุปประชุมผู้นำพันธกิจบ้าน จ.กาฬสินธุ์ (${brief.periodKey})`,
+      `⚡ สรุปประชุมผู้นำพันธกิจบ้าน จ.กาฬสินธุ์ (${formatPeriodLabel(brief)})`,
       `• ส่งรายงาน: ${subHealth.submitted ?? 0}/${subHealth.expected ?? 0} (อนุมัติ ${subHealth.approved ?? 0})`,
       `• ผู้เข้าร่วมรวม: ${attTrend.periodAttendance ?? 0} ท่าน (ผู้เยี่ยมใหม่ ${attTrend.newVisitors ?? 0})`,
       `• ข้อเสนอตัดสินใจ: ${actionDecisions.join(' | ') || '-'}`,
@@ -91,26 +100,19 @@ export function MeetingBriefTab({
 
   return (
     <div className="space-y-6">
-      <section className="fm-panel-deep flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="font-display text-3xl font-semibold text-fm-canvas">
-            สรุปประชุมผู้นำวันอาทิตย์ 20:30 น. (10 หัวข้อ)
-          </h1>
-          <p className="mt-1.5 text-base font-medium text-fm-paper-tint">
-            บันทึกสรุปประจำสัปดาห์สำหรับผู้นำและศิษยาภิบาล (ซ่อนข้อมูลส่วนตัวรายบุคคล)
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
+      <PageHeader
+        title="สรุปประชุมผู้นำ"
+        description="อ่านก่อนประชุม ระบบจัดทำทุกวันอาทิตย์ 20:30 น. มี 10 หัวข้อ และไม่แสดงข้อมูลส่วนตัวรายคน"
+      >
           {workspace.briefs.length > 0 && (
             <select
               aria-label="เลือกฉบับสรุปประชุม"
               value={brief?.id ?? ''}
               onChange={(e) => setSelectedBriefId(e.target.value)}
-              className="min-h-[48px] rounded-xl border border-fm-canvas bg-fm-ink-secondary px-4 py-2 text-base font-bold text-fm-canvas"
+              className="fm-input w-full sm:w-auto"
             >
               {workspace.briefs.map((b) => (
-                <option key={b.id} value={b.id} className="bg-fm-ink text-fm-canvas">
+                <option key={b.id} value={b.id}>
                   {formatPeriodLabel(b)}
                 </option>
               ))}
@@ -147,8 +149,7 @@ export function MeetingBriefTab({
               </span>
             </button>
           )}
-        </div>
-      </section>
+      </PageHeader>
 
       {feedback && (
         <div className="fm-panel bg-fm-accent-soft p-4 text-base font-semibold text-fm-ink">
@@ -163,10 +164,10 @@ export function MeetingBriefTab({
         </div>
       ) : (
         <section className="fm-panel overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-fm-border bg-fm-paper-tint px-6 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-fm-border px-6 py-4">
             <div>
               <h2 className="font-display text-2xl font-semibold text-fm-ink">
-                หัวข้อที่ 1 · ภาพรวม: {String(s.section1Overview ?? brief.periodKey)}
+                หัวข้อที่ 1 · ภาพรวม: {overviewText(s.section1Overview, brief)}
               </h2>
               <p className="tabular-nums text-base font-bold text-fm-ink-secondary">
                 สร้างเมื่อ {new Date(brief.generatedAt).toLocaleString('th-TH')}
@@ -179,7 +180,7 @@ export function MeetingBriefTab({
           </div>
 
           <div className="grid divide-y divide-fm-border md:grid-cols-2 md:divide-y-0">
-            <div className="border-b border-fm-border bg-white p-5 md:border-r-2">
+            <div className="border-b border-fm-border bg-white p-5 md:border-r">
               <h3 className="font-display text-lg font-semibold text-fm-ink">
                 หัวข้อที่ 2 · ภาพรวมการส่งรายงาน
               </h3>
@@ -207,7 +208,7 @@ export function MeetingBriefTab({
                 {bodyRows.map((row, idx) => (
                   <div
                     key={idx}
-                    className="rounded-xl border border-fm-edge bg-white px-4 py-3 text-base font-bold text-fm-ink"
+                    className="rounded-xl border border-fm-border bg-white px-4 py-3 text-base font-bold text-fm-ink"
                   >
                     <span className="font-semibold">{String(row.bodyName)}</span>: กลุ่ม{' '}
                     {String(row.activeGroups)} · อนุมัติ {String(row.approved)} · ผู้เข้าร่วม{' '}
@@ -217,7 +218,7 @@ export function MeetingBriefTab({
               </div>
             </div>
 
-            <div className="border-b border-fm-border bg-white p-5 md:border-r-2">
+            <div className="border-b border-fm-border bg-white p-5 md:border-r">
               <h3 className="font-display text-lg font-semibold text-fm-ink">
                 หัวข้อที่ 5 · กลุ่มที่ส่งช้าหรือยังไม่ส่ง
               </h3>
@@ -243,7 +244,7 @@ export function MeetingBriefTab({
               </ul>
             </div>
 
-            <div className="border-b border-fm-border bg-white p-5 md:border-r-2">
+            <div className="border-b border-fm-border bg-white p-5 md:border-r">
               <h3 className="font-display text-lg font-semibold text-fm-ink">
                 หัวข้อที่ 7 · สรุปผู้เยี่ยมใหม่
               </h3>
@@ -266,7 +267,7 @@ export function MeetingBriefTab({
               </ul>
             </div>
 
-            <div className="bg-white p-5 md:border-r-2 md:border-fm-edge">
+            <div className="bg-white p-5 md:border-r md:border-fm-edge">
               <h3 className="font-display text-lg font-semibold text-fm-ink">
                 หัวข้อที่ 9 · หัวข้ออธิษฐานและการอภิบาล
               </h3>

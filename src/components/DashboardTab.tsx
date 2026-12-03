@@ -82,7 +82,7 @@ export function DashboardTab({
           aria-label="ตัวชี้วัดหลักประจำสัปดาห์"
           className="fm-panel grid min-w-0 grid-cols-1 divide-y divide-fm-border overflow-hidden sm:grid-cols-2 sm:divide-y-0 lg:col-span-12"
         >
-          <div className="flex flex-col justify-between border-b border-fm-border bg-fm-accent-soft p-5 sm:border-r-2">
+          <div className="flex flex-col justify-between border-b border-fm-border bg-fm-accent-soft p-5 sm:border-r">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-display text-lg font-semibold text-fm-ink">
                 รายงานที่ส่งแล้ว
@@ -112,7 +112,7 @@ export function DashboardTab({
             </p>
           </div>
 
-          <div className="flex flex-col justify-between bg-fm-info-soft p-5 sm:border-r-2 sm:border-fm-edge">
+          <div className="flex flex-col justify-between bg-fm-info-soft p-5 sm:border-r sm:border-fm-edge">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-display text-lg font-semibold text-fm-ink">
                 ผู้เข้าร่วมสัปดาห์นี้
@@ -157,7 +157,7 @@ export function DashboardTab({
 
         {/* Every group with its report status: supporting information beside the briefing */}
         <section className="fm-panel min-w-0 overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-fm-border bg-fm-accent-soft px-4 sm:px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-fm-border px-4 sm:px-5 py-4">
             <h2 className="font-display text-2xl font-semibold text-fm-ink">
               รายชื่อกลุ่มบ้านทั้งหมด ({workspace.groups.length})
             </h2>
@@ -200,7 +200,7 @@ export function DashboardTab({
       <div>
         {/* Totals per body */}
         <section className="fm-panel min-w-0 overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-fm-border bg-fm-paper-tint px-6 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-fm-border px-6 py-4">
             <h2 className="font-display text-2xl font-semibold text-fm-ink">
               สรุปยอดแยกตามสายงานบอดี้
             </h2>
@@ -224,19 +224,19 @@ export function DashboardTab({
                   </span>
                 </div>
                 <div className="tabular-nums grid grid-cols-3 gap-2 text-center tabular-nums text-base sm:grid-cols-5">
-                  <div className="rounded-lg border border-fm-edge bg-fm-canvas p-2">
+                  <div className="rounded-lg border border-fm-border bg-fm-canvas p-2">
                     <div className="text-base font-bold">ทั้งหมด</div>
                     <div className="font-semibold">{b.expectedReports}</div>
                   </div>
-                  <div className="rounded-lg border border-fm-edge bg-fm-canvas p-2">
+                  <div className="rounded-lg border border-fm-border bg-fm-canvas p-2">
                     <div className="text-base font-bold">ส่งแล้ว</div>
                     <div className="font-semibold text-fm-info">{b.submittedReports}</div>
                   </div>
-                  <div className="rounded-lg border border-fm-edge bg-fm-canvas p-2">
+                  <div className="rounded-lg border border-fm-border bg-fm-canvas p-2">
                     <div className="text-base font-bold">อนุมัติ</div>
                     <div className="font-semibold text-fm-ok">{b.approvedReports}</div>
                   </div>
-                  <div className="rounded-lg border border-fm-edge bg-fm-canvas p-2">
+                  <div className="rounded-lg border border-fm-border bg-fm-canvas p-2">
                     <div className="text-base font-bold">ติดขัด</div>
                     <div className="font-semibold text-fm-danger">{b.blockedReports}</div>
                   </div>

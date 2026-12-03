@@ -1,5 +1,6 @@
 'use client';
 
+import { thaiLabel } from '@/lib/thai-labels';
 import { Notice } from './ui/Notice';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -354,14 +355,14 @@ export function DataIngestionTab({
 
   return (
     <div className="min-w-0 max-w-full space-y-6">
-      <header className="fm-panel min-w-0 p-4 sm:p-6">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <header className="min-w-0 border-b border-fm-border pb-5">
+        <div className="flex flex-col justify-between gap-4 xl:flex-row xl:items-end">
           <div>
             <h1 className="font-display text-2xl font-semibold text-fm-ink sm:text-3xl">
-              ศูนย์นำเข้าและตรวจสอบคุณภาพข้อมูล
+              นำเข้าและตรวจข้อมูล
             </h1>
             <p className="mt-1 text-base text-fm-ink-secondary">
-              พักข้อมูลตรวจสอบก่อนขึ้นทะเบียนจริง พร้อมคิวยืนยันพิกัดและป้องกันชื่อซ้ำ
+              ข้อมูลที่นำเข้าจะพักไว้ให้คุณตรวจก่อนขึ้นทะเบียนจริง ยืนยันพิกัดและตรวจชื่อซ้ำที่นี่
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -460,7 +461,7 @@ export function DataIngestionTab({
                 onClick={() => setIssueFilter('open')}
                 className={`min-h-[48px] rounded-lg border border-fm-edge px-3 text-base font-bold ${
                   issueFilter === 'open'
-                    ? 'bg-fm-ink text-fm-paper'
+                    ? 'bg-fm-accent-soft text-fm-ink'
                     : 'bg-fm-paper text-fm-ink'
                 }`}
               >
@@ -471,7 +472,7 @@ export function DataIngestionTab({
                 onClick={() => setIssueFilter('all')}
                 className={`min-h-[48px] rounded-lg border border-fm-edge px-3 text-base font-bold ${
                   issueFilter === 'all'
-                    ? 'bg-fm-ink text-fm-paper'
+                    ? 'bg-fm-accent-soft text-fm-ink'
                     : 'bg-fm-paper text-fm-ink'
                 }`}
               >
@@ -840,7 +841,7 @@ export function DataIngestionTab({
                         {st.stewardDisplayName ?? 'ไม่ระบุชื่อผู้ดูแล'}
                       </p>
                       <p className="text-base font-bold text-fm-ink-muted">
-                        บทบาท: {st.roleType} — สถานะ: {LINK_STATUS_LABEL[st.linkStatus] ?? st.linkStatus}
+                        บทบาท: {thaiLabel(st.roleType)} — สถานะ: {LINK_STATUS_LABEL[st.linkStatus] ?? st.linkStatus}
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">

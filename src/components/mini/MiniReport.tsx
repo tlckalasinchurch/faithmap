@@ -1,5 +1,6 @@
 'use client';
 
+import { thaiLabel } from '@/lib/thai-labels';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createRetryKeyKeeper } from '@/lib/idempotency';
 import { apiRequest } from '@/lib/api-client';
@@ -309,7 +310,7 @@ function ReportEditor({
           {!caps.canEdit && status === 'needs_revision' && report?.revisionReason && (
             <Notice tone="warn">ส่งกลับให้แก้ไข เหตุผล: {report.revisionReason}</Notice>
           )}
-          {report?.isBlocked && <Notice tone="warn">รายงานนี้ถูกระงับ: {report.blockedReason ?? 'ติดต่อผู้ดูแลระบบ'}</Notice>}
+          {report?.isBlocked && <Notice tone="warn">รายงานนี้ถูกระงับ: {report.blockedReason ? thaiLabel(report.blockedReason) : 'ติดต่อผู้ดูแลระบบ'}</Notice>}
           {!caps.canEdit && !submittedOk && message && <Notice tone={message.tone}>{message.text}</Notice>}
           {!caps.canEdit && errors.length > 0 && (
             <Notice tone="error">

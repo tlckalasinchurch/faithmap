@@ -29,15 +29,20 @@ function openOfflineDb(): Promise<IDBDatabase> {
   });
 }
 
-export function buildDraftKey(periodId: string, groupId: string): string {
-  return `${periodId}:${groupId}`;
+/** Drafts are kept per person, so a shared phone never offers one leader's notes to another. */
+export function buildDraftKey(periodId: string, groupId: string, userId?: string): string {
+  return userId ? `${userId}:${periodId}:${groupId}` : `${periodId}:${groupId}`;
 }
 
-export async function saveOfflineDraft(record: OfflineDraftRecord): Promise<void> {
+/** Resolves true only when at least one copy was really written. */
+export async function saveOfflineDraft(record: OfflineDraftRecord): Promise<boolean> {
+  let stored = false;
   try {
+    // Synchronous, so it still happens when called while the page is closing.
     localStorage.setItem(`${LS_PREFIX}${record.key}`, JSON.stringify(record));
+    stored = true;
   } catch {
-    // ignore storage quota
+    // storage full or unavailable
   }
   try {
     const db = await openOfflineDb();
@@ -48,9 +53,11 @@ export async function saveOfflineDraft(record: OfflineDraftRecord): Promise<void
       tx.onerror = () => reject(tx.error);
     });
     db.close();
+    stored = true;
   } catch {
     // IndexedDB unavailable in SSR or restricted mode; localStorage backup remains
   }
+  return stored;
 }
 
 /**
@@ -64,12 +71,9 @@ function isStale(record: OfflineDraftRecord, now = Date.now()): boolean {
   return !Number.isFinite(saved) || now - saved > OFFLINE_DRAFT_MAX_AGE_MS;
 }
 
-export async function loadOfflineDraft(
-  periodId: string,
-  groupId: string
-): Promise<OfflineDraftRecord | null> {
-  const key = buildDraftKey(periodId, groupId);
-  let found: OfflineDraftRecord | null = null;
+/** Both copies are read; the newer one wins, because either write can fail on its own. */
+async function readKey(key: string): Promise<OfflineDraftRecord | null> {
+  const copies: OfflineDraftRecord[] = [];
   try {
     const db = await openOfflineDb();
     const row = await new Promise<OfflineDraftRecord | undefined>((resolve, reject) => {
@@ -79,25 +83,61 @@ export async function loadOfflineDraft(
       req.onerror = () => reject(req.error);
     });
     db.close();
-    if (row) found = row;
+    if (row) copies.push(row);
   } catch {
     // fallback to localStorage
   }
-
-  if (!found) {
-    try {
-      const raw = localStorage.getItem(`${LS_PREFIX}${key}`);
-      found = raw ? (JSON.parse(raw) as OfflineDraftRecord) : null;
-    } catch {
-      return null;
-    }
+  try {
+    const raw = localStorage.getItem(`${LS_PREFIX}${key}`);
+    if (raw) copies.push(JSON.parse(raw) as OfflineDraftRecord);
+  } catch {
+    // unreadable copy
   }
+  copies.sort((a, b) => (Date.parse(b.savedAt) || 0) - (Date.parse(a.savedAt) || 0));
+  return copies[0] ?? null;
+}
 
-  if (found && isStale(found)) {
-    await clearOfflineDraft(periodId, groupId);
-    return null;
+async function removeKey(key: string): Promise<void> {
+  try {
+    localStorage.removeItem(`${LS_PREFIX}${key}`);
+  } catch {
+    // ignore
   }
-  return found;
+  try {
+    const db = await openOfflineDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).delete(key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  } catch {
+    // ignore
+  }
+}
+
+/** The person's own draft first, then one written before drafts were kept per person. */
+export async function loadOfflineDraft(
+  periodId: string,
+  groupId: string,
+  userId?: string
+): Promise<OfflineDraftRecord | null> {
+  const keys = userId ? [buildDraftKey(periodId, groupId, userId), buildDraftKey(periodId, groupId)] : [buildDraftKey(periodId, groupId)];
+  for (const key of keys) {
+    const found = await readKey(key);
+    if (!found) continue;
+    if (!isStale(found)) return found;
+    await removeKey(key);
+  }
+  return null;
+}
+
+let epoch = 0;
+
+/** Advances when every draft is wiped, so a write queued before logout can be dropped. */
+export function draftEpoch(): number {
+  return epoch;
 }
 
 /**
@@ -105,6 +145,7 @@ export async function loadOfflineDraft(
  * on a shared phone cannot read prayer requests or care notes (DEC-06). Never throws.
  */
 export async function clearAllOfflineDrafts(): Promise<void> {
+  epoch += 1;
   try {
     const keys: string[] = [];
     for (let i = 0; i < localStorage.length; i += 1) {
@@ -129,23 +170,7 @@ export async function clearAllOfflineDrafts(): Promise<void> {
   }
 }
 
-export async function clearOfflineDraft(periodId: string, groupId: string): Promise<void> {
-  const key = buildDraftKey(periodId, groupId);
-  try {
-    localStorage.removeItem(`${LS_PREFIX}${key}`);
-  } catch {
-    // ignore
-  }
-  try {
-    const db = await openOfflineDb();
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      tx.objectStore(STORE_NAME).delete(key);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-    });
-    db.close();
-  } catch {
-    // ignore
-  }
+export async function clearOfflineDraft(periodId: string, groupId: string, userId?: string): Promise<void> {
+  await removeKey(buildDraftKey(periodId, groupId));
+  if (userId) await removeKey(buildDraftKey(periodId, groupId, userId));
 }

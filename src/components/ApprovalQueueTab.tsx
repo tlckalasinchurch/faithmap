@@ -1,5 +1,7 @@
 'use client';
 
+import { thaiLabel } from '@/lib/thai-labels';
+import { PageHeader } from './ui/PageHeader';
 import { useRef, useState } from 'react';
 import {
   CheckCircle2,
@@ -75,14 +77,10 @@ export function ApprovalQueueTab({
 
   return (
     <div className="space-y-6">
-      <section className="fm-panel-deep p-6">
-        <h1 className="font-display text-3xl font-semibold text-fm-canvas">
-          คิวตรวจทานและอนุมัติรายงาน · {formatPeriodLabel(workspace.overview.selectedPeriod)}
-        </h1>
-        <p className="mt-2 text-base font-medium text-fm-paper-tint">
-          ตรวจสอบและอนุมัติรายงานตามลำดับจากหัวหน้าแคร์/ผู้ประสานงานสู่หัวหน้าบอดี้
-        </p>
-      </section>
+      <PageHeader
+        title={`ตรวจและอนุมัติรายงาน · ${formatPeriodLabel(workspace.overview.selectedPeriod)}`}
+        description="เปิดรายงานที่รออยู่ อ่านแล้วกดผ่านหรือส่งกลับ หัวหน้าแคร์หรือผู้ประสานงานตรวจก่อน แล้วหัวหน้าบอดี้อนุมัติ"
+      />
 
       {banner && (
         <Notice tone={banner.type === 'ok' ? 'success' : 'error'}>{banner.text}</Notice>
@@ -102,7 +100,7 @@ export function ApprovalQueueTab({
             aria-pressed={statusFilter === f.id}
             className={`min-h-[48px] rounded-xl border border-fm-edge px-3.5 py-1.5 text-base font-semibold ${
               statusFilter === f.id
-                ? 'bg-fm-ink text-fm-accent-soft'
+                ? 'bg-fm-accent-soft text-fm-ink'
                 : 'bg-fm-paper text-fm-ink'
             }`}
           >
@@ -174,7 +172,7 @@ export function ApprovalQueueTab({
                 </div>
               ) : (
                 <div className="mt-4 space-y-3">
-                  <div className="tabular-nums grid grid-cols-2 divide-x-2 divide-fm-ink rounded-xl border border-fm-edge bg-fm-canvas text-base sm:grid-cols-4">
+                  <div className="tabular-nums grid grid-cols-2 divide-x divide-fm-border rounded-xl border border-fm-border bg-fm-canvas text-base xl:grid-cols-4">
                     <div className="p-3">
                       <div className="text-base font-bold text-fm-ink-secondary">สถานะประชุม</div>
                       <div className="mt-0.5 font-semibold text-fm-ink">
@@ -223,7 +221,7 @@ export function ApprovalQueueTab({
                         aria-hidden="true"
                       />
                       <div>
-                        <strong>ติดปัญหาส่งต่อ:</strong> {report.blockedReason} —
+                        <strong>ติดปัญหาส่งต่อ:</strong> {thaiLabel(report.blockedReason ?? '')} —
                         ต้องแก้ปัญหาหัวหน้าบอดี้ก่อนจึงจะปลดล็อกได้
                       </div>
                     </div>

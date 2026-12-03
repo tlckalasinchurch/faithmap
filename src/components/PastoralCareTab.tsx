@@ -1,5 +1,7 @@
 'use client';
 
+import { thaiLabel } from '@/lib/thai-labels';
+import { PageHeader } from './ui/PageHeader';
 import { useState } from 'react';
 import {
   CheckCircle2,
@@ -121,13 +123,18 @@ export function PastoralCareTab({
 
   return (
     <div className="space-y-6">
+      <PageHeader
+        title="สมาชิกและผู้เยี่ยม"
+        description="ลงทะเบียนผู้เยี่ยมใหม่ และดูว่าใครยังรอการติดตาม"
+      />
+
       {isPiiMaskedView && (
         <section className="fm-panel flex items-start gap-3.5 bg-fm-info-soft p-5 text-fm-ink">
           <Lock className="mt-0.5 h-6 w-6 shrink-0" aria-hidden="true" />
           <div>
-            <h1 className="font-display text-xl font-semibold text-fm-ink">
+            <h2 className="font-display text-xl font-semibold text-fm-ink">
               ซ่อนเบอร์โทรส่วนตัวอัตโนมัติ
-            </h1>
+            </h2>
             <p className="mt-1 text-base font-medium text-fm-ink">
               ในมุมมองภาพรวม (เช่น ศิษยาภิบาล) ระบบจะซ่อนเบอร์โทรและชื่อจริงรายบุคคลเพื่อความเป็นส่วนตัว
             </p>
@@ -336,7 +343,7 @@ export function PastoralCareTab({
                   </div>
                 </div>
                 <span className="fm-sticker bg-fm-paper-tint text-fm-ink">
-                  {m.membershipRole}
+                  {thaiLabel(m.membershipRole)}
                 </span>
               </div>
             ))}
