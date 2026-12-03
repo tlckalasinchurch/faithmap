@@ -522,6 +522,8 @@ FAITHMAP — Mission Management Platform
 
 ## 6. แผน Implementation — Stage 3 (รอบนี้)
 
+> **สถานะ 2026-12-03:** ลำดับ 1–4 implement แล้วในรอบนี้ (branch `arena/75fd564d-faithmap`) — `tsc --noEmit` ผ่าน · vitest 342 tests ผ่าน (16 skipped เดิม) · `check:safeguards` ผ่าน · รัน dev server กับ PGlite + seed ครบและตรวจ login/workspace API แล้ว
+
 | ลำดับ | งาน | ไฟล์ | สถานะ |
 |---|---|---|---|
 | 1 | Navigation IA ใหม่: areas + sub-nav + deep link `group` + alias `?tab=` เดิมทุกตัว + default = `home` | `src/components/FaithMapApp.tsx` | **ทำในรอบนี้** |

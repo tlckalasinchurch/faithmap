@@ -7,6 +7,7 @@ import {
   CheckCheck,
   ClipboardCheck,
   FileEdit,
+  HeartHandshake,
   LayoutDashboard,
   LogOut,
   Map as MapIcon,
@@ -26,6 +27,8 @@ import type {
 import { LoginView } from './LoginView';
 import { needsRoleAssignment } from '@/lib/liff/login-flow';
 import { DashboardTab } from './DashboardTab';
+import { MissionBriefingTab } from './MissionBriefingTab';
+import { GroupsTab } from './GroupsTab';
 import { WeeklyReportTab } from './WeeklyReportTab';
 import { ApprovalQueueTab } from './ApprovalQueueTab';
 import { MeetingBriefTab } from './MeetingBriefTab';
@@ -42,11 +45,28 @@ interface AuthState {
   demoAccounts: DemoAccountOption[];
 }
 
+/** FM-13 §1.4 — Navigation model: 6 main areas + system administration.
+ *  Each area holds the leaf tab ids (the `?tab=` values) that belong to it. */
+interface NavLeaf {
+  id: string;
+  label: string;
+  Icon: typeof LayoutDashboard;
+}
+
+interface NavArea {
+  id: string;
+  label: string;
+  shortName: string;
+  Icon: typeof LayoutDashboard;
+  leaves: NavLeaf[];
+}
+
 export function FaithMapApp() {
   const [auth, setAuth] = useState<AuthState | null>(null);
   const [workspace, setWorkspace] = useState<WorkspacePayload | null>(null);
   const [selectedPeriodId, setSelectedPeriodId] = useState<string>('');
-  const [activeTab, setActiveTab] = useState<string>('dashboard');
+  const [activeTab, setActiveTab] = useState<string>('home');
+  const [groupFocusId, setGroupFocusId] = useState<string | null>(null);
   const [reportTargetGroupId, setReportTargetGroupId] = useState<string | null>(null);
   const [inboxOpen, setInboxOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
@@ -57,13 +77,17 @@ export function FaithMapApp() {
     return window.sessionStorage.getItem('fm_manual_login') === '1';
   });
 
-  const navigateTab = useCallback((tab: string) => {
+  const navigateTab = useCallback((tab: string, extraParams?: Record<string, string>) => {
     setActiveTab(tab);
     setMoreMenuOpen(false);
+    const nextGroup = extraParams?.group ?? null;
+    setGroupFocusId(nextGroup);
     if (typeof window !== 'undefined') {
       const url = new URL(window.location.href);
       url.searchParams.set('tab', tab);
-      window.history.pushState({ tab }, '', url.toString());
+      if (nextGroup) url.searchParams.set('group', nextGroup);
+      else url.searchParams.delete('group');
+      window.history.pushState({ tab, group: nextGroup }, '', url.toString());
     }
   }, []);
 
@@ -72,10 +96,12 @@ export function FaithMapApp() {
     const params = new URLSearchParams(window.location.search);
     const initialTab = params.get('tab');
     if (initialTab) setActiveTab(initialTab);
+    setGroupFocusId(params.get('group'));
 
     const handlePopState = () => {
-      const nextTab = new URLSearchParams(window.location.search).get('tab') || 'dashboard';
-      setActiveTab(nextTab);
+      const search = new URLSearchParams(window.location.search);
+      setActiveTab(search.get('tab') || 'home');
+      setGroupFocusId(search.get('group'));
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
@@ -222,39 +248,92 @@ export function FaithMapApp() {
   const canOpenBrief = isAdmin || isPastor || isBodyLeader;
   const actorKey = workspace.actor.user.id;
 
-  const navItems = [
-    { id: 'dashboard', label: 'ภาพรวม', Icon: LayoutDashboard },
-    ...(canOpenReport
-      ? [{ id: 'report', label: 'ส่งรายงาน 3 ขั้น', Icon: FileEdit }]
-      : []),
-    ...(canOpenApprovals
-      ? [
-          {
-            id: 'approvals',
-            label: blockedCount > 0 ? `ตรวจ/อนุมัติ (${blockedCount})` : 'ตรวจ/อนุมัติ',
-            Icon: ClipboardCheck,
-          },
-        ]
-      : []),
-    ...(canOpenBrief
-      ? [{ id: 'brief', label: 'สรุปประชุม 20:30', Icon: ScrollText }]
-      : []),
-    { id: 'map', label: 'แผนที่กาฬสินธุ์', Icon: MapIcon },
-    { id: 'pastoral', label: 'สมาชิก & ผู้เยี่ยม', Icon: Users },
-    ...(isAdmin || isBodyLeader
-      ? [{ id: 'governance', label: 'องค์กร & สิทธิ์', Icon: Building2 }]
-      : []),
-    ...(isAdmin || isBodyLeader
-      ? [{ id: 'ingestion', label: 'นำเข้า & ตรวจข้อมูล', Icon: ClipboardCheck }]
-      : []),
-    ...(isAdmin
-      ? [{ id: 'field-points', label: 'จุดลงพื้นที่', Icon: MapPin }]
-      : []),
-  ];
+  // Leaf tab ids เดิมคงที่ทุกตัว (?tab=report, ?tab=approvals, ?tab=pastoral, ?tab=dashboard,
+  // ?tab=governance, ?tab=ingestion, ?tab=field-points) — ลิงก์เดิมและ e2e scripts ยังทำงานได้
+  const navAreas: NavArea[] = [
+    {
+      id: 'home',
+      label: 'Mission Briefing',
+      shortName: 'หน้าแรก',
+      Icon: Sparkles,
+      leaves: [{ id: 'home', label: 'Mission Briefing', Icon: Sparkles }],
+    },
+    {
+      id: 'groups',
+      label: 'People & Groups',
+      shortName: 'กลุ่ม',
+      Icon: Users,
+      leaves: [{ id: 'groups', label: 'กลุ่มพันธกิจ', Icon: Users }],
+    },
+    {
+      id: 'reports',
+      label: 'Mission Reports',
+      shortName: 'รายงาน',
+      Icon: FileEdit,
+      leaves: [
+        ...(canOpenReport ? [{ id: 'report', label: 'ส่งรายงาน 3 ขั้น', Icon: FileEdit }] : []),
+        ...(canOpenApprovals
+          ? [
+              {
+                id: 'approvals',
+                label: blockedCount > 0 ? `ตรวจ/อนุมัติ (${blockedCount})` : 'ตรวจ/อนุมัติ',
+                Icon: ClipboardCheck,
+              },
+            ]
+          : []),
+      ],
+    },
+    {
+      id: 'care',
+      label: 'Pastoral Care',
+      shortName: 'อภิบาล',
+      Icon: HeartHandshake,
+      leaves: [{ id: 'pastoral', label: 'สมาชิก & ผู้เยี่ยม', Icon: HeartHandshake }],
+    },
+    {
+      id: 'map',
+      label: 'Mission Map',
+      shortName: 'แผนที่',
+      Icon: MapIcon,
+      leaves: [{ id: 'map', label: 'แผนที่กาฬสินธุ์', Icon: MapIcon }],
+    },
+    {
+      id: 'meetings',
+      label: 'Meeting & Insights',
+      shortName: 'ประชุม',
+      Icon: ScrollText,
+      leaves: [
+        ...(canOpenBrief ? [{ id: 'brief', label: 'สรุปประชุม 20:30', Icon: ScrollText }] : []),
+        { id: 'dashboard', label: 'ภาพรวมรายรอบ', Icon: LayoutDashboard },
+      ],
+    },
+    {
+      id: 'admin',
+      label: 'System Admin',
+      shortName: 'ดูแลระบบ',
+      Icon: Building2,
+      leaves: [
+        ...(isAdmin || isBodyLeader
+          ? [{ id: 'governance', label: 'องค์กร & สิทธิ์', Icon: Building2 }]
+          : []),
+        ...(isAdmin || isBodyLeader
+          ? [{ id: 'ingestion', label: 'นำเข้า & ตรวจข้อมูล', Icon: ClipboardCheck }]
+          : []),
+        ...(isAdmin ? [{ id: 'field-points', label: 'จุดลงพื้นที่', Icon: MapPin }] : []),
+      ],
+    },
+  ].filter((area) => area.leaves.length > 0);
 
-  const effectiveTab = navItems.some((item) => item.id === activeTab)
-    ? activeTab
-    : 'dashboard';
+  const visibleLeafIds = new Set(navAreas.flatMap((area) => area.leaves.map((leaf) => leaf.id)));
+  const effectiveTab = visibleLeafIds.has(activeTab) ? activeTab : 'home';
+  const activeArea =
+    navAreas.find((area) => area.leaves.some((leaf) => leaf.id === effectiveTab)) ?? navAreas[0]!;
+
+  function defaultLeafOf(area: NavArea): string {
+    if (area.id === 'reports') return canOpenApprovals ? 'approvals' : 'report';
+    if (area.id === 'meetings') return canOpenBrief ? 'brief' : 'dashboard';
+    return area.leaves[0]?.id ?? 'home';
+  }
 
   return (
     <div className="min-h-screen overflow-x-hidden text-[#141413]">
@@ -308,14 +387,14 @@ export function FaithMapApp() {
               aria-label="เมนูหลัก FaithMap"
               className="flex min-w-0 flex-1 flex-wrap gap-2"
             >
-              {navItems.map((item) => {
-                const Icon = item.Icon;
-                const isActive = effectiveTab === item.id;
+              {navAreas.map((area) => {
+                const Icon = area.Icon;
+                const isActive = activeArea.id === area.id;
                 return (
                   <button
-                    key={item.id}
+                    key={area.id}
                     type="button"
-                    onClick={() => navigateTab(item.id)}
+                    onClick={() => navigateTab(defaultLeafOf(area))}
                     className={`flex min-h-[48px] shrink-0 items-center gap-2 rounded-xl border-2 px-3 py-2 text-base font-extrabold transition ${
                       isActive
                         ? 'border-[#141413] bg-[#C8FF00] text-[#141413] shadow-[3px_3px_0px_#1D4ED8]'
@@ -323,7 +402,7 @@ export function FaithMapApp() {
                     }`}
                   >
                     <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-                    <span className="whitespace-nowrap">{item.label}</span>
+                    <span className="whitespace-nowrap">{area.label}</span>
                   </button>
                 );
               })}
@@ -341,6 +420,70 @@ export function FaithMapApp() {
           >
             {errorMsg}
           </div>
+        )}
+
+        {/* Sub-Nav chips: แสดงเมื่อพื้นที่ที่ใช้อยู่มีมากกว่า 1 leaf (FM-13 §1.4) */}
+        {activeArea.leaves.length > 1 && (
+          <nav
+            aria-label={`เมนูย่อย: ${activeArea.label}`}
+            className="mb-5 flex flex-wrap gap-2"
+          >
+            {activeArea.leaves.map((leaf) => {
+              const isActive = effectiveTab === leaf.id;
+              return (
+                <button
+                  key={leaf.id}
+                  type="button"
+                  onClick={() => navigateTab(leaf.id)}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`min-h-[48px] rounded-xl border-2 border-[#141413] px-4 py-2 text-base font-extrabold transition ${
+                    isActive
+                      ? 'bg-[#C8FF00] text-[#141413] shadow-[2px_2px_0px_#141413]'
+                      : 'bg-white text-[#141413] hover:bg-[#E2E8F0]'
+                  }`}
+                >
+                  {leaf.label}
+                </button>
+              );
+            })}
+          </nav>
+        )}
+
+        {effectiveTab === 'home' && (
+          <MissionBriefingTab
+            key={`home-${actorKey}`}
+            workspace={workspace}
+            selectedPeriodId={selectedPeriodId}
+            canOpenReport={canOpenReport}
+            canOpenBrief={canOpenBrief}
+            canOpenApprovals={canOpenApprovals}
+            onSelectPeriod={async (pid) => {
+              setSelectedPeriodId(pid);
+              await loadApp(pid);
+            }}
+            onNavigateTab={navigateTab}
+            onOpenGroupReport={(gid) => {
+              if (!canOpenReport) return;
+              setReportTargetGroupId(gid);
+              navigateTab('report');
+            }}
+            onOpenGroup={(gid) => navigateTab('groups', { group: gid })}
+          />
+        )}
+
+        {effectiveTab === 'groups' && (
+          <GroupsTab
+            key={`groups-${actorKey}`}
+            workspace={workspace}
+            selectedGroupId={groupFocusId}
+            onSelectGroup={(gid) => navigateTab('groups', gid ? { group: gid } : undefined)}
+            onNavigateTab={navigateTab}
+            onOpenGroupReport={(gid) => {
+              if (!canOpenReport) return;
+              setReportTargetGroupId(gid);
+              navigateTab('report');
+            }}
+          />
         )}
 
         {effectiveTab === 'dashboard' && (
@@ -421,25 +564,11 @@ export function FaithMapApp() {
 
       {/* Mobile / LINE LIFF Single Primary Bottom Navigation Bar */}
       {(() => {
-        const hasOverflow = navItems.length > 5;
-        const primaryMobileItems = hasOverflow ? navItems.slice(0, 4) : navItems;
-        const overflowMobileItems = hasOverflow ? navItems.slice(4) : [];
-        const isOverflowActive = overflowMobileItems.some((item) => item.id === effectiveTab);
-        const shortNames: Record<string, string> = {
-          dashboard: 'ภาพรวม',
-          report: 'ส่งรายงาน',
-          approvals: 'อนุมัติ',
-          brief: 'สรุป 20:30',
-          map: 'แผนที่',
-          pastoral: 'อภิบาล',
-          governance: 'องค์กร',
-          ingestion: 'นำเข้า',
-          'field-points': 'จุดพื้นที่',
-        };
-        const colClass =
-          primaryMobileItems.length + (hasOverflow ? 1 : 0) === 4
-            ? 'grid-cols-4'
-            : 'grid-cols-5';
+        const hasOverflow = navAreas.length > 4;
+        const primaryMobileItems = hasOverflow ? navAreas.slice(0, 4) : navAreas;
+        const overflowMobileItems = hasOverflow ? navAreas.slice(4) : [];
+        const isOverflowActive = overflowMobileItems.some((area) => area.id === activeArea.id);
+        const colClass = hasOverflow ? 'grid-cols-4' : 'grid-cols-5';
 
         return (
           <>
@@ -448,14 +577,14 @@ export function FaithMapApp() {
               className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-[var(--fm-ink)] bg-[#18181B] pb-[env(safe-area-inset-bottom)] md:hidden"
             >
               <div className={`grid ${colClass}`}>
-                {primaryMobileItems.map((item) => {
-                  const Icon = item.Icon;
-                  const isActive = effectiveTab === item.id;
+                {primaryMobileItems.map((area) => {
+                  const Icon = area.Icon;
+                  const isActive = activeArea.id === area.id;
                   return (
                     <button
-                      key={`bottom-${item.id}`}
+                      key={`bottom-${area.id}`}
                       type="button"
-                      onClick={() => navigateTab(item.id)}
+                      onClick={() => navigateTab(defaultLeafOf(area))}
                       className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-base font-extrabold ${
                         isActive
                           ? 'bg-[var(--fm-lime)] text-[var(--fm-ink)]'
@@ -463,9 +592,7 @@ export function FaithMapApp() {
                       }`}
                     >
                       <Icon className="h-5 w-5" aria-hidden="true" />
-                      <span className="whitespace-nowrap">
-                        {shortNames[item.id] ?? item.label}
-                      </span>
+                      <span className="whitespace-nowrap">{area.shortName}</span>
                     </button>
                   );
                 })}
@@ -512,14 +639,14 @@ export function FaithMapApp() {
                     </button>
                   </div>
                   <div className="grid gap-2">
-                    {overflowMobileItems.map((item) => {
-                      const Icon = item.Icon;
-                      const isActive = effectiveTab === item.id;
+                    {overflowMobileItems.map((area) => {
+                      const Icon = area.Icon;
+                      const isActive = activeArea.id === area.id;
                       return (
                         <button
-                          key={`more-${item.id}`}
+                          key={`more-${area.id}`}
                           type="button"
-                          onClick={() => navigateTab(item.id)}
+                          onClick={() => navigateTab(defaultLeafOf(area))}
                           className={`flex min-h-[48px] w-full items-center gap-3 rounded-xl border-2 border-[#141413] px-4 py-3 text-left text-base font-extrabold ${
                             isActive
                               ? 'bg-[#C8FF00] text-[#141413]'
@@ -527,7 +654,7 @@ export function FaithMapApp() {
                           }`}
                         >
                           <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-                          <span>{item.label}</span>
+                          <span>{area.label}</span>
                         </button>
                       );
                     })}

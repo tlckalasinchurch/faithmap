@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import {
+  ArrowRight,
   CheckCircle2,
   EyeOff,
   RotateCcw,
@@ -188,6 +189,9 @@ export function ApprovalQueueTab({
                   )}
                 </div>
               </div>
+
+              {/* FM-13 SCR-07: workflow timeline — version + สายตรวจ/อนุมัติ (เฉพาะข้อมูลที่ไม่มีใน draft ที่ซ่อน) */}
+              {!report.isDraftHidden && <ReportWorkflowTimeline report={report} />}
 
               {report.isDraftHidden ? (
                 <div className="mt-4 flex items-center gap-3 rounded-xl border-2 border-[#141413] bg-[#E2E8F0] p-4 text-base font-bold text-[#141413]">
@@ -447,6 +451,102 @@ export function ApprovalQueueTab({
           );
         }))}
       </section>
+    </div>
+  );
+}
+
+/**
+ * FM-13 SCR-07 — Workflow timeline: แสดง version และเส้นทางของรายงาน
+ * (ส่ง → ตรวจทาน → อนุมัติ) พร้อมไฮไลต์จุดที่ค้างอยู่ตามสถานะปัจจุบัน.
+ * ข้อมูลทั้งหมดมาจาก ReportQueueItem ที่ server scope ให้แล้ว — ไม่มีการเรียก API เพิ่ม.
+ */
+function ReportWorkflowTimeline({ report }: { report: ReportQueueItem }) {
+  const fmt = (iso: string | null) =>
+    iso ? new Date(iso).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' }) : '';
+
+  type NodeTone = 'done' | 'pending-review' | 'pending-approve' | 'revise' | 'blocked';
+  const nodes: Array<{ label: string; detail: string; tone: NodeTone }> = [];
+
+  nodes.push({
+    label: 'ส่งรายงาน',
+    detail: report.submittedAt
+      ? `${fmt(report.submittedAt)} · ${report.submittedByName ?? '-'}`
+      : 'ยังไม่ส่ง',
+    tone: 'done',
+  });
+
+  if (report.requiresSupervisorReview) {
+    nodes.push(
+      report.supervisorReviewedAt
+        ? {
+            label: 'ตรวจทาน',
+            detail: `${fmt(report.supervisorReviewedAt)} · ${report.supervisorReviewedByName ?? '-'}`,
+            tone: 'done',
+          }
+        : { label: 'ตรวจทาน', detail: 'รอผู้ตรวจทาน (DEC-04)', tone: 'pending-review' }
+    );
+  }
+
+  if (report.isBlocked) {
+    nodes.push({
+      label: 'ติดขัด',
+      detail: report.blockedReason ?? 'รอการแก้ไขโครงสร้างบอดี้',
+      tone: 'blocked',
+    });
+  } else if (report.status === 'needs_revision') {
+    nodes.push({
+      label: 'ส่งกลับแก้ไข',
+      detail: report.revisionReason ?? 'รอผู้นำกลุ่มส่งใหม่',
+      tone: 'revise',
+    });
+  } else {
+    nodes.push(
+      report.approvedAt
+        ? {
+            label: 'อนุมัติ',
+            detail: `${fmt(report.approvedAt)} · ${report.approvedByName ?? '-'}`,
+            tone: 'done',
+          }
+        : {
+            label: 'อนุมัติ',
+            detail:
+              report.status === 'under_review'
+                ? 'รออนุมัติจากหัวหน้าบอดี้'
+                : 'รอขั้นอนุมัติ',
+            tone: 'pending-approve',
+          }
+    );
+  }
+
+  const toneClass: Record<NodeTone, string> = {
+    done: 'bg-white text-[#141413]',
+    'pending-review': 'bg-[#FEF3C7] text-[#141413]',
+    'pending-approve': 'bg-[#DBEAFE] text-[#141413]',
+    revise: 'bg-[#FEF3C7] text-[#141413]',
+    blocked: 'bg-[#FFE4E6] text-[#881337]',
+  };
+
+  return (
+    <div
+      aria-label={`เส้นทาง workflow ของรายงานเวอร์ชัน ${report.version}`}
+      className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-2 rounded-xl border-2 border-[#141413] bg-[#F0F4F8] p-3"
+    >
+      <span className="fm-sticker bg-[#141413] text-[#C8FF00]">v{report.version}</span>
+      {nodes.map((node, i) => (
+        <span key={`${node.label}-${i}`} className="flex items-center gap-2">
+          {i > 0 && (
+            <ArrowRight className="h-4 w-4 shrink-0 text-[#3F3F46]" aria-hidden="true" />
+          )}
+          <span
+            className={`rounded-lg border-2 border-[#141413] px-2.5 py-1 ${toneClass[node.tone]}`}
+          >
+            <span className="block text-sm font-extrabold leading-tight">{node.label}</span>
+            <span className="tabular-nums block font-mono text-sm font-medium leading-tight">
+              {node.detail}
+            </span>
+          </span>
+        </span>
+      ))}
     </div>
   );
 }
