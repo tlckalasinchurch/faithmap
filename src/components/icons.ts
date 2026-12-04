@@ -43,6 +43,7 @@ export {
   Navigation,
   Phone,
   Plus,
+  Printer,
   RotateCcw,
   Save,
   ScrollText,

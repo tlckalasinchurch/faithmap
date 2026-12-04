@@ -1,15 +1,8 @@
 'use client';
 
 import { LogOut } from '@/components/icons';
-import type { DemoAccountOption } from '@/lib/types';
 import { BrandMark } from './BrandMark';
 import type { NavItem, TabId } from './nav';
-
-export interface DemoSwitch {
-  accounts: DemoAccountOption[];
-  currentUserId: string;
-  onSwitch: (userId: string) => void;
-}
 
 /**
  * The product's frame: mark and scope at the top, the screens this person works in, and the
@@ -24,7 +17,6 @@ export function AppSidebar({
   displayName,
   roleLabel,
   onLogout,
-  demo,
   showBrand = true,
 }: {
   navItems: NavItem[];
@@ -33,7 +25,6 @@ export function AppSidebar({
   displayName: string;
   roleLabel: string;
   onLogout: () => void;
-  demo: DemoSwitch | null;
   showBrand?: boolean;
 }) {
   return (
@@ -82,26 +73,6 @@ export function AppSidebar({
           <div className="truncate text-base font-semibold text-fm-ink">{displayName}</div>
           <div className="text-base text-fm-ink-muted">{roleLabel}</div>
         </div>
-        {demo && (
-          <label className="block">
-            <span className="mb-1 block text-base text-fm-ink-muted">สลับบัญชีทดสอบ</span>
-            <select
-              aria-label="สลับบทบาทผู้ใช้งานทดสอบ"
-              value=""
-              onChange={(e) => demo.onSwitch(e.target.value)}
-              className="fm-input w-full text-base"
-            >
-              <option value="" disabled>
-                เลือกบัญชีอื่น
-              </option>
-              {demo.accounts.map((acc) => (
-                <option key={acc.id} value={acc.id}>
-                  {acc.displayName}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
         <button
           type="button"
           onClick={onLogout}

@@ -1,10 +1,12 @@
 import { and, desc, eq, inArray, lte } from 'drizzle-orm';
 import type { FaithMapDb } from '@/server/db/client';
 import {
+  attendanceRecords,
   bodies,
   followUpItems,
   houseMissionGroups,
   meetingBriefs,
+  members,
   periodGroupSnapshots,
   reportingPeriods,
   visitors,
@@ -24,6 +26,16 @@ import {
 import { deliverQueuedLineDispatches, dispatchNotification } from '../notifications/service';
 import type { ActorContext } from '../identity/service';
 import { ensureActiveReportingPeriod } from '../reporting/service';
+import { getBangkokParts } from '../time/bangkok';
+import {
+  BRIEF_SCHEMA_VERSION,
+  actionDecisionLines,
+  buildMeetingBriefView,
+  openFollowUpCountLine,
+  prayerCountLine,
+  resolveBriefScope,
+  type BriefBodySlice,
+} from './brief-view';
 
 export interface CanonicalMetrics {
   activeBodies: number;
@@ -232,9 +244,58 @@ export async function generateMeetingBriefForPeriod(
       return `${snap?.groupNameSnapshot ?? r.groupId}: ${r.blockedReason}`;
     });
 
-  const prayerThemes = nonDraftReports
-    .map((r) => r.prayerRequests?.trim())
-    .filter((x): x is string => Boolean(x));
+  // DEC-06 (owner decision Q-2): the immutable brief never copies raw prayer text. Free text can name a person,
+  // and nobody can remove it from a brief later. The brief keeps only the number of groups that sent a request.
+  const groupsWithPrayerRequests = nonDraftReports.filter((r) => Boolean(r.prayerRequests?.trim())).length;
+
+  // Q-9: the brief also stores one slice per Body. A Body Leader reads only the slice of the own Body.
+  // A slice holds numbers and group names only. It never holds free text.
+  const bodyOfGroup = new Map(snapshots.map((x) => [x.groupId, x.bodyId]));
+  const groupName = (groupId: string) => snapshots.find((x) => x.groupId === groupId)?.groupNameSnapshot ?? groupId;
+  // Groups without a Body get their own slice, so the organization totals stay complete. No Body Leader owns it.
+  const UNASSIGNED = 'unassigned';
+  const sliceBodies: Array<{ id: string; nameTh: string }> = [
+    ...allBodies.map((b) => ({ id: b.id, nameTh: b.nameTh })),
+    ...(expectedSnapshots.some((x) => !x.bodyId) || nonDraftReports.some((r) => !r.bodyId)
+      ? [{ id: UNASSIGNED, nameTh: 'รอจัดสรรบอดี้' }]
+      : []),
+  ];
+  const keyOf = (id: string) => (id === UNASSIGNED ? null : id);
+  const bodySlices: BriefBodySlice[] = sliceBodies.map((b) => {
+    const bSnaps = expectedSnapshots.filter((x) => (x.bodyId ?? null) === keyOf(b.id));
+    const bReports = nonDraftReports.filter((r) => (r.bodyId ?? null) === keyOf(b.id));
+    const held = bReports.filter((r) => r.meetingHeld === true);
+    return {
+      bodyId: b.id,
+      bodyName: b.nameTh,
+      activeGroups: bSnaps.length,
+      submittedReports: bReports.length,
+      approvedReports: bReports.filter((r) => r.status === 'approved').length,
+      missingReports: bSnaps.filter((x) => {
+        const r = reportByGroup.get(x.groupId);
+        return !r || r.status === 'draft';
+      }).length,
+      heldMeetings: held.length,
+      confirmedNotHeld: bReports.filter((r) => r.meetingHeld === false).length,
+      lateReports: bReports.filter((r) => r.isLate).length,
+      blockedReports: bReports.filter((r) => r.isBlocked).length,
+      periodAttendance: held.reduce((a, r) => a + r.totalAttendees, 0),
+      newVisitors: held.reduce((a, r) => a + r.newVisitorsCount, 0),
+      returningVisitors: held.reduce((a, r) => a + r.returningVisitorsCount, 0),
+      openFollowUps: openFollowUps.filter((f) => (bodyOfGroup.get(f.groupId) ?? null) === keyOf(b.id)).length,
+      groupsWithPrayerRequests: bReports.filter((r) => Boolean(r.prayerRequests?.trim())).length,
+      missingGroupNames: bSnaps
+        .filter((x) => {
+          const r = reportByGroup.get(x.groupId);
+          return !r || r.status === 'draft';
+        })
+        .map((x) => x.groupNameSnapshot),
+      lateGroupNames: bReports.filter((r) => r.isLate).map((r) => groupName(r.groupId)),
+      blockedGroupNotes: bReports
+        .filter((r) => r.isBlocked)
+        .map((r) => `${groupName(r.groupId)}: ${r.blockedReason ?? 'ติดขัด'}`),
+    };
+  });
 
   const metrics: CanonicalMetrics = {
     activeBodies: allBodies.filter((b) => b.status === 'active').length,
@@ -290,16 +351,13 @@ export async function generateMeetingBriefForPeriod(
       totalNewVisitors: metrics.newVisitors,
       returningVisitors: metrics.returningVisitors,
     },
-    section8OpenFollowUps: openFollowUps.slice(0, 10).map((f) => f.title),
-    section9PrayerAndCareThemes: prayerThemes.length > 0 ? prayerThemes : [NO_PRAYER_THEMES],
-    section10ActionDecisions: [
-      ...(blockedItems.length > 0
-        ? [`เร่งแก้ปัญหา Blocked Workflow (${blockedItems.length} กลุ่ม) ในระดับผู้ดูแลระบบ`]
-        : []),
-      ...(missingGroups.length > 0
-        ? [`ติดตามรายงานที่ยังไม่ส่ง ${missingGroups.length} กลุ่ม`]
-        : ['ทุกกลุ่มส่งรายงานครบถ้วน']),
-    ],
+    section8OpenFollowUps: openFollowUpCountLine(metrics.openFollowUps),
+    section8OpenFollowUpsCount: metrics.openFollowUps,
+    section9GroupsWithPrayerRequests: groupsWithPrayerRequests,
+    section9PrayerAndCareThemes: prayerCountLine(groupsWithPrayerRequests),
+    section10ActionDecisions: actionDecisionLines(blockedItems.length, missingGroups.length),
+    briefSchemaVersion: BRIEF_SCHEMA_VERSION,
+    bodySlices,
   };
 
   try {
@@ -336,7 +394,7 @@ export async function generateMeetingBriefForPeriod(
 }
 
 export async function listMeetingBriefs(db: FaithMapDb, actor: ActorContext) {
-  if (!isGlobalMetricsReader(actor) && actor.bodyLeaderBodyIds.size === 0) {
+  if (!resolveBriefScope(actor)) {
     throw new AppError(403, 'FORBIDDEN', 'เฉพาะผู้นำบอดี้ ศิษยาภิบาล หรือผู้ดูแลระบบที่เข้าดูสรุปประชุมได้');
   }
   const rows = await db
@@ -345,47 +403,13 @@ export async function listMeetingBriefs(db: FaithMapDb, actor: ActorContext) {
     .orderBy(desc(meetingBriefs.generatedAt));
   const periods = await db.select().from(reportingPeriods);
   const periodMap = new Map(periods.map((p) => [p.id, p]));
+  // Q-9: every response is built for the caller's role and scope. The stored row stays as it is.
   return rows.map((b) => ({
-    ...projectBriefForViewer(b, actor),
+    ...buildMeetingBriefView(b, actor),
     periodKey: periodMap.get(b.periodId)?.periodKey ?? '',
     startDate: periodMap.get(b.periodId)?.startDate ?? '',
     endDate: periodMap.get(b.periodId)?.endDate ?? '',
   }));
-}
-
-const NO_PRAYER_THEMES = 'ไม่มีหัวข้ออธิษฐานเพิ่มเติมในสัปดาห์นี้';
-
-/**
- * DEC-06: the stored brief is immutable and keeps the follow-up titles (section 8) and the prayer
- * text from reports (section 9). Both can name people and carry health details, and the brief is not
- * split by Body, so only admins read them as stored. Every other reader (Mission Leadership, Body
- * Leaders) gets counts in those two sections. The stored row is never changed.
- */
-export function projectBriefForViewer<T extends { sectionsJson: unknown; metricsJson: unknown }>(
-  brief: T,
-  actor: ActorContext
-): T {
-  if (isAdmin(actor)) return brief;
-  const sections = { ...((brief.sectionsJson ?? {}) as Record<string, unknown>) };
-  const metrics = (brief.metricsJson ?? {}) as Partial<CanonicalMetrics>;
-
-  const followUps = sections.section8OpenFollowUps;
-  const openCount =
-    typeof metrics.openFollowUps === 'number'
-      ? metrics.openFollowUps
-      : Array.isArray(followUps)
-        ? followUps.length
-        : 0;
-  sections.section8OpenFollowUps = [`งานติดตามที่ยังไม่เสร็จ ${openCount} เรื่อง`];
-
-  const themes = sections.section9PrayerAndCareThemes;
-  const written = Array.isArray(themes) ? themes.filter((t) => t !== NO_PRAYER_THEMES) : [];
-  sections.section9PrayerAndCareThemes =
-    written.length > 0
-      ? [`มีคำอธิษฐานจาก ${written.length} รายงาน อ่านรายละเอียดได้ในรายงานของกลุ่มที่คุณดูแล`]
-      : [NO_PRAYER_THEMES];
-
-  return { ...brief, sectionsJson: sections };
 }
 
 /**
@@ -406,7 +430,7 @@ export function csvEscape(val: unknown): string {
 export async function exportScopedCsvData(
   db: FaithMapDb,
   actor: ActorContext,
-  dataset: 'reports' | 'visitors',
+  dataset: 'reports' | 'visitors' | 'attendance' | 'brief',
   periodId?: string
 ): Promise<{ filename: string; csv: string }> {
   const allGroups = await db.select().from(houseMissionGroups);
@@ -483,6 +507,127 @@ export async function exportScopedCsvData(
     };
   }
 
+  if (dataset === 'attendance') {
+    let targetPeriodId = periodId;
+    if (!targetPeriodId) {
+      const [p] = await db
+        .select()
+        .from(reportingPeriods)
+        .where(eq(reportingPeriods.status, 'open'))
+        .limit(1);
+      targetPeriodId = p?.id;
+    }
+    const reports = targetPeriodId
+      ? await db.select().from(weeklyReports).where(eq(weeklyReports.periodId, targetPeriodId))
+      : await db.select().from(weeklyReports);
+
+    const scopedReports = reports.filter(
+      (r) => r.status !== 'draft' && canAccessGroup(actor, r.groupId, r.bodyId)
+    );
+    const reportIds = scopedReports.map((r) => r.id);
+    const reportMap = new Map(scopedReports.map((r) => [r.id, r]));
+
+    const allMembers = await db.select().from(members);
+    const memberMap = new Map(allMembers.map((m) => [m.id, m]));
+
+    const records =
+      reportIds.length > 0
+        ? await db
+            .select()
+            .from(attendanceRecords)
+            .where(inArray(attendanceRecords.weeklyReportId, reportIds))
+        : [];
+
+    const header = [
+      'GroupCode',
+      'GroupName',
+      'MemberCode',
+      'MemberName',
+      'AttendanceStatus',
+      'Notes',
+      'RecordedAt',
+    ].join(',');
+
+    const lines = records.map((att) => {
+      const rep = reportMap.get(att.weeklyReportId);
+      const grp = rep ? groupMap.get(rep.groupId) : undefined;
+      const mem = memberMap.get(att.memberId);
+      const unmasked = canViewUnmaskedGroupPii(actor, grp?.id, grp?.bodyId);
+      return [
+        grp?.groupCode ?? '',
+        grp?.nameTh ?? '',
+        mem?.memberCode ?? '',
+        mem ? maskDisplayPiiName(mem.fullName, mem.displayName, unmasked) : '',
+        att.attendanceStatus,
+        unmasked ? att.notes ?? '' : '',
+        att.createdAt.toISOString(),
+      ]
+        .map(csvEscape)
+        .join(',');
+    });
+
+    await recordSecurityAudit(db, {
+      actorUserId: actor.user.id,
+      action: 'csv_export_attendance',
+      targetType: 'attendance_record',
+      targetId: targetPeriodId ?? null,
+      metadata: { rowCount: lines.length },
+    });
+
+    return {
+      filename: `faithmap-attendance-${new Date().toISOString().slice(0, 10)}.csv`,
+      csv: `\uFEFF${[header, ...lines].join('\r\n')}`,
+    };
+  }
+
+  if (dataset === 'brief') {
+    let targetBrief = periodId
+      ? (await db.select().from(meetingBriefs).where(eq(meetingBriefs.periodId, periodId)).limit(1))[0]
+      : (await db.select().from(meetingBriefs).orderBy(desc(meetingBriefs.generatedAt)).limit(1))[0];
+
+    if (!targetBrief) {
+      throw new AppError(404, 'BRIEF_NOT_FOUND', 'ไม่พบรายงานสรุปการประชุม (Meeting Brief) สำหรับรอบที่ระบุ');
+    }
+
+    const scope = resolveBriefScope(actor);
+    const view = buildMeetingBriefView(targetBrief, actor);
+    const m = (view.metricsJson ?? {}) as Record<string, unknown>;
+
+    const header = ['Section', 'Item', 'Value'].join(',');
+    const lines: string[] = [
+      ['Metadata', 'BriefId', view.id],
+      ['Metadata', 'GeneratedAt', view.generatedAt instanceof Date ? view.generatedAt.toISOString() : String(view.generatedAt)],
+      ['Metadata', 'Scope', view.viewScope],
+      ['Section1', 'ActiveBodies', m.activeBodies ?? ''],
+      ['Section2', 'ActiveGroups', m.activeGroups ?? ''],
+      ['Section3', 'ExpectedReports', m.expectedReports ?? ''],
+      ['Section4', 'SubmittedReports', m.submittedReports ?? ''],
+      ['Section4', 'ApprovedReports', m.approvedReports ?? ''],
+      ['Section4', 'MissingReports', m.missingReports ?? ''],
+      ['Section5', 'HeldMeetings', m.heldMeetings ?? ''],
+      ['Section5', 'ConfirmedNotHeld', m.confirmedNotHeld ?? ''],
+      ['Section6', 'LateReports', m.lateReports ?? ''],
+      ['Section7', 'BlockedReports', m.blockedReports ?? ''],
+      ['Section8', 'PeriodAttendance', m.periodAttendance ?? ''],
+      ['Section8', 'NewVisitors', m.newVisitors ?? ''],
+      ['Section8', 'ReturningVisitors', m.returningVisitors ?? ''],
+      ['Section8', 'OpenFollowUps', m.openFollowUps ?? ''],
+    ].map((row) => row.map(csvEscape).join(','));
+
+    await recordSecurityAudit(db, {
+      actorUserId: actor.user.id,
+      action: 'csv_export_brief',
+      targetType: 'meeting_brief',
+      targetId: targetBrief.id,
+      metadata: { scope },
+    });
+
+    return {
+      filename: `faithmap-brief-${new Date().toISOString().slice(0, 10)}.csv`,
+      csv: `\uFEFF${[header, ...lines].join('\r\n')}`,
+    };
+  }
+
   const allVisitors = await db.select().from(visitors);
   const scopedVisitors = allVisitors.filter((v) => {
     const grp = v.firstOriginGroupId ? groupMap.get(v.firstOriginGroupId) : undefined;
@@ -515,6 +660,46 @@ export async function exportScopedCsvData(
     filename: `faithmap-visitors-${new Date().toISOString().slice(0, 10)}.csv`,
     csv: `\uFEFF${[header, ...lines].join('\r\n')}`,
   };
+}
+
+/**
+ * PRD section 2.2 step 1 and FR-11.2: Saturday and Sunday reminder before the deadline.
+ * It runs only on Saturday and Sunday (Asia/Bangkok), only while the period is open and before the deadline,
+ * and only for expected groups that have no submitted report. One in-app notification per group and per day
+ * (the dedupe key). A scheduler must call it (open decision B-2); the job route is `send_reminders`.
+ */
+export async function executeReminderJob(db: FaithMapDb, now: Date = new Date()) {
+  const parts = getBangkokParts(now);
+  if (parts.isoWeekday !== 6 && parts.isoWeekday !== 7) return { checkedAt: now.toISOString(), remindersSent: 0, skipped: 'not_weekend' as const };
+  const [period] = await db
+    .select()
+    .from(reportingPeriods)
+    .where(and(eq(reportingPeriods.status, 'open')))
+    .limit(1);
+  if (!period || now.getTime() >= period.deadlineAt.getTime() || parts.isoDate < period.startDate || parts.isoDate > period.endDate) {
+    return { checkedAt: now.toISOString(), remindersSent: 0, skipped: 'no_open_period' as const };
+  }
+  const snapshots = await db.select().from(periodGroupSnapshots).where(eq(periodGroupSnapshots.periodId, period.id));
+  const reports = await db.select().from(weeklyReports).where(eq(weeklyReports.periodId, period.id));
+  const submitted = new Set(reports.filter((r) => r.status !== 'draft').map((r) => r.groupId));
+  let remindersSent = 0;
+  for (const snap of snapshots) {
+    if (!snap.expectedReport || submitted.has(snap.groupId) || !snap.primaryGroupLeaderUserId) continue;
+    await dispatchNotification(db, {
+      userId: snap.primaryGroupLeaderUserId,
+      category: 'deadline_reminder',
+      title: `ใกล้ครบกำหนดส่งรายงาน: ${snap.groupNameSnapshot}`,
+      body: 'กรุณาส่งรายงานก่อนวันอาทิตย์ 20:00 น.',
+      relatedEntityType: 'reporting_period',
+      relatedEntityId: period.id,
+      dedupeKey: `reminder:${period.id}:${snap.groupId}:${parts.isoDate}`,
+      sendLine: true,
+    });
+    remindersSent += 1;
+  }
+  // Outbox: dispatchNotification only queues, so the job sends what it queued.
+  await deliverQueuedLineDispatches(db);
+  return { checkedAt: now.toISOString(), remindersSent };
 }
 
 export async function executeCutoffCheckJob(db: FaithMapDb, now: Date = new Date()) {

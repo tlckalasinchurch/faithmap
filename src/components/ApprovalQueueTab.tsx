@@ -111,9 +111,21 @@ export function ApprovalQueueTab({
 
       <section className="fm-panel divide-y divide-fm-border overflow-hidden">
         {filteredReports.length === 0 ? (
-          <p className="p-8 text-center text-base font-bold text-fm-ink">
-            ไม่มีรายงานในหมวดนี้
-          </p>
+          <div className="bg-white p-8 text-center">
+            <p className="text-lg font-semibold text-fm-ink">
+              {workspace.reports.length === 0 ? 'ยังไม่มีรายงานส่งเข้ามาในรอบนี้' : 'ไม่มีรายงานที่ตรงกับตัวกรองนี้'}
+            </p>
+            <p className="mt-1.5 text-base font-medium text-fm-ink-secondary">
+              {workspace.reports.length === 0
+                ? 'เมื่อผู้รับผิดชอบพันธกิจบ้านกดส่งรายงานประจำสัปดาห์ รายการจะปรากฏที่นี่เพื่อให้คุณตรวจทานและอนุมัติ'
+                : 'ลองเปลี่ยนตัวกรองสถานะด้านบนหรือดูรายการทั้งหมดในรอบนี้'}
+            </p>
+            {statusFilter !== 'ALL' && (
+              <button type="button" onClick={() => setStatusFilter('ALL')} className="fm-btn fm-btn-secondary mt-4 text-base">
+                แสดงรายงานทั้งหมด ({workspace.reports.length})
+              </button>
+            )}
+          </div>
         ) : (
         filteredReports.map((report) => {
           const canReview =
@@ -128,6 +140,8 @@ export function ApprovalQueueTab({
             ['submitted', 'under_review'].includes(report.status);
 
           const noteText = notesById[report.id] ?? '';
+          // DEC-04: the Body Leader waits until the Care Leader or Coordinator has reviewed.
+          const awaitingSupervisorReview = report.requiresSupervisorReview && !report.supervisorReviewedAt;
 
           return (
             <article key={report.id} className="bg-white p-6">
@@ -314,9 +328,14 @@ export function ApprovalQueueTab({
                           </span>
                         ) : (
                           <>
+                            {awaitingSupervisorReview && (
+                              <span className="inline-flex min-h-[48px] items-center rounded-xl border border-fm-edge bg-fm-warn-soft px-4 text-base font-semibold text-fm-ink">
+                                รอหัวหน้าแคร์/ผู้ประสานงานตรวจทานก่อน
+                              </span>
+                            )}
                             <button
                               type="button"
-                              disabled={busyId === report.id || report.isBlocked}
+                              disabled={busyId === report.id || report.isBlocked || awaitingSupervisorReview}
                               onClick={() =>
                                 runAction(
                                   report,
@@ -338,19 +357,24 @@ export function ApprovalQueueTab({
                             <button
                               type="button"
                               disabled={busyId === report.id || report.isBlocked}
-                              onClick={() =>
-                                runAction(
+                              onClick={() => {
+                                if (!noteText.trim()) {
+                                  setReasonErrorId(report.id);
+                                  noteInputRefs.current[report.id]?.focus();
+                                  return;
+                                }
+                                void runAction(
                                   report,
                                   {
                                     action: 'approve',
                                     reportId: report.id,
                                     decision: 'request_revision',
-                                    notesOrReason: noteText,
+                                    notesOrReason: noteText.trim(),
                                     expectedVersion: report.version,
                                   },
                                   `หัวหน้าบอดี้ส่งกลับ ${report.groupName} เพื่อแก้ไขแล้ว`
-                                )
-                              }
+                                );
+                              }}
                               className="fm-btn bg-fm-warn text-base text-fm-ink"
                             >
                               <RotateCcw className="h-5 w-5" aria-hidden="true" />

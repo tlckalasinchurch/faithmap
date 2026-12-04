@@ -5,6 +5,7 @@ import {
   Database,
   FileEdit,
   LayoutDashboard,
+  MapPin,
   Map as MapIcon,
   ScrollText,
   Users,
@@ -19,7 +20,8 @@ export type TabId =
   | 'map'
   | 'pastoral'
   | 'governance'
-  | 'ingestion';
+  | 'ingestion'
+  | 'field-points';
 
 export interface NavItem {
   id: TabId;
@@ -91,18 +93,20 @@ export function buildNavItems(actor: NavActor, blockedCount: number): NavItem[] 
       Icon: Users,
       show: isGroupLeader || isSupervisor || isBodyLeader || isAdmin || isMissionLeader,
     },
-    // Everyone else who oversees groups reads reports here (drafts stay hidden by the API, FR-07.5).
+    // Others who steward groups read reports here; Mission Leadership reads aggregates only (DEC-06)
+  // and has no report screen. Everyone else who stewards groups reads reports here (drafts stay hidden by the API, FR-07.5).
     // It sits low in the order so it does not push their own daily work out of the bottom bar.
     {
       id: 'report',
       label: 'รายงานกลุ่ม',
       shortLabel: 'รายงาน',
       Icon: FileEdit,
-      show: !isGroupLeader && (isSupervisor || isBodyLeader || isMissionLeader || isAdmin),
+      show: !isGroupLeader && (isSupervisor || isBodyLeader || isAdmin),
     },
     // Body Leaders manage group assignments in their own Body (DEC-09); admins manage everything.
     { id: 'governance', label: 'องค์กร & สิทธิ์', shortLabel: 'องค์กร', Icon: Building2, show: isAdmin || isBodyLeader },
     { id: 'ingestion', label: 'นำเข้า & ตรวจข้อมูล', shortLabel: 'นำเข้า', Icon: Database, show: isAdmin || isBodyLeader },
+    { id: 'field-points', label: 'จุดลงพื้นที่', shortLabel: 'จุดพื้นที่', Icon: MapPin, show: isAdmin },
   ];
 
   return candidates

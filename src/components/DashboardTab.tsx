@@ -38,6 +38,11 @@ export function DashboardTab({
     metrics.expectedReports > 0
       ? Math.round((metrics.submittedReports / metrics.expectedReports) * 100)
       : 0;
+  const canOpenReport = canOpenTab('report');
+  // FR-02.4: active groups without an active Group Leader. The server already limits `groups` to the viewer's scope.
+  const leaderlessGroups = workspace.groups.filter(
+    (g) => g.status === 'active' && !g.assignments.some((a) => a.roleType === 'group_leader' && a.accountStatus === 'active')
+  );
 
   return (
     <div className="space-y-6">
@@ -55,6 +60,23 @@ export function DashboardTab({
       </div>
 
       <div className="min-w-0 space-y-4">
+      {leaderlessGroups.length > 0 && (
+        <section className="fm-panel bg-fm-warn-soft p-4 sm:p-5">
+          <h2 className="font-display text-lg font-semibold text-fm-ink">
+            กลุ่มที่ยังไม่มีหัวหน้ากลุ่ม {leaderlessGroups.length} กลุ่ม
+          </h2>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-base text-fm-ink">
+            {leaderlessGroups.slice(0, 10).map((g) => (
+              <li key={g.id}>
+                {g.nameTh} ({g.bodyName})
+              </li>
+            ))}
+          </ul>
+          {leaderlessGroups.length > 10 && (
+            <p className="mt-2 text-base text-fm-ink-secondary">และอีก {leaderlessGroups.length - 10} กลุ่ม</p>
+          )}
+        </section>
+      )}
       <div className="flex flex-wrap items-center gap-3">
         {/* From 768px the header holds the week selector; phones get it here as well as in the menu. */}
         <PeriodSelect
@@ -161,6 +183,7 @@ export function DashboardTab({
             <h2 className="font-display text-2xl font-semibold text-fm-ink">
               รายชื่อกลุ่มบ้านทั้งหมด ({workspace.groups.length})
             </h2>
+            {canOpenTab('map') && (
             <button
               type="button"
               onClick={() => onNavigateTab('map')}
@@ -168,29 +191,37 @@ export function DashboardTab({
             >
               ดูแผนที่
             </button>
+            )}
           </div>
 
           <div className="divide-y divide-fm-border">
-            {workspace.groups.map((g) => (
-              <button
-                key={g.id}
-                type="button"
-                onClick={() => onOpenGroupReport(g.id)}
-                className="flex w-full flex-wrap items-center justify-between gap-3 bg-fm-paper px-4 sm:px-5 py-4 text-left transition-colors hover:bg-fm-canvas"
-              >
-                <div>
-                  <div className="text-base font-semibold text-fm-ink">{g.nameTh}</div>
-                  <div className="text-base font-medium text-fm-ink-secondary">
-                    อ.{g.district} · {g.bodyName}
+            {workspace.groups.map((g) => {
+              const card = (
+                <>
+                  <div>
+                    <div className="text-base font-semibold text-fm-ink">{g.nameTh}</div>
+                    <div className="text-base font-medium text-fm-ink-secondary">
+                      อ.{g.district} · {g.bodyName}
+                    </div>
                   </div>
+                  <StatusBadge
+                    status={g.currentReport.status}
+                    isBlocked={g.currentReport.isBlocked}
+                    isLate={g.currentReport.isLate}
+                  />
+                </>
+              );
+              const row = 'flex w-full flex-wrap items-center justify-between gap-3 bg-fm-paper px-4 sm:px-5 py-4 text-left';
+              return canOpenReport ? (
+                <button key={g.id} type="button" onClick={() => onOpenGroupReport(g.id)} className={`${row} transition-colors hover:bg-fm-canvas`}>
+                  {card}
+                </button>
+              ) : (
+                <div key={g.id} className={row}>
+                  {card}
                 </div>
-                <StatusBadge
-                  status={g.currentReport.status}
-                  isBlocked={g.currentReport.isBlocked}
-                  isLate={g.currentReport.isLate}
-                />
-              </button>
-            ))}
+              );
+            })}
           </div>
         </section>
       </div>

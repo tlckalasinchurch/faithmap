@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import { Bell, Menu, X } from '@/components/icons';
 import { formatPeriodRange } from '@/lib/period-label';
 import type { PeriodRow } from '@/lib/types';
-import { AppSidebar, type DemoSwitch } from './AppSidebar';
+import { AppSidebar } from './AppSidebar';
 import { BrandMark } from './BrandMark';
 import type { NavItem, TabId } from './nav';
 import { useModalDialog } from './useModalDialog';
@@ -137,7 +137,6 @@ export function MenuSheet({
   displayName,
   roleLabel,
   onLogout,
-  demo,
 }: {
   open: boolean;
   onClose: () => void;
@@ -150,7 +149,6 @@ export function MenuSheet({
   displayName: string;
   roleLabel: string;
   onLogout: () => void;
-  demo: DemoSwitch | null;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -207,7 +205,6 @@ export function MenuSheet({
           displayName={displayName}
           roleLabel={roleLabel}
           onLogout={onLogout}
-          demo={demo}
         />
       </div>
     </div>

@@ -91,16 +91,18 @@ function pinDotColor(g: GroupWithContext): string {
 export function KalasinMapTab({
   workspace,
   onSelectGroupReport,
+  canOpenReport = true,
 }: {
   workspace: WorkspacePayload;
   onSelectGroupReport: (groupId: string) => void;
+  canOpenReport?: boolean;
 }) {
   const [selected, setSelected] = useState<SelectedItem | null>(null);
   const [fieldPoints, setFieldPoints] = useState<FieldMissionPoint[]>([]);
   const [pointsState, setPointsState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [pointsError, setPointsError] = useState('');
   const [mapMode, setMapMode] = useState<'maplibre' | 'schematic'>('maplibre');
-  const [layerFilter, setLayerFilter] = useState<'ALL' | 'GROUPS' | 'TEAM_G'>('TEAM_G');
+  const [layerFilter, setLayerFilter] = useState<'ALL' | 'GROUPS' | 'TEAM_G'>('ALL');
   const [mapError, setMapError] = useState<string | null>(null);
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
@@ -715,6 +717,7 @@ export function KalasinMapTab({
               </div>
 
               <div className="space-y-2.5 border-t border-fm-border bg-fm-canvas p-5">
+                {canOpenReport && (
                 <button
                   type="button"
                   onClick={() => onSelectGroupReport(selected.group.id)}
@@ -723,6 +726,7 @@ export function KalasinMapTab({
                   <span>เปิดหน้ารายงานกลุ่มนี้</span>
                   <ArrowUpRight className="h-5 w-5" aria-hidden="true" />
                 </button>
+                )}
                 <a
                   href={`https://www.google.com/maps/dir/?api=1&destination=${selected.group.latitude},${selected.group.longitude}`}
                   target="_blank"
@@ -850,6 +854,7 @@ export function KalasinMapTab({
                 </div>
                 <div className="mt-3 flex items-center justify-between gap-2 border-t border-fm-edge/20 pt-2.5 text-base font-bold text-fm-ink-muted">
                   <span>{g.bodyName || 'รอจัดสรรบอดี้'}</span>
+                  {canOpenReport && (
                   <button
                     type="button"
                     onClick={() => onSelectGroupReport(g.id)}
@@ -857,6 +862,7 @@ export function KalasinMapTab({
                   >
                     ส่งรายงาน
                   </button>
+                  )}
                 </div>
               </div>
             ))}

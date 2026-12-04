@@ -155,7 +155,7 @@ export async function deliverQueuedLineDispatches(
         ok = resp.ok;
         providerResponse = ok
           ? { status: resp.status }
-          : { status: resp.status, body: (await resp.text()).slice(0, 500) };
+          : { status: resp.status, body: (await resp.text()).slice(0, 500), isQuotaExceeded: resp.status === 429 };
       } catch (err) {
         providerResponse = { error: (err instanceof Error ? err.message : String(err)).slice(0, 500) };
       }

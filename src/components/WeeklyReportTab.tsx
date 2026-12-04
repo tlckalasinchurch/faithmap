@@ -25,6 +25,7 @@ import {
   draftEpoch,
   loadOfflineDraft,
   saveOfflineDraft,
+  type AttendanceStatusValue,
   type OfflineDraftRecord,
 } from '@/lib/offline-drafts';
 import {
@@ -39,6 +40,19 @@ import {
 import { createRetryKeyKeeper } from '@/lib/idempotency';
 import type { WorkspacePayload } from '@/lib/types';
 import { StatusBadge } from './StatusBadge';
+
+const EMPTY_CONTENT_STATE = {
+  teachingTopic: '',
+  scriptureRef: '',
+  actPrayer: false,
+  actFellowship: false,
+  actOther: '',
+  locationText: '',
+  atmosphereNotes: '',
+  followupNeedsText: '',
+  nextWeekPlan: '',
+  supportNeededText: '',
+};
 
 const QUICK_SUMMARY_CHIPS = [
   'นมัสการเปี่ยมพลัง สมาชิกมีส่วนร่วมครบ',
@@ -89,6 +103,8 @@ export function WeeklyReportTab({
     () => workspace.members.filter((m) => m.groupId === selectedGroupId),
     [workspace.members, selectedGroupId]
   );
+  const groupMembersRef = useRef(groupMembers);
+  groupMembersRef.current = groupMembers;
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [reviewing, setReviewing] = useState(false);
@@ -106,8 +122,10 @@ export function WeeklyReportTab({
   const [summaryNotes, setSummaryNotes] = useState('');
   const [prayerRequests, setPrayerRequests] = useState('');
   const [careNeedsNotes, setCareNeedsNotes] = useState('');
+  // FR-07.2 content fields
+  const [content, setContent] = useState(EMPTY_CONTENT_STATE);
   const [attendanceMap, setAttendanceMap] = useState<
-    Record<string, 'present' | 'absent' | 'excused'>
+    Record<string, AttendanceStatusValue>
   >({});
 
   const [reportStatus, setReportStatus] = useState<string>('not_submitted');
@@ -198,6 +216,7 @@ export function WeeklyReportTab({
     setSummaryNotes(f.summaryNotes);
     setPrayerRequests(f.prayerRequests);
     setCareNeedsNotes(f.careNeedsNotes);
+    setContent(f.content ?? EMPTY_CONTENT_STATE);
     setAttendanceMap(f.attendance);
   }
 
@@ -231,6 +250,7 @@ export function WeeklyReportTab({
       summaryNotes: '',
       prayerRequests: '',
       careNeedsNotes: '',
+      content: EMPTY_CONTENT_STATE,
       attendance,
     };
 
@@ -250,12 +270,20 @@ export function WeeklyReportTab({
         summaryNotes: string | null;
         prayerRequests: string | null;
         careNeedsNotes: string | null;
+        teachingTopic: string | null;
+        scriptureRef: string | null;
+        activities: { prayer?: boolean; fellowship?: boolean; other?: string | null } | null;
+        locationText: string | null;
+        atmosphereNotes: string | null;
+        followupNeedsText: string | null;
+        nextWeekPlan: string | null;
+        supportNeededText: string | null;
         revisionReason: string | null;
         isBlocked: boolean;
         blockedReason: string | null;
         version: number;
       };
-      attendanceRecords: Array<{ memberId: string; attendanceStatus: 'present' | 'absent' | 'excused' }>;
+      attendanceRecords: Array<{ memberId: string; attendanceStatus: AttendanceStatusValue }>;
     } | null;
 
     let detail: Detail = null;
@@ -311,6 +339,18 @@ export function WeeklyReportTab({
         summaryNotes: r.summaryNotes ?? '',
         prayerRequests: r.prayerRequests ?? '',
         careNeedsNotes: r.careNeedsNotes ?? '',
+        content: {
+          teachingTopic: r.teachingTopic ?? '',
+          scriptureRef: r.scriptureRef ?? '',
+          actPrayer: Boolean(r.activities?.prayer),
+          actFellowship: Boolean(r.activities?.fellowship),
+          actOther: r.activities?.other ?? '',
+          locationText: r.locationText ?? '',
+          atmosphereNotes: r.atmosphereNotes ?? '',
+          followupNeedsText: r.followupNeedsText ?? '',
+          nextWeekPlan: r.nextWeekPlan ?? '',
+          supportNeededText: r.supportNeededText ?? '',
+        },
         attendance: marks,
       };
     }
@@ -374,6 +414,14 @@ export function WeeklyReportTab({
   }, [currentKey, listedStatus, loadGroupReport]);
 
   function buildPayload() {
+    const validAttendance = meetingHeld
+      ? groupMembers
+          .filter((m) => attendanceMap[m.id] !== undefined)
+          .map((m) => ({
+            memberId: m.id,
+            attendanceStatus: attendanceMap[m.id]!,
+          }))
+      : [];
     return {
       meetingHeld,
       notHeldReason: meetingHeld ? null : notHeldReason,
@@ -387,21 +435,29 @@ export function WeeklyReportTab({
       summaryNotes,
       prayerRequests,
       careNeedsNotes,
-      attendance: Object.entries(attendanceMap).map(([memberId, attendanceStatus]) => ({
-        memberId,
-        attendanceStatus,
-      })),
+      teachingTopic: content.teachingTopic,
+      scriptureRef: content.scriptureRef,
+      activities: { prayer: content.actPrayer, fellowship: content.actFellowship, other: content.actOther },
+      locationText: content.locationText,
+      atmosphereNotes: content.atmosphereNotes,
+      followupNeedsText: content.followupNeedsText,
+      nextWeekPlan: content.nextWeekPlan,
+      supportNeededText: content.supportNeededText,
+      attendance: validAttendance,
       ...(version !== undefined ? { expectedVersion: version } : {}),
     };
   }
 
   function handleToggleAttendance(
     memberId: string,
-    status: 'present' | 'absent' | 'excused'
+    status: AttendanceStatusValue
   ) {
     const next = { ...attendanceMap, [memberId]: status };
     setAttendanceMap(next);
-    const presentCount = Object.values(next).filter((s) => s === 'present').length;
+    const presentCount = groupMembers.filter((m) => {
+      const s = next[m.id];
+      return s === 'present' || s === 'online';
+    }).length;
     setMemberAttendees(presentCount);
     setTotalAttendees(
       presentCount +
@@ -417,7 +473,7 @@ export function WeeklyReportTab({
   const form: WebReportForm = {
     meetingHeld, notHeldReason, meetingDate, totalAttendees, memberAttendees, newVisitorsCount,
     returningVisitorsCount, childrenCount, offeringAmountThb, summaryNotes, prayerRequests,
-    careNeedsNotes, attendance: attendanceMap,
+    careNeedsNotes, content, attendance: attendanceMap,
   };
   const snapshot = JSON.stringify(toDraftPayload(form, version));
   const dirty = editable && (baseline === null || !sameAsServer(form, baseline));
@@ -516,6 +572,34 @@ export function WeeklyReportTab({
 
   async function handleSubmitReport() {
     if (!editable || loadState !== 'ready') return;
+    const payload = buildPayload();
+
+    if (!meetingHeld && !notHeldReason.trim()) {
+      setStatusMessage('กรุณาระบุเหตุผลที่งดประชุมก่อนส่งรายงาน');
+      setStep(1);
+      return;
+    }
+
+    if (meetingHeld) {
+      const validSet = new Set<string>(['present', 'absent', 'leave', 'online']);
+      const missingCount = groupMembers.filter((m) => !validSet.has(attendanceMap[m.id] ?? '')).length;
+      if (groupMembers.length > 0 && (payload.attendance.length === 0 || missingCount > 0)) {
+        setStatusMessage(
+          `กรุณาเช็คชื่อสมาชิกในกลุ่มให้ครบทั้ง ${groupMembers.length} คน (ยังขาด ${missingCount} คน) ก่อนส่งรายงาน`
+        );
+        setStep(2);
+        return;
+      }
+
+      const rawOffering = String(offeringAmountThb ?? '').trim();
+      const offeringNum = rawOffering === '' ? 0 : Number(rawOffering);
+      if (!Number.isFinite(offeringNum) || offeringNum < 0) {
+        setStatusMessage('ยอดถวายทรัพย์ต้องเป็นตัวเลขตั้งแต่ 0 ขึ้นไป');
+        setStep(2);
+        return;
+      }
+    }
+
     setSubmitting(true);
     setStatusMessage(null);
     const stored = await keepLocal();
@@ -523,7 +607,7 @@ export function WeeklyReportTab({
       action: 'submit',
       periodId: period.id,
       groupId: selectedGroupId,
-      payload: buildPayload(),
+      payload,
     };
 
     try {
@@ -899,6 +983,7 @@ export function WeeklyReportTab({
               type="button"
               onClick={() => {
                 if (!meetingHeld && !notHeldReason.trim()) {
+                  setSaveState('error');
                   setStatusMessage('กรุณาระบุเหตุผลที่งดประชุมก่อนดำเนินการต่อ');
                   return;
                 }
@@ -1018,11 +1103,12 @@ export function WeeklyReportTab({
                         <div className="text-lg font-semibold text-fm-ink">
                           {m.fullName}
                         </div>
-                        <div className="grid grid-cols-3 gap-2">
-                          {(['present', 'absent', 'excused'] as const).map((opt) => (
+                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                          {(['present', 'absent', 'leave', 'online'] as const).map((opt) => (
                             <button
                               key={opt}
                               type="button"
+                              aria-pressed={status === opt}
                               disabled={!editable}
                               onClick={() => handleToggleAttendance(m.id, opt)}
                               className={`min-h-[48px] min-w-[78px] rounded-xl border border-fm-edge px-3 text-base font-semibold transition ${
@@ -1035,7 +1121,7 @@ export function WeeklyReportTab({
                                   : 'bg-fm-canvas text-fm-ink-secondary'
                               }`}
                             >
-                              {opt === 'present' ? 'มา' : opt === 'absent' ? 'ขาด' : 'ลา'}
+                              {opt === 'present' ? 'มา' : opt === 'absent' ? 'ขาด' : opt === 'leave' ? 'ลา' : 'ออนไลน์'}
                             </button>
                           ))}
                         </div>
@@ -1165,6 +1251,61 @@ export function WeeklyReportTab({
           <h2 className="font-display text-2xl font-semibold text-fm-ink">
             ขั้นตอนที่ 3: บันทึกคำอธิษฐาน การอภิบาล และกดส่งรายงาน
           </h2>
+
+          {meetingHeld && (
+            <div className="grid gap-4 md:grid-cols-2">
+              {(
+                [
+                  ['teachingTopic', 'หัวข้อที่สอนหรือแบ่งปัน', 300],
+                  ['scriptureRef', 'พระคัมภีร์ที่ใช้ (ถ้ามี)', 200],
+                  ['locationText', 'สถานที่ประชุม', 500],
+                ] as const
+              ).map(([key, label, max]) => (
+                <label key={key} className="flex flex-col gap-1 text-lg font-bold text-[#141413]">
+                  {label}
+                  <input
+                    className="fm-input w-full min-w-0 min-h-[48px] text-lg"
+                    maxLength={max}
+                    disabled={!canEditSelected || isLocked}
+                    value={content[key]}
+                    onChange={(e) => setContent((c) => ({ ...c, [key]: e.target.value }))}
+                  />
+                </label>
+              ))}
+              <fieldset className="space-y-2" disabled={!canEditSelected || isLocked}>
+                <legend className="text-lg font-bold text-[#141413]">กิจกรรมที่ทำ</legend>
+                <label className="flex min-h-[48px] items-center gap-3 text-lg font-bold">
+                  <input type="checkbox" className="h-6 w-6" checked={content.actPrayer} onChange={(e) => setContent((c) => ({ ...c, actPrayer: e.target.checked }))} />
+                  อธิษฐานร่วมกัน
+                </label>
+                <label className="flex min-h-[48px] items-center gap-3 text-lg font-bold">
+                  <input type="checkbox" className="h-6 w-6" checked={content.actFellowship} onChange={(e) => setContent((c) => ({ ...c, actFellowship: e.target.checked }))} />
+                  สามัคคีธรรมและรับประทานอาหารร่วมกัน
+                </label>
+                <input className="fm-input w-full min-w-0 min-h-[48px] text-lg" maxLength={300} placeholder="กิจกรรมอื่น ๆ (ถ้ามี)" aria-label="กิจกรรมอื่น ๆ" value={content.actOther} onChange={(e) => setContent((c) => ({ ...c, actOther: e.target.value }))} />
+              </fieldset>
+              {(
+                [
+                  ['atmosphereNotes', 'บรรยากาศการประชุม'],
+                  ['followupNeedsText', 'เรื่องที่ต้องการติดตามต่อ'],
+                  ['nextWeekPlan', 'แผนสัปดาห์หน้า'],
+                  ['supportNeededText', 'สิ่งที่ต้องการให้ช่วย'],
+                ] as const
+              ).map(([key, label]) => (
+                <label key={key} className="flex flex-col gap-1 text-lg font-bold text-[#141413]">
+                  {label}
+                  <textarea
+                    rows={3}
+                    className="fm-input w-full min-w-0 text-lg"
+                    maxLength={2000}
+                    disabled={!canEditSelected || isLocked}
+                    value={content[key]}
+                    onChange={(e) => setContent((c) => ({ ...c, [key]: e.target.value }))}
+                  />
+                </label>
+              ))}
+            </div>
+          )}
 
           <div>
             <label className="mb-1.5 block text-base font-semibold text-fm-ink">

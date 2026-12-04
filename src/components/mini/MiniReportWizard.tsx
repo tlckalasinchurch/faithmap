@@ -15,8 +15,8 @@ import {
 } from '@/lib/mini-report-steps';
 import { BigButton, Field, Notice } from './ui';
 
-type Mark = 'present' | 'absent' | 'excused';
-const MARK_TH: Record<Mark, string> = { present: 'มา', absent: 'ไม่มา', excused: 'ลา' };
+type Mark = 'present' | 'absent' | 'leave' | 'online';
+const MARK_TH: Record<Mark, string> = { present: 'มา', absent: 'ไม่มา', leave: 'ลา', online: 'ร่วมออนไลน์' };
 
 const STEP_TITLE: Record<ReportStep, string> = {
   1: 'การประชุมและเช็คชื่อ',

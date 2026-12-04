@@ -47,7 +47,7 @@ describe('app shell navigation is built from what each person is responsible for
   });
 
   it('gives Mission Leadership a read-only overview: no report writing, approval, assignments or import (CD-06)', () => {
-    expect(ids(missionLeader)).toEqual(['dashboard', 'brief', 'map', 'pastoral', 'report']);
+    expect(ids(missionLeader)).toEqual(['dashboard', 'brief', 'map', 'pastoral']);
   });
 
   it('gives admins the blocked-report work and read-only group reports, not report writing (CD-02)', () => {
@@ -61,6 +61,7 @@ describe('app shell navigation is built from what each person is responsible for
         'report',
         'governance',
         'ingestion',
+        'field-points',
       ]);
       const blocked = buildNavItems(actor, 0).find((i) => i.id === 'approvals');
       expect(blocked?.label).toBe('รายงานติดปัญหา');
@@ -84,7 +85,7 @@ describe('app shell navigation is built from what each person is responsible for
   it('names the report screen for the work: writing for Group Leaders, reading for everyone else', () => {
     const writer = buildNavItems(groupLeader, 0).find((i) => i.id === 'report');
     expect([writer?.label, writer?.shortLabel]).toEqual(['ส่งรายงาน 3 ขั้น', 'ส่งรายงาน']);
-    for (const actor of [supervisor, bodyLeader, missionLeader, admin]) {
+    for (const actor of [supervisor, bodyLeader, admin]) {
       const reader = buildNavItems(actor, 0).find((i) => i.id === 'report');
       expect([reader?.label, reader?.shortLabel]).toEqual(['รายงานกลุ่ม', 'รายงาน']);
     }

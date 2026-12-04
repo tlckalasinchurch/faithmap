@@ -21,6 +21,16 @@ const base: ReportForm = {
   summaryNotes: '',
   prayerRequests: '',
   careNeedsNotes: '',
+  teachingTopic: '',
+  scriptureRef: '',
+  actPrayer: false,
+  actFellowship: false,
+  actOther: '',
+  locationText: '',
+  atmosphereNotes: '',
+  followupNeedsText: '',
+  nextWeekPlan: '',
+  supportNeededText: '',
   attendance: {},
 };
 const members = ['m1', 'm2', 'm3'];
@@ -60,7 +70,7 @@ describe('step 1 checks', () => {
 
   it('asks the leader to mark every member when the meeting was held', () => {
     expect(stepErrors(1, form({ attendance: { m1: 'present' } }), members)).toEqual(['ยังไม่ได้เช็คชื่อสมาชิก 2 คน']);
-    expect(stepErrors(1, form({ attendance: { m1: 'present', m2: 'absent', m3: 'excused' } }), members)).toEqual([]);
+    expect(stepErrors(1, form({ attendance: { m1: 'present', m2: 'absent', m3: 'leave' } }), members)).toEqual([]);
   });
 
   it('does not ask for the roll call when there was no meeting', () => {
@@ -104,7 +114,7 @@ describe('submit checks', () => {
 
 describe('review summary', () => {
   const done = form({
-    attendance: { m1: 'present', m2: 'absent', m3: 'excused' },
+    attendance: { m1: 'present', m2: 'absent', m3: 'leave' },
     newVisitorsCount: '2',
     returningVisitorsCount: '1',
     childrenCount: '3',

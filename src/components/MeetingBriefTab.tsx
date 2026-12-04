@@ -2,7 +2,7 @@
 
 import { PageHeader } from './ui/PageHeader';
 import { useState } from 'react';
-import { Check, Copy, FileText, Lock, Sparkles } from '@/components/icons';
+import { Check, Copy, FileText, Lock, Printer, Sparkles } from '@/components/icons';
 import { apiRequest } from '@/lib/api-client';
 import { formatPeriodLabel } from '@/lib/period-label';
 import type { WorkspacePayload } from '@/lib/types';
@@ -33,9 +33,7 @@ export function MeetingBriefTab({
     workspace.briefs.find((b) => b.id === selectedBriefId) || workspace.briefs[0];
   const canGenerate =
     workspace.actor.user.systemRole === 'admin' ||
-    workspace.actor.user.systemRole === 'super_admin' ||
-    workspace.actor.user.systemRole === 'mission_leader' ||
-    workspace.actor.bodyLeaderBodyIds.length > 0;
+    workspace.actor.user.systemRole === 'super_admin';
 
   async function handleGenerateCurrentBrief() {
     setGenerating(true);
@@ -120,7 +118,8 @@ export function MeetingBriefTab({
           )}
 
           {brief && (
-            <button
+            <>
+              <button
               type="button"
               onClick={handleCopySummary}
               className="fm-btn fm-btn-secondary text-base"
@@ -132,6 +131,17 @@ export function MeetingBriefTab({
               )}
               <span>{copied ? 'คัดลอกเข้า LINE แล้ว!' : 'คัดลอกส่งแชตผู้นำ'}</span>
             </button>
+
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="fm-btn fm-btn-secondary text-base"
+                title="พิมพ์หรือบันทึกเป็น PDF"
+              >
+                <Printer className="h-4 w-4" aria-hidden="true" />
+                <span>พิมพ์ / PDF</span>
+              </button>
+            </>
           )}
 
           {canGenerate && (
@@ -160,7 +170,12 @@ export function MeetingBriefTab({
       {!brief ? (
         <div className="fm-panel p-8 text-center text-lg font-bold text-fm-ink-secondary">
           <FileText className="mx-auto mb-3 h-10 w-10 text-fm-ink" aria-hidden="true" />
-          <p>ยังไม่มีเอกสารสรุปประชุมสำหรับบทบาทของคุณหรือรอบที่เลือก</p>
+          <p className="text-fm-ink">ยังไม่มีเอกสารสรุปประชุมสำหรับรอบที่เลือก</p>
+          <p className="mt-2 text-base font-medium">
+            {canGenerate
+              ? 'กดปุ่ม “ออกรายงานสรุป” ด้านบนได้เมื่อถึงเวลาวันอาทิตย์ 20:30 น.'
+              : 'ระบบจะแสดงสรุปประชุมเมื่อผู้ดูแลระบบออกรายงานหรือถึงรอบประชุมวันอาทิตย์ 20:30 น.'}
+          </p>
         </div>
       ) : (
         <section className="fm-panel overflow-hidden">
@@ -179,6 +194,18 @@ export function MeetingBriefTab({
             </span>
           </div>
 
+          <p className="border-b border-fm-border bg-white px-6 py-3 text-base font-medium text-fm-ink-secondary">
+            {brief.viewScope === 'body'
+              ? `ข้อมูลเฉพาะบอดี้ของคุณ${brief.viewBodyNames && brief.viewBodyNames.length > 0 ? `: ${brief.viewBodyNames.join(', ')}` : ''}`
+              : brief.viewScope === 'organization_aggregate'
+                ? 'ข้อมูลภาพรวมทั้งองค์กร แสดงเป็นตัวเลข ไม่แสดงชื่อกลุ่มหรือข้อความจากรายงาน'
+                : 'ข้อมูลทั้งองค์กร'}
+          </p>
+          {brief.viewScope === 'body' && Object.keys(s).length <= 1 ? (
+            <p className="p-6 text-base font-semibold text-fm-ink-secondary">
+              สรุปฉบับนี้สร้างก่อนระบบแยกข้อมูลตามบอดี้ จึงยังไม่แสดงตัวเลขของบอดี้คุณ กรุณาติดต่อผู้ดูแลระบบ
+            </p>
+          ) : (
           <div className="grid divide-y divide-fm-border md:grid-cols-2 md:divide-y-0">
             <div className="border-b border-fm-border bg-white p-5 md:border-r">
               <h3 className="font-display text-lg font-semibold text-fm-ink">
@@ -289,6 +316,7 @@ export function MeetingBriefTab({
               </ul>
             </div>
           </div>
+          )}
         </section>
       )}
     </div>

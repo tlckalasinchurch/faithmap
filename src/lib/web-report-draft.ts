@@ -3,8 +3,9 @@
  * Nothing here saves to the server or submits a report (CD-01).
  */
 import { ApiClientError } from './api-client';
+import type { AttendanceStatusValue, OfflineDraftContentState } from './offline-drafts';
 
-export type AttendanceMark = 'present' | 'absent' | 'excused';
+export type AttendanceMark = AttendanceStatusValue;
 
 export interface WebReportForm {
   meetingHeld: boolean;
@@ -19,6 +20,7 @@ export interface WebReportForm {
   summaryNotes: string;
   prayerRequests: string;
   careNeedsNotes: string;
+  content?: OfflineDraftContentState;
   attendance: Record<string, AttendanceMark>;
 }
 
@@ -33,9 +35,25 @@ const TEXT_KEYS = ['meetingDate', 'offeringAmountThb', 'summaryNotes', 'prayerRe
 
 /** The stored shape keeps the same keys as the API payload, so drafts written earlier still load. */
 export function toDraftPayload(f: WebReportForm, baseVersion?: number): Record<string, unknown> {
-  const { attendance, ...fields } = f;
+  const { attendance, content, ...fields } = f;
   return {
     ...fields,
+    ...(content
+      ? {
+          teachingTopic: content.teachingTopic,
+          scriptureRef: content.scriptureRef,
+          activities: {
+            prayer: content.actPrayer,
+            fellowship: content.actFellowship,
+            other: content.actOther,
+          },
+          locationText: content.locationText,
+          atmosphereNotes: content.atmosphereNotes,
+          followupNeedsText: content.followupNeedsText,
+          nextWeekPlan: content.nextWeekPlan,
+          supportNeededText: content.supportNeededText,
+        }
+      : {}),
     attendance: Object.entries(attendance).map(([memberId, attendanceStatus]) => ({ memberId, attendanceStatus })),
     ...(baseVersion !== undefined ? { expectedVersion: baseVersion } : {}),
   };
@@ -65,8 +83,30 @@ export function fromDraftPayload(
     for (const row of p.attendance as Array<{ memberId?: unknown; attendanceStatus?: unknown }>) {
       const mark = row?.attendanceStatus;
       if (typeof row?.memberId !== 'string' || !members.has(row.memberId)) continue;
-      if (mark === 'present' || mark === 'absent' || mark === 'excused') form.attendance[row.memberId] = mark;
+      if (mark === 'present' || mark === 'absent' || mark === 'leave' || mark === 'online') {
+        form.attendance[row.memberId] = mark;
+      } else if (mark === 'excused') {
+        form.attendance[row.memberId] = 'leave';
+      }
     }
+  }
+  if (fallback.content) {
+    const acts =
+      p.activities && typeof p.activities === 'object'
+        ? (p.activities as Record<string, unknown>)
+        : {};
+    form.content = {
+      teachingTopic: typeof p.teachingTopic === 'string' ? p.teachingTopic : fallback.content.teachingTopic,
+      scriptureRef: typeof p.scriptureRef === 'string' ? p.scriptureRef : fallback.content.scriptureRef,
+      actPrayer: typeof acts.prayer === 'boolean' ? acts.prayer : fallback.content.actPrayer,
+      actFellowship: typeof acts.fellowship === 'boolean' ? acts.fellowship : fallback.content.actFellowship,
+      actOther: typeof acts.other === 'string' ? acts.other : fallback.content.actOther,
+      locationText: typeof p.locationText === 'string' ? p.locationText : fallback.content.locationText,
+      atmosphereNotes: typeof p.atmosphereNotes === 'string' ? p.atmosphereNotes : fallback.content.atmosphereNotes,
+      followupNeedsText: typeof p.followupNeedsText === 'string' ? p.followupNeedsText : fallback.content.followupNeedsText,
+      nextWeekPlan: typeof p.nextWeekPlan === 'string' ? p.nextWeekPlan : fallback.content.nextWeekPlan,
+      supportNeededText: typeof p.supportNeededText === 'string' ? p.supportNeededText : fallback.content.supportNeededText,
+    };
   }
   return {
     form,
@@ -86,6 +126,7 @@ function asStored(f: WebReportForm): string {
     f.summaryNotes,
     f.prayerRequests,
     f.careNeedsNotes,
+    f.content ?? null,
     Object.entries(f.attendance).sort(([a], [b]) => a.localeCompare(b)),
   ]);
 }

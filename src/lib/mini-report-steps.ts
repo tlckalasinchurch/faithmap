@@ -74,9 +74,9 @@ export function reviewSummary(f: ReportForm, memberIds: readonly string[]): Revi
     return [{ step: 1, label: 'การประชุม', value: `ไม่มีประชุม เหตุผล: ${f.notHeldReason.trim()}` }];
   }
   const marks = memberIds.map((id) => f.attendance[id]);
-  const present = marks.filter((m) => m === 'present').length;
+  const present = marks.filter((m) => m === 'present' || m === 'online').length;
   const absent = marks.filter((m) => m === 'absent').length;
-  const excused = marks.filter((m) => m === 'excused').length;
+  const excused = marks.filter((m) => m === 'leave').length;
   return [
     { step: 1, label: 'การประชุม', value: `มีประชุม วันที่ ${formatThaiDate(f.meetingDate)}` },
     {

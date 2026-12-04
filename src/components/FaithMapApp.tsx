@@ -5,10 +5,11 @@ import { apiRequest } from '@/lib/api-client';
 import { formatPeriodLabel } from '@/lib/period-label';
 import type {
   ActorPayload,
-  DemoAccountOption,
   WorkspacePayload,
 } from '@/lib/types';
 import { LoginView } from './LoginView';
+import { needsRoleAssignment } from '@/lib/liff/login-flow';
+import { TeamFieldPointsTab } from './TeamFieldPointsTab';
 import { Notice } from './ui/Notice';
 import { DashboardTab } from './DashboardTab';
 import { WeeklyReportTab } from './WeeklyReportTab';
@@ -39,8 +40,6 @@ function describeRole(actor: ActorPayload): string {
 interface AuthState {
   authenticated: boolean;
   actor: ActorPayload | null;
-  demoEnabled: boolean;
-  demoAccounts: DemoAccountOption[];
 }
 
 export function FaithMapApp() {
@@ -86,30 +85,10 @@ export function FaithMapApp() {
   const closeMenu = useCallback(() => setMenuOpen(false), []);
 
   const loadApp = useCallback(
-    async (overridePeriodId?: string, skipAutoDemo?: boolean) => {
+    async (overridePeriodId?: string) => {
       setErrorMsg(null);
       try {
-        let authRes = await apiRequest<AuthState>('/api/v1/auth');
-
-        if (
-          !authRes.authenticated &&
-          authRes.demoEnabled &&
-          authRes.demoAccounts.length > 0 &&
-          !skipAutoDemo &&
-          !manualLoginScreen
-        ) {
-          const preferred =
-            authRes.demoAccounts.find((a) => a.username === 'admin_kanok') ??
-            authRes.demoAccounts[0];
-          if (preferred) {
-            await apiRequest('/api/v1/auth', {
-              method: 'POST',
-              body: { action: 'demo_switch', userId: preferred.id },
-            });
-            authRes = await apiRequest<AuthState>('/api/v1/auth');
-          }
-        }
-
+        const authRes = await apiRequest<AuthState>('/api/v1/auth');
         setAuth(authRes);
 
         if (!authRes.authenticated) {
@@ -130,31 +109,12 @@ export function FaithMapApp() {
         setLoading(false);
       }
     },
-    [selectedPeriodId, manualLoginScreen]
+    [selectedPeriodId]
   );
 
   useEffect(() => {
     void loadApp();
   }, [loadApp]);
-
-  async function handleDemoSwitch(userId: string) {
-    if (!userId) return;
-    setLoading(true);
-    setManualLoginScreen(false);
-    if (typeof window !== 'undefined') {
-      window.sessionStorage.removeItem('fm_manual_login');
-    }
-    try {
-      await apiRequest('/api/v1/auth', {
-        method: 'POST',
-        body: { action: 'demo_switch', userId },
-      });
-      await loadApp(undefined, true);
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'สลับบัญชีไม่สำเร็จ');
-      setLoading(false);
-    }
-  }
 
   async function handleLogout() {
     setManualLoginScreen(true);
@@ -168,7 +128,7 @@ export function FaithMapApp() {
       body: { action: 'logout' },
     });
     setWorkspace(null);
-    await loadApp(undefined, true);
+    await loadApp();
   }
 
   async function handleMarkAllRead() {
@@ -179,7 +139,7 @@ export function FaithMapApp() {
     await loadApp();
   }
 
-  if (loading && !auth) {
+  if (loading && (!auth || (auth.authenticated && !workspace))) {
     return (
       <div className="flex min-h-screen items-center justify-center px-4">
         <div role="status" className="fm-panel px-6 py-4 text-lg font-semibold text-fm-ink">
@@ -189,15 +149,51 @@ export function FaithMapApp() {
     );
   }
 
+  // A verified account with no group or role yet waits here instead of seeing an empty app.
+  if (auth?.authenticated && !workspace) {
+    const waitingForRole = needsRoleAssignment(auth.actor);
+    return (
+      <div className="flex min-h-screen items-center justify-center px-4">
+        <section className="fm-panel max-w-md space-y-4 p-6 text-center">
+          <h1 className="font-display text-2xl font-semibold text-fm-ink">
+            {waitingForRole ? 'รอผู้ดูแลกำหนดกลุ่มบ้านให้ท่าน' : 'เปิดข้อมูลไม่สำเร็จ'}
+          </h1>
+          <p className="text-base text-fm-ink-secondary">
+            {waitingForRole
+              ? `สวัสดี ${auth.actor?.user.displayName ?? ''} บัญชีของท่านได้รับอนุมัติแล้ว แต่ผู้ดูแลระบบยังไม่ได้กำหนดกลุ่มบ้านหรือตำแหน่งให้ เมื่อกำหนดแล้วให้กด “ลองอีกครั้ง”`
+              : errorMsg ?? 'กรุณาลองอีกครั้ง หากยังไม่ได้ให้ติดต่อผู้ดูแลระบบ'}
+          </p>
+          <div className="flex flex-wrap justify-center gap-3">
+            <button
+              type="button"
+              className="fm-btn fm-btn-primary"
+              onClick={() => {
+                setLoading(true);
+                void loadApp();
+              }}
+            >
+              ลองอีกครั้ง
+            </button>
+            <button type="button" className="fm-btn fm-btn-secondary" onClick={() => void handleLogout()}>
+              ออกจากระบบ
+            </button>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
   if (!auth || !auth.authenticated || !workspace) {
     return (
       <LoginView
-        demoEnabled={auth?.demoEnabled ?? true}
-        demoAccounts={auth?.demoAccounts ?? []}
+        autoSignIn={!manualLoginScreen}
+        onUserStartedSignIn={() => {
+          if (typeof window !== 'undefined') window.sessionStorage.removeItem('fm_manual_login');
+        }}
         onAuthenticated={async () => {
           setManualLoginScreen(false);
           setLoading(true);
-          await loadApp(undefined, true);
+          await loadApp();
         }}
       />
     );
@@ -214,10 +210,9 @@ export function FaithMapApp() {
     workspace.overview.metrics.blockedReports
   );
   const tab: TabId = resolveTab(activeTab, navItems);
-  const demo = auth.demoEnabled
-    ? { accounts: auth.demoAccounts, currentUserId: workspace.actor.user.id, onSwitch: handleDemoSwitch }
-    : null;
   const roleLabel = describeRole(workspace.actor);
+  const canOpenReport = navItems.some((item) => item.id === 'report');
+  const actorKey = workspace.actor.user.id;
   const selectPeriod = async (pid: string) => {
     setSelectedPeriodId(pid);
     await loadApp(pid);
@@ -239,7 +234,6 @@ export function FaithMapApp() {
           displayName={workspace.actor.user.displayName}
           roleLabel={roleLabel}
           onLogout={handleLogout}
-          demo={demo}
         />
       </aside>
 
@@ -267,6 +261,7 @@ export function FaithMapApp() {
 
         {tab === 'dashboard' && (
           <DashboardTab
+            key={`dash-${actorKey}`}
             workspace={workspace}
             selectedPeriodId={selectedPeriodId}
             onSelectPeriod={async (pid) => {
@@ -284,6 +279,7 @@ export function FaithMapApp() {
 
         {tab === 'report' && (
           <WeeklyReportTab
+            key={`report-${actorKey}`}
             workspace={workspace}
             preselectedGroupId={reportTargetGroupId}
             onRefresh={() => loadApp()}
@@ -292,6 +288,7 @@ export function FaithMapApp() {
 
         {tab === 'approvals' && (
           <ApprovalQueueTab
+            key={`approvals-${actorKey}`}
             workspace={workspace}
             onRefresh={() => loadApp()}
             onOpenReportForGroup={(gid) => {
@@ -301,11 +298,14 @@ export function FaithMapApp() {
           />
         )}
 
-        {tab === 'brief' && <MeetingBriefTab workspace={workspace} onRefresh={() => loadApp()} />}
+        {tab === 'brief' && <MeetingBriefTab
+            key={`brief-${actorKey}`} workspace={workspace} onRefresh={() => loadApp()} />}
 
         {tab === 'map' && (
           <KalasinMapTab
+            key={`map-${actorKey}`}
             workspace={workspace}
+            canOpenReport={canOpenReport}
             onSelectGroupReport={(gid) => {
               setReportTargetGroupId(gid);
               navigateTab('report');
@@ -313,12 +313,17 @@ export function FaithMapApp() {
           />
         )}
 
-        {tab === 'pastoral' && <PastoralCareTab workspace={workspace} onRefresh={() => loadApp()} />}
+        {tab === 'pastoral' && <PastoralCareTab
+            key={`pastoral-${actorKey}`} workspace={workspace} onRefresh={() => loadApp()} />}
 
-        {tab === 'governance' && <GovernanceTab workspace={workspace} onRefresh={() => loadApp()} />}
+        {tab === 'governance' && <GovernanceTab
+            key={`governance-${actorKey}`} workspace={workspace} onRefresh={() => loadApp()} />}
+
+        {tab === 'field-points' && <TeamFieldPointsTab key={`field-${actorKey}`} workspace={workspace} />}
 
         {tab === 'ingestion' && (
-          <DataIngestionTab workspace={workspace} onRefreshWorkspace={() => loadApp()} />
+          <DataIngestionTab
+            key={`ingestion-${actorKey}`} workspace={workspace} onRefreshWorkspace={() => loadApp()} />
         )}
       </main>
       </div>
@@ -337,7 +342,6 @@ export function FaithMapApp() {
         displayName={workspace.actor.user.displayName}
         roleLabel={roleLabel}
         onLogout={handleLogout}
-        demo={demo}
       />
 
       {inboxOpen && (

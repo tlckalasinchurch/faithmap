@@ -3,11 +3,11 @@ import { readJsonBody, safeValidationIssues } from '@/server/http/body';
 import { z } from 'zod';
 import { handleRouteError, requireAuth } from '@/server/http/session';
 import { AppError } from '@/server/modules/errors';
+import { buildMeetingBriefView } from '@/server/modules/insights/brief-view';
 import {
   canTriggerBrief,
   exportScopedCsvData,
   generateMeetingBriefForPeriod,
-  projectBriefForViewer,
 } from '@/server/modules/insights/service';
 import {
   markAllNotificationsRead,
@@ -36,8 +36,8 @@ export async function GET(req: NextRequest) {
     const dataset = req.nextUrl.searchParams.get('export');
     const periodId = req.nextUrl.searchParams.get('periodId') || undefined;
 
-    if (dataset !== 'reports' && dataset !== 'visitors') {
-      throw new AppError(400, 'INVALID_EXPORT', 'รองรับเฉพาะ export=reports หรือ export=visitors');
+    if (dataset !== 'reports' && dataset !== 'visitors' && dataset !== 'attendance' && dataset !== 'brief') {
+      throw new AppError(400, 'INVALID_EXPORT', 'รองรับเฉพาะ export=reports, visitors, attendance หรือ brief');
     }
 
     const exported = await exportScopedCsvData(db, actor, dataset, periodId);
@@ -72,8 +72,8 @@ export async function POST(req: NextRequest) {
         actorUserId: actor.user.id,
         isCronJob: false,
       });
-      // DEC-06: the caller gets the same projection as in the workspace, never the stored free text.
-      return NextResponse.json({ ok: true, brief: projectBriefForViewer(brief, actor) });
+      // Q-9: the response is built for the caller, the stored row is not returned as it is.
+      return NextResponse.json({ ok: true, brief: buildMeetingBriefView(brief, actor) });
     }
 
     if (data.action === 'mark_notification_read') {

@@ -12,7 +12,7 @@ import {
   users,
   weeklyReports,
 } from '@/server/db/schema';
-import { AppError, isUniqueViolation } from '../errors';
+import { AppError, describeErrorForLog, isUniqueViolation } from '../errors';
 import { recordReportAudit, recordSecurityAudit } from '../audit/service';
 import {
   assertCanAccessGroup,
@@ -23,6 +23,7 @@ import {
   isGroupLeaderForGroup,
   isSupervisorForGroup,
 } from '../authz/policy';
+import { runFollowUpAutomationForReport } from '../pastoral-care/followup-automation';
 import { deliverQueuedLineDispatches, dispatchNotification } from '../notifications/service';
 import { isUsableAccount, type ActorContext } from '../identity/service';
 import { getBangkokParts, getMondaySundayPeriodBounds, isPastDeadline } from '../time/bangkok';
@@ -244,6 +245,14 @@ function maskDraftReportForViewer(
       summaryNotes: null,
       prayerRequests: null,
       careNeedsNotes: null,
+      teachingTopic: null,
+      scriptureRef: null,
+      activities: {} as Record<string, unknown>,
+      locationText: null,
+      atmosphereNotes: null,
+      followupNeedsText: null,
+      nextWeekPlan: null,
+      supportNeededText: null,
       isLate: false,
       isBlocked: false,
       blockedReason: null,
@@ -252,6 +261,7 @@ function maskDraftReportForViewer(
       supervisorReviewedAt: null,
       approvedAt: null,
       revisionReason: null,
+      supervisorNotes: null,
       version: report.version,
     };
   }
@@ -262,29 +272,58 @@ function maskDraftReportForViewer(
 }
 
 /**
- * DEC-06: the free text of a report can name people and carry health details. Only the group's direct
- * stewards, the Body Leader of its Body and admins read it; any other reader in scope (Mission
- * Leadership) gets the numbers and statuses, with the text removed here at the server.
+ * DEC-06 (owner decision Q-1, Nov 2026): `careNeedsNotes` and `prayerRequests` are restricted data.
+ * Only direct stewards, the Body Leader of the group's Body and admins read them. A pastor sees the
+ * rest of the report. The generic type keeps every other field of the row unchanged.
  */
-function canReadReportPrivateNotes(actor: ActorContext, report: typeof weeklyReports.$inferSelect): boolean {
-  return canViewUnmaskedGroupPii(actor, report.groupId, report.bodyId);
-}
-
-function projectReportForViewer(report: typeof weeklyReports.$inferSelect, actor: ActorContext) {
-  const masked = maskDraftReportForViewer(report, actor);
-  if (canReadReportPrivateNotes(actor, report)) {
-    return { ...masked, privateNotesMasked: false };
-  }
+function redactRestrictedReportText<
+  T extends {
+    careNeedsNotes: string | null;
+    prayerRequests: string | null;
+    notHeldReason: string | null;
+    summaryNotes: string | null;
+    locationText: string | null;
+    atmosphereNotes: string | null;
+    followupNeedsText: string | null;
+    nextWeekPlan: string | null;
+    supportNeededText: string | null;
+    revisionReason: string | null;
+    supervisorNotes: string | null;
+  },
+>(
+  report: T,
+  actor: ActorContext,
+  grp: { id: string; bodyId: string | null } | undefined
+): T {
+  if (grp && canViewUnmaskedGroupPii(actor, grp.id, grp.bodyId)) return report;
+  // DEC-06 (Q-5, Q-6): the reason for a missed meeting and the group summary are free text. They can name a sick
+  // person or a family. A pastor reads the status and the numbers, not the text.
   return {
-    ...masked,
+    ...report,
+    careNeedsNotes: null,
+    prayerRequests: null,
     notHeldReason: null,
     summaryNotes: null,
-    prayerRequests: null,
-    careNeedsNotes: null,
-    supervisorNotes: null,
+    // FR-07.2 content fields that are free text or an address follow the same rule (DEC-18).
+    locationText: null,
+    atmosphereNotes: null,
+    followupNeedsText: null,
+    nextWeekPlan: null,
+    supportNeededText: null,
+    // DEC-06 / Acceptance Defect #4: supervisor feedback and revision reasons can contain sensitive pastoral text.
     revisionReason: null,
-    privateNotesMasked: true,
+    supervisorNotes: null,
   };
+}
+
+function projectReportForViewer(
+  report: typeof weeklyReports.$inferSelect,
+  actor: ActorContext,
+  grp: { id: string; bodyId: string | null } | undefined
+) {
+  const canRead = Boolean(grp && canViewUnmaskedGroupPii(actor, grp.id, grp.bodyId));
+  const masked = redactRestrictedReportText(maskDraftReportForViewer(report, actor), actor, grp);
+  return { ...masked, privateNotesMasked: !canRead };
 }
 
 export async function listReportsForPeriod(
@@ -319,8 +358,8 @@ export async function listReportsForPeriod(
   return rows
     .filter((r) => canAccessGroup(actor, r.groupId, r.bodyId))
     .map((r) => {
-      const masked = projectReportForViewer(r, actor);
       const grp = groupMap.get(r.groupId);
+      const masked = projectReportForViewer(r, actor, grp);
       const body = r.bodyId ? bodyMap.get(r.bodyId) : undefined;
       return {
         ...masked,
@@ -368,7 +407,7 @@ export async function getReportDetailForGroup(
     return null;
   }
 
-  const masked = projectReportForViewer(report, actor);
+  const masked = projectReportForViewer(report, actor, grp);
   const attRows = masked.isDraftHidden
     ? []
     : await db
@@ -384,21 +423,31 @@ export async function getReportDetailForGroup(
         .where(eq(reportAuditEvents.weeklyReportId, report.id))
         .orderBy(desc(reportAuditEvents.createdAt));
 
-  if (!masked.privateNotesMasked) {
-    return {
-      report: masked,
-      attendanceRecords: attRows,
-      auditEvents: auditRows,
-    };
-  }
-  // DEC-06: absence notes, revision reasons and supervisor notes stay with the group's stewards.
+  // DEC-06: absence notes are restricted. Only direct stewards, the Body Leader and admins read them.
+  // A pastor (mission_leader) can read the report but not these notes.
+  const canReadAbsenceNotes = canViewUnmaskedGroupPii(actor, grp.id, grp.bodyId);
+  const visibleAttendance = canReadAbsenceNotes ? attRows : attRows.map((r) => ({ ...r, notes: null }));
+  const visibleAuditEvents = canReadAbsenceNotes
+    ? auditRows
+    : auditRows.map((ev) => {
+        const safeReason = ev.eventType === 'workflow_blocked' ? ev.reason : null;
+        let safeMetadata = ev.metadata;
+        if (safeMetadata && typeof safeMetadata === 'object' && 'supervisorNotes' in safeMetadata) {
+          const copy = { ...(safeMetadata as Record<string, unknown>) };
+          delete copy.supervisorNotes;
+          safeMetadata = copy;
+        }
+        return {
+          ...ev,
+          reason: safeReason,
+          metadata: safeMetadata,
+        };
+      });
+
   return {
     report: masked,
-    attendanceRecords: attRows.map((a) => ({ ...a, notes: null })),
-    auditEvents: auditRows.map((e) => {
-      const { supervisorNotes: _supervisorNotes, ...metadata } = e.metadata ?? {};
-      return { ...e, reason: null, metadata };
-    }),
+    attendanceRecords: visibleAttendance,
+    auditEvents: visibleAuditEvents,
   };
 }
 
@@ -415,7 +464,16 @@ export interface ReportPayloadInput {
   summaryNotes?: string | null;
   prayerRequests?: string | null;
   careNeedsNotes?: string | null;
-  attendance?: Array<{ memberId: string; attendanceStatus: 'present' | 'absent' | 'excused' }>;
+  // FR-07.2 content of the report
+  teachingTopic?: string | null;
+  scriptureRef?: string | null;
+  activities?: { prayer?: boolean; fellowship?: boolean; other?: string | null } | null;
+  locationText?: string | null;
+  atmosphereNotes?: string | null;
+  followupNeedsText?: string | null;
+  nextWeekPlan?: string | null;
+  supportNeededText?: string | null;
+  attendance?: Array<{ memberId: string; attendanceStatus: 'present' | 'absent' | 'leave' | 'online' }>;
   expectedVersion?: number;
 }
 
@@ -475,13 +533,32 @@ function assertPeriodAcceptsReports(
   }
 }
 
-/** Attendance can only name members who belong to the group, once each. */
+const ALLOWED_ATTENDANCE_STATUSES = new Set(['present', 'absent', 'leave', 'online']);
+
+/** Attendance can only name active members who belong to the group, once each. */
 async function assertAttendanceBelongsToGroup(
   db: FaithMapDb,
   groupId: string,
   attendance: ReportPayloadInput['attendance']
 ): Promise<void> {
-  if (!attendance || attendance.length === 0) return;
+  if (attendance === undefined || attendance === null) return;
+  if (!Array.isArray(attendance)) {
+    throw new AppError(400, 'VALIDATION_ERROR', 'ข้อมูลการเช็คชื่อต้องเป็นรายการสมาชิก');
+  }
+  if (attendance.length === 0) return;
+
+  for (const item of attendance) {
+    if (
+      !item ||
+      typeof item.memberId !== 'string' ||
+      !item.memberId.trim() ||
+      typeof item.attendanceStatus !== 'string' ||
+      !ALLOWED_ATTENDANCE_STATUSES.has(item.attendanceStatus)
+    ) {
+      throw new AppError(400, 'VALIDATION_ERROR', 'ข้อมูลหรือสถานะการเช็คชื่อไม่ถูกต้อง');
+    }
+  }
+
   const ids = attendance.map((a) => a.memberId);
   if (new Set(ids).size !== ids.length) {
     throw new AppError(400, 'ATTENDANCE_DUPLICATE_MEMBER', 'มีสมาชิกซ้ำในรายชื่อผู้เข้าร่วม');
@@ -501,6 +578,52 @@ async function assertAttendanceBelongsToGroup(
   }
 }
 
+/** Acceptance Defect #1: On submit with meetingHeld=true, every active member of the group must be marked. */
+async function assertCompleteAttendanceForSubmit(
+  db: FaithMapDb,
+  groupId: string,
+  attendance: ReportPayloadInput['attendance']
+): Promise<void> {
+  const activeRows = await db
+    .select({ memberId: groupMemberships.memberId })
+    .from(groupMemberships)
+    .where(and(eq(groupMemberships.groupId, groupId), eq(groupMemberships.isActive, true)));
+
+  if (activeRows.length === 0) {
+    return;
+  }
+
+  const submittedIds = new Set((attendance ?? []).map((a) => a.memberId));
+  const missingCount = activeRows.filter((row) => !submittedIds.has(row.memberId)).length;
+  if (!attendance || attendance.length === 0 || missingCount > 0) {
+    throw new AppError(
+      400,
+      'ATTENDANCE_INCOMPLETE',
+      `กรุณาเช็คชื่อสมาชิกที่ใช้งานอยู่ในกลุ่มให้ครบทั้ง ${activeRows.length} คน (ยังขาด ${missingCount} คน)`
+    );
+  }
+}
+
+/** FR-07.2: content fields. A meeting that was not held has no content. Text is trimmed; empty text becomes null. */
+function contentFields(input: ReportPayloadInput) {
+  const clean = (v?: string | null) => (input.meetingHeld ? v?.trim() || null : null);
+  const a = input.meetingHeld ? input.activities ?? {} : {};
+  return {
+    teachingTopic: clean(input.teachingTopic),
+    scriptureRef: clean(input.scriptureRef),
+    activities: {
+      prayer: Boolean(a.prayer),
+      fellowship: Boolean(a.fellowship),
+      other: a.other?.trim() || null,
+    } as Record<string, unknown>,
+    locationText: clean(input.locationText),
+    atmosphereNotes: clean(input.atmosphereNotes),
+    followupNeedsText: clean(input.followupNeedsText),
+    nextWeekPlan: clean(input.nextWeekPlan),
+    supportNeededText: clean(input.supportNeededText),
+  };
+}
+
 function normalizeCounts(input: ReportPayloadInput) {
   if (!input.meetingHeld) {
     return {
@@ -512,13 +635,30 @@ function normalizeCounts(input: ReportPayloadInput) {
       offeringAmountThb: '0.00',
     };
   }
+  const rawOffering = input.offeringAmountThb ?? 0;
+  const offeringNum =
+    typeof rawOffering === 'string'
+      ? rawOffering.trim() === ''
+        ? 0
+        : Number(rawOffering.trim())
+      : Number(rawOffering);
+  if (!Number.isFinite(offeringNum) || offeringNum < 0) {
+    throw new AppError(400, 'VALIDATION_ERROR', 'ยอดถวายทรัพย์ต้องเป็นตัวเลขตั้งแต่ 0 ขึ้นไป');
+  }
+  // FR-07.2: member attendance is derived from the marks when the report has marks (present and online count, PRD section 4).
+  // A typed number can then never disagree with the list. A report without marks keeps the typed number.
+  const marks = input.attendance ?? [];
+  const memberAttendees =
+    marks.length > 0
+      ? marks.filter((a) => a.attendanceStatus === 'present' || a.attendanceStatus === 'online').length
+      : Math.max(0, input.memberAttendees);
   return {
-    totalAttendees: Math.max(0, input.totalAttendees),
-    memberAttendees: Math.max(0, input.memberAttendees),
+    totalAttendees: Math.max(0, input.totalAttendees, memberAttendees),
+    memberAttendees,
     newVisitorsCount: Math.max(0, input.newVisitorsCount),
     returningVisitorsCount: Math.max(0, input.returningVisitorsCount),
     childrenCount: Math.max(0, input.childrenCount),
-    offeringAmountThb: Number(input.offeringAmountThb ?? 0).toFixed(2),
+    offeringAmountThb: offeringNum.toFixed(2),
   };
 }
 
@@ -541,13 +681,14 @@ export async function saveDraftReport(
   const [draftPeriod] = await db.select().from(reportingPeriods).where(eq(reportingPeriods.id, periodId));
   if (!draftPeriod) throw new AppError(404, 'PERIOD_NOT_FOUND', 'ไม่พบรอบรายงานที่ระบุ');
   assertPeriodAcceptsReports(draftPeriod, now);
-  await assertAttendanceBelongsToGroup(db, groupId, input.attendance);
 
   const [grp] = await db
     .select()
     .from(houseMissionGroups)
     .where(eq(houseMissionGroups.id, groupId));
   if (!grp) throw new AppError(404, 'GROUP_NOT_FOUND', 'ไม่พบกลุ่มพันธกิจบ้าน');
+  await assertAttendanceBelongsToGroup(db, groupId, input.attendance);
+  const counts = normalizeCounts(input);
 
   const [existing] = await db
     .select()
@@ -577,7 +718,6 @@ export async function saveDraftReport(
     );
   }
 
-  const counts = normalizeCounts(input);
   const supCheck = await evaluateRequiresSupervisorReview(db, groupId);
 
   return db.transaction(async (tx) => {
@@ -605,6 +745,7 @@ export async function saveDraftReport(
           notHeldReason: input.meetingHeld ? null : input.notHeldReason?.trim() || null,
           meetingDate: input.meetingDate || null,
           ...counts,
+          ...contentFields(input),
           summaryNotes: input.summaryNotes ?? null,
           prayerRequests: input.prayerRequests ?? null,
           careNeedsNotes: input.careNeedsNotes ?? null,
@@ -618,6 +759,7 @@ export async function saveDraftReport(
           notHeldReason: input.meetingHeld ? null : input.notHeldReason?.trim() || null,
           meetingDate: input.meetingDate || null,
           ...counts,
+          ...contentFields(input),
           summaryNotes: input.summaryNotes ?? null,
           prayerRequests: input.prayerRequests ?? null,
           careNeedsNotes: input.careNeedsNotes ?? null,
@@ -659,27 +801,21 @@ export async function submitReport(
     );
   }
 
-  if (!input.meetingHeld && (!input.notHeldReason || !input.notHeldReason.trim())) {
-    throw new AppError(
-      400,
-      'NOT_HELD_REASON_REQUIRED',
-      'กรุณาระบุเหตุผลเมื่อกลุ่มไม่ได้พบปะในสัปดาห์นี้'
-    );
-  }
-
   const [period] = await db
     .select()
     .from(reportingPeriods)
     .where(eq(reportingPeriods.id, periodId));
   if (!period) throw new AppError(404, 'PERIOD_NOT_FOUND', 'ไม่พบรอบรายงานที่ระบุ');
   assertPeriodAcceptsReports(period, now);
-  await assertAttendanceBelongsToGroup(db, groupId, input.attendance);
 
   const [grp] = await db
     .select()
     .from(houseMissionGroups)
     .where(eq(houseMissionGroups.id, groupId));
   if (!grp) throw new AppError(404, 'GROUP_NOT_FOUND', 'ไม่พบกลุ่มพันธกิจบ้าน');
+
+  await assertAttendanceBelongsToGroup(db, groupId, input.attendance);
+  const counts = normalizeCounts(input);
 
   const [existing] = await db
     .select()
@@ -702,7 +838,18 @@ export async function submitReport(
     throw new AppError(409, 'VERSION_CONFLICT', 'รายงานมีการแก้ไขซ้อน กรุณาโหลดข้อมูลล่าสุด');
   }
 
-  const counts = normalizeCounts(input);
+  if (!input.meetingHeld && (!input.notHeldReason || !input.notHeldReason.trim())) {
+    throw new AppError(
+      400,
+      'NOT_HELD_REASON_REQUIRED',
+      'กรุณาระบุเหตุผลเมื่อกลุ่มไม่ได้พบปะในสัปดาห์นี้'
+    );
+  }
+
+  if (input.meetingHeld) {
+    await assertCompleteAttendanceForSubmit(db, groupId, input.attendance);
+  }
+
   const late = isPastDeadline(now, period.deadlineAt);
   const supCheck = await evaluateRequiresSupervisorReview(db, groupId);
   const readiness = await evaluateBodyApprovalReadiness(db, grp.bodyId, actor.user.id);
@@ -733,6 +880,7 @@ export async function submitReport(
           notHeldReason: input.meetingHeld ? null : input.notHeldReason!.trim(),
           meetingDate: input.meetingDate || period.startDate,
           ...counts,
+          ...contentFields(input),
           summaryNotes: input.summaryNotes ?? null,
           prayerRequests: input.prayerRequests ?? null,
           careNeedsNotes: input.careNeedsNotes ?? null,
@@ -743,6 +891,7 @@ export async function submitReport(
           requiresSupervisorReview: supCheck.required,
           submittedByUserId: actor.user.id,
           submittedAt: now,
+          firstSubmittedAt: now,
           version: 1,
         });
     } else {
@@ -752,10 +901,14 @@ export async function submitReport(
           notHeldReason: input.meetingHeld ? null : input.notHeldReason!.trim(),
           meetingDate: input.meetingDate || period.startDate,
           ...counts,
+          ...contentFields(input),
           summaryNotes: input.summaryNotes ?? null,
           prayerRequests: input.prayerRequests ?? null,
           careNeedsNotes: input.careNeedsNotes ?? null,
-          isLate: late,
+          // FR-07.6, FR-08.3: the first submit time and the late flag are fixed at the first submit. A resubmit
+          // after a revision request changes neither.
+          isLate: existing.firstSubmittedAt ? existing.isLate : late,
+          firstSubmittedAt: existing.firstSubmittedAt ?? now,
           isBlocked: blocked,
           blockedReason: readiness.reasonIfNotReady,
           blockedAt: blocked ? now : null,
@@ -795,7 +948,7 @@ export async function submitReport(
       actorRole: 'group_leader',
       reason: blocked ? readiness.reasonIfNotReady : null,
       metadata: {
-        isLate: late,
+        isLate: saved.isLate,
         requiresSupervisorReview: supCheck.required,
         fastTrackFallback: !supCheck.required,
       },
@@ -848,6 +1001,19 @@ export async function submitReport(
 
     return saved;
   });
+  // PRD FR-06.4, FR-05.4: automatic follow-up items. Best effort and idempotent. A failure here never undoes a submit.
+  try {
+    await runFollowUpAutomationForReport(db, submitted.id);
+  } catch (err) {
+    await recordSecurityAudit(db, {
+      actorUserId: actor.user.id,
+      action: 'FOLLOWUP_AUTOMATION_FAILED',
+      targetType: 'weekly_report',
+      targetId: submitted.id,
+      outcome: 'error',
+      reason: JSON.stringify(describeErrorForLog(err)),
+    }).catch(() => undefined);
+  }
   // Send LINE pushes only after the transaction has committed.
   await deliverQueuedLineDispatches(db);
   return submitted;
