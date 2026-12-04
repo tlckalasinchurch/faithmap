@@ -159,6 +159,18 @@ export interface ReportQueueItem {
   /** True when the server removed the free-text notes because the reader is not a steward of the group (DEC-06). */
   privateNotesMasked: boolean;
   version: number;
+  /** Decided by the server: which step this is, who it waits for, and what this reader may do. */
+  workflow: {
+    step: 'draft' | 'supervisor_review' | 'body_approval' | 'admin_unblock' | 'leader_revision' | 'done';
+    waitingFor: string[];
+    canReview: boolean;
+    canForward: boolean;
+    canReturn: boolean;
+    canApprove: boolean;
+    selfSubmitted: boolean;
+    unblock: { ready: boolean; reason: string | null } | null;
+    actionRequired: boolean;
+  };
 }
 
 export interface MemberView {
@@ -250,6 +262,8 @@ export interface WorkspacePayload {
   actor: ActorPayload;
   overview: {
     selectedPeriod: PeriodRow;
+    /** True from Sunday 20:30 ICT of the selected week (DEC-01). */
+    briefDue: boolean;
     periods: PeriodRow[];
     metrics: CanonicalMetrics;
     bodyBreakdown: Array<{

@@ -246,8 +246,8 @@ describe('Phase 3B.1: Care Management, Team Field Points & Care-Scoped Authoriza
       expect(stewardPoints).toHaveLength(23);
 
       // Non-admin gets masked phone number
-      expect(stewardPoints[0]?.phone).toMatch(/^\*\*\*-\*\*\*-\d{4}$/);
-      expect(adminPoints[0]?.phone).not.toMatch(/^\*\*\*/);
+      expect(stewardPoints[0]?.phone).toBe('ซ่อนไว้ตามสิทธิ์');
+      expect(adminPoints[0]?.phone).toMatch(/\d/);
     } finally {
       await runtime.close();
     }

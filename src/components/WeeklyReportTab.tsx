@@ -18,6 +18,7 @@ import {
 } from '@/components/icons';
 import { apiRequest } from '@/lib/api-client';
 import { formatPeriodLabel } from '@/lib/period-label';
+import { waitingText } from '@/lib/approval-queue';
 import { normalizeThaiPhone } from '@/lib/phone';
 import {
   buildDraftKey,
@@ -414,6 +415,14 @@ export function WeeklyReportTab({
   const shown = formKey === currentKey && (loadState === 'ready' || loadState === 'offline_draft');
   const editable = canEditSelected && !isLocked && shown && !conflict && !lockedDraft;
 
+  // The server says which step a sent report is on and who it waits for.
+  const listed = workspace.reports.find((r) => r.groupId === selectedGroupId && r.periodId === period.id);
+  const lockedNotice = !isLocked
+    ? null
+    : reportStatus === 'approved'
+      ? 'รายงานนี้อนุมัติแล้ว จึงแก้ไขไม่ได้'
+      : `ส่งรายงานแล้ว จึงแก้ไขไม่ได้ · ${(listed && waitingText(listed.workflow)) || 'รอผู้ตรวจรายงาน'}`;
+
   const form: WebReportForm = {
     meetingHeld, notHeldReason, meetingDate, totalAttendees, memberAttendees, newVisitorsCount,
     returningVisitorsCount, childrenCount, offeringAmountThb, summaryNotes, prayerRequests,
@@ -685,6 +694,12 @@ export function WeeklyReportTab({
         </div>
 
         <div className="space-y-4 p-6">
+          {shown && lockedNotice && (
+            <p className="rounded-xl border border-fm-edge bg-fm-info-soft p-4 text-lg font-semibold text-fm-ink">
+              {lockedNotice}
+            </p>
+          )}
+
           <div>
             <label
               htmlFor="fm-group-select"
@@ -731,7 +746,11 @@ export function WeeklyReportTab({
             <div className="flex items-start gap-3 rounded-xl border border-fm-edge bg-fm-warn-soft p-4 text-fm-ink">
               <AlertTriangle className="mt-0.5 h-6 w-6 shrink-0" aria-hidden="true" />
               <div>
-                <div className="text-base font-semibold">คำแนะนำให้แก้ไขเพิ่มเติมก่อนส่งอีกครั้ง</div>
+                <div className="text-base font-semibold">
+                  {reportStatus === 'needs_revision' || reportStatus === 'draft'
+                    ? 'คำแนะนำให้แก้ไขเพิ่มเติมก่อนส่งอีกครั้ง'
+                    : 'ประวัติ: เคยถูกส่งกลับด้วยเหตุผลนี้ และส่งใหม่แล้ว'}
+                </div>
                 <p className="mt-1 text-base font-medium">{revisionReason}</p>
               </div>
             </div>
@@ -748,7 +767,7 @@ export function WeeklyReportTab({
             </div>
           )}
 
-          {statusMessage && (
+          {statusMessage && step !== 3 && (
             <div role="status" className="rounded-xl border border-fm-edge bg-fm-accent-soft p-4 text-base font-semibold text-fm-ink">
               {statusMessage}
             </div>
@@ -1243,6 +1262,12 @@ export function WeeklyReportTab({
               className="fm-input w-full text-lg"
             />
           </div>
+
+          {statusMessage && (
+            <div role="status" className="rounded-xl border border-fm-edge bg-fm-accent-soft p-4 text-base font-semibold text-fm-ink">
+              {statusMessage}
+            </div>
+          )}
 
           <div className="flex flex-col gap-3 border-t border-fm-border pt-4 sm:flex-row sm:justify-between">
             <button

@@ -29,7 +29,13 @@ export function PastoralCareTab({
   const [phone, setPhone] = useState('');
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [msg, setMsg] = useState<{ type: 'ok' | 'err'; text: string; at: string } | null>(null);
+  const notice = (at: string) =>
+    msg?.at === at && (
+      <div className="px-4 py-3 sm:px-6">
+        <Notice tone={msg.type === 'ok' ? 'success' : 'error'}>{msg.text}</Notice>
+      </div>
+    );
 
   const isPastor = workspace.actor.user.systemRole === 'mission_leader';
   const isPiiMaskedView =
@@ -59,12 +65,13 @@ export function PastoralCareTab({
       setNickname('');
       setPhone('');
       setConsent(false);
-      setMsg({ type: 'ok', text: 'ลงทะเบียนผู้เยี่ยมใหม่และสร้างงานติดตามเรียบร้อยแล้ว' });
+      setMsg({ type: 'ok', text: 'ลงทะเบียนผู้เยี่ยมใหม่และสร้างงานติดตามเรียบร้อยแล้ว', at: 'register' });
       await onRefresh();
     } catch (err) {
       setMsg({
         type: 'err',
         text: err instanceof Error ? err.message : 'ไม่สามารถบันทึกผู้เยี่ยมได้',
+        at: 'register',
       });
     } finally {
       setBusy(false);
@@ -83,12 +90,13 @@ export function PastoralCareTab({
           targetGroupId: originGroupId || groupId,
         },
       });
-      setMsg({ type: 'ok', text: 'โอนย้ายผู้เยี่ยมเป็นสมาชิกประจำกลุ่มเรียบร้อยแล้ว' });
+      setMsg({ type: 'ok', text: 'โอนย้ายผู้เยี่ยมเป็นสมาชิกประจำกลุ่มเรียบร้อยแล้ว', at: visitorId });
       await onRefresh();
     } catch (err) {
       setMsg({
         type: 'err',
         text: err instanceof Error ? err.message : 'ไม่สามารถโอนย้ายสมาชิกได้',
+        at: visitorId,
       });
     } finally {
       setBusy(false);
@@ -110,10 +118,12 @@ export function PastoralCareTab({
           status,
         },
       });
+      setMsg({ type: 'ok', text: 'บันทึกสถานะการติดตามแล้ว', at: followUpId });
       await onRefresh();
     } catch (err) {
       setMsg({
         type: 'err',
+        at: followUpId,
         text: err instanceof Error ? err.message : 'อัปเดตสถานะไม่สำเร็จ',
       });
     } finally {
@@ -133,17 +143,13 @@ export function PastoralCareTab({
           <Lock className="mt-0.5 h-6 w-6 shrink-0" aria-hidden="true" />
           <div>
             <h2 className="font-display text-xl font-semibold text-fm-ink">
-              ซ่อนเบอร์โทรส่วนตัวอัตโนมัติ
+              ซ่อนข้อมูลส่วนตัวตามสิทธิ์
             </h2>
             <p className="mt-1 text-base font-medium text-fm-ink">
-              ในมุมมองภาพรวม (เช่น ศิษยาภิบาล) ระบบจะซ่อนเบอร์โทรและชื่อจริงรายบุคคลเพื่อความเป็นส่วนตัว
+              ในมุมมองภาพรวม (เช่น ศิษยาภิบาล) ระบบจะซ่อนชื่อ ชื่อเล่น และเบอร์โทรรายบุคคลเพื่อความเป็นส่วนตัว
             </p>
           </div>
         </section>
-      )}
-
-      {msg && (
-        <Notice tone={msg.type === 'ok' ? 'success' : 'error'}>{msg.text}</Notice>
       )}
 
       {/* Visitor Registration Bento Form (DEC-10 PDPA) */}
@@ -221,6 +227,7 @@ export function PastoralCareTab({
             </button>
           </div>
         </div>
+        {notice('register')}
       </form>
 
       {/* Follow-Up Queue Ledger */}
@@ -234,8 +241,8 @@ export function PastoralCareTab({
 
         <div className="divide-y divide-fm-border">
           {workspace.followUps.map((f) => (
+            <div key={f.id}>
             <div
-              key={f.id}
               className="flex flex-col justify-between gap-3 bg-white px-6 py-4 sm:flex-row sm:items-center"
             >
               <div>
@@ -274,6 +281,8 @@ export function PastoralCareTab({
                 )}
               </div>
             </div>
+            {notice(f.id)}
+            </div>
           ))}
         </div>
       </section>
@@ -290,14 +299,14 @@ export function PastoralCareTab({
 
           <div className="divide-y divide-fm-border">
             {workspace.visitors.map((v) => (
+              <div key={v.id}>
               <div
-                key={v.id}
                 className="flex flex-col justify-between gap-3 bg-white px-6 py-4 sm:flex-row sm:items-center"
               >
                 <div>
                   <div className="text-base font-semibold text-fm-ink">{v.fullName}</div>
                   <div className="text-base font-medium text-fm-ink-secondary">
-                    {v.originGroupName} · โทร: {v.phone ?? 'ไม่ระบุ'} · PDPA:{' '}
+                    {v.originGroupName} · โทร: {v.phone ?? 'ไม่ระบุ'} · การติดต่อกลับ:{' '}
                     {v.consentForContact ? 'ยินยอมแล้ว' : 'ยังไม่ให้เบอร์'}
                   </div>
                 </div>
@@ -317,6 +326,8 @@ export function PastoralCareTab({
                     </button>
                   )
                 )}
+              </div>
+              {notice(v.id)}
               </div>
             ))}
           </div>

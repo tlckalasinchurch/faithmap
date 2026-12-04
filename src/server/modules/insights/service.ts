@@ -24,6 +24,8 @@ import {
 import { deliverQueuedLineDispatches, dispatchNotification } from '../notifications/service';
 import type { ActorContext } from '../identity/service';
 import { ensureActiveReportingPeriod } from '../reporting/service';
+import { isBriefDue } from '../time/bangkok';
+import { thaiLabel } from '@/lib/thai-labels';
 
 export interface CanonicalMetrics {
   activeBodies: number;
@@ -45,7 +47,8 @@ export async function getDashboardOverview(
   db: FaithMapDb,
   actor: ActorContext,
   requestedPeriodId?: string,
-  filterBodyId?: string
+  filterBodyId?: string,
+  now: Date = new Date()
 ) {
   await ensureActiveReportingPeriod(db);
 
@@ -151,6 +154,7 @@ export async function getDashboardOverview(
 
   return {
     selectedPeriod,
+    briefDue: isBriefDue(now, selectedPeriod.briefScheduledAt),
     periods,
     metrics,
     bodyBreakdown,
@@ -184,7 +188,7 @@ export async function generateMeetingBriefForPeriod(
   // DEC-01: the brief is made at the scheduled time (Sunday 20:30 ICT). It is immutable,
   // so an early brief would replace the official one with an incomplete one.
   const asOf = options.now ?? new Date();
-  if (asOf.getTime() < period.briefScheduledAt.getTime()) {
+  if (!isBriefDue(asOf, period.briefScheduledAt)) {
     throw new AppError(
       409,
       'BRIEF_TOO_EARLY',
@@ -229,7 +233,7 @@ export async function generateMeetingBriefForPeriod(
     .filter((r) => r.isBlocked)
     .map((r) => {
       const snap = snapshots.find((s) => s.groupId === r.groupId);
-      return `${snap?.groupNameSnapshot ?? r.groupId}: ${r.blockedReason}`;
+      return `${snap?.groupNameSnapshot ?? r.groupId}: ${thaiLabel(r.blockedReason ?? '')}`;
     });
 
   const prayerThemes = nonDraftReports
@@ -294,7 +298,7 @@ export async function generateMeetingBriefForPeriod(
     section9PrayerAndCareThemes: prayerThemes.length > 0 ? prayerThemes : [NO_PRAYER_THEMES],
     section10ActionDecisions: [
       ...(blockedItems.length > 0
-        ? [`เร่งแก้ปัญหา Blocked Workflow (${blockedItems.length} กลุ่ม) ในระดับผู้ดูแลระบบ`]
+        ? [`ให้ผู้ดูแลระบบเร่งแก้รายงานที่ติดปัญหาส่งต่อ (${blockedItems.length} กลุ่ม)`]
         : []),
       ...(missingGroups.length > 0
         ? [`ติดตามรายงานที่ยังไม่ส่ง ${missingGroups.length} กลุ่ม`]
@@ -495,7 +499,7 @@ export async function exportScopedCsvData(
     const unmasked = canViewUnmaskedGroupPii(actor, grp?.id, grp?.bodyId);
     return [
       grp?.nameTh ?? '-',
-      maskDisplayPiiName(v.fullName, v.nickname || 'ผู้เยี่ยม', unmasked),
+      maskDisplayPiiName(v.fullName, v.nickname || 'ผู้เยี่ยม', unmasked, 'ผู้เยี่ยม'),
       unmasked ? v.phoneE164 ?? '' : maskPhoneNumber(v.phoneE164) ?? '',
       v.consentForContact,
       v.visitCount,

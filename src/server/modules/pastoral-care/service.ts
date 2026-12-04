@@ -68,7 +68,7 @@ export async function listScopedMembers(
         bodyId: grp.bodyId,
         membershipRole: gm.membershipRole,
         fullName: maskDisplayPiiName(m.fullName, m.displayName, unmasked),
-        displayName: m.displayName,
+        displayName: maskDisplayPiiName(m.displayName, m.displayName, unmasked),
         phone: unmasked ? m.phoneE164 : maskPhoneNumber(m.phoneE164),
         email: unmasked ? m.email : null,
         lineUserId: unmasked ? m.lineUserId : null,
@@ -208,7 +208,7 @@ export async function registerVisitor(
     throw new AppError(
       400,
       'VISITOR_CONSENT_REQUIRED',
-      'ต้องได้รับความยินยอมให้ติดต่อกลับ (PDPA Consent) ก่อนบันทึกเบอร์โทรศัพท์หรือ LINE ของผู้เยี่ยม (DEC-10)'
+      'ต้องได้รับความยินยอมให้ติดต่อกลับ ก่อนบันทึกเบอร์โทรศัพท์หรือ LINE ของผู้เยี่ยม'
     );
   }
 
@@ -311,8 +311,8 @@ export async function listScopedVisitors(
       const unmasked = canViewUnmaskedGroupPii(actor, grp?.id, grp?.bodyId);
       return {
         id: v.id,
-        fullName: maskDisplayPiiName(v.fullName, v.nickname || 'ผู้เยี่ยม', unmasked),
-        nickname: v.nickname,
+        fullName: maskDisplayPiiName(v.fullName, v.nickname || 'ผู้เยี่ยม', unmasked, 'ผู้เยี่ยม'),
+        nickname: unmasked ? v.nickname : null,
         phone: unmasked ? v.phoneE164 : maskPhoneNumber(v.phoneE164),
         lineUserId: unmasked ? v.lineUserId : null,
         consentForContact: v.consentForContact,

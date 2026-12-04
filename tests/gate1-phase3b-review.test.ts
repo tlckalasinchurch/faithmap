@@ -314,9 +314,9 @@ describe('Gate 1: an account with no organizational scope cannot read internal r
       const leader = await actorFor(rt, SEED_IDS.users.leaderNongkung);
       const forLeader = await listTeamFieldPoints(rt.db, leader);
       expect(forLeader.length).toBeGreaterThan(0);
-      expect(forLeader.every((p) => !p.phone || p.phone.startsWith('***'))).toBe(true);
+      expect(forLeader.every((p) => !p.phone || !/\d/.test(p.phone))).toBe(true);
       const forAdmin = await listTeamFieldPoints(rt.db, admin);
-      expect(forAdmin.some((p) => p.phone && !p.phone.startsWith('***'))).toBe(true);
+      expect(forAdmin.some((p) => p.phone && /\d/.test(p.phone))).toBe(true);
     });
   });
 

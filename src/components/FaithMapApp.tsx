@@ -24,6 +24,7 @@ import { AppSidebar } from './shell/AppSidebar';
 import { BottomNav } from './shell/BottomNav';
 import { NotificationDrawer } from './shell/NotificationDrawer';
 import { buildNavItems, resolveTab, type TabId } from './shell/nav';
+import type { QueueFilter } from '@/lib/approval-queue';
 
 /** One line under the person's name in the sidebar: what they are responsible for, in plain Thai. */
 function describeRole(actor: ActorPayload): string {
@@ -57,7 +58,9 @@ export function FaithMapApp() {
     return window.sessionStorage.getItem('fm_manual_login') === '1';
   });
 
-  const navigateTab = useCallback((tab: string) => {
+  const [queueFilter, setQueueFilter] = useState<QueueFilter>('mine');
+  const navigateTab = useCallback((tab: string, filter: QueueFilter = 'mine') => {
+    setQueueFilter(filter);
     setActiveTab(tab);
     if (typeof window !== 'undefined') {
       const url = new URL(window.location.href);
@@ -338,7 +341,10 @@ export function FaithMapApp() {
 
         {tab === 'approvals' && (
           <ApprovalQueueTab
+            key={queueFilter}
+            initialFilter={queueFilter}
             workspace={workspace}
+            onOpenGovernance={() => navigateTab('governance')}
             onRefresh={() => loadApp()}
             onOpenReportForGroup={(gid) => {
               setReportTargetGroupId(gid);

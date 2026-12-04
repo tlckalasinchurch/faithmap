@@ -176,7 +176,7 @@ export function GovernanceTab({
                   className="fm-input w-full font-bold"
                 >
                   <option value="group">ระดับกลุ่มพันธกิจบ้าน</option>
-                  {isAdmin && <option value="body">ระดับบอดี้ (Body Leader)</option>}
+                  {isAdmin && <option value="body">ระดับบอดี้</option>}
                 </select>
               </label>
 
@@ -509,7 +509,7 @@ export function GovernanceTab({
                     <span className="rounded bg-fm-accent-soft px-1.5 py-0.5 text-fm-ink">
                       {thaiLabel(log.outcome)}
                     </span>{' '}
-                    {log.action} · {log.targetType}
+                    {thaiLabel(log.action)} · {thaiLabel(log.targetType)}
                   </div>
                   <div className="mt-1 font-medium text-fm-ink-secondary">
                     {new Date(log.createdAt).toLocaleString('th-TH')}{' '}

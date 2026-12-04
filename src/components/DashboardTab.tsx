@@ -15,6 +15,7 @@ import { StatusBadge } from './StatusBadge';
 import { BriefingView } from './briefing/BriefingView';
 import { PeriodSelect } from './shell/AppHeader';
 import { buildBriefing } from '@/lib/briefing';
+import type { QueueFilter } from '@/lib/approval-queue';
 
 export function DashboardTab({
   workspace,
@@ -27,7 +28,7 @@ export function DashboardTab({
   workspace: WorkspacePayload;
   selectedPeriodId: string;
   onSelectPeriod: (periodId: string) => void;
-  onNavigateTab: (tab: string) => void;
+  onNavigateTab: (tab: string, queueFilter?: QueueFilter) => void;
   onOpenGroupReport: (groupId: string) => void;
   /** True when this person's menu offers the screen, so a briefing item never links to a screen they lack. */
   canOpenTab: (tab: string) => boolean;
@@ -49,7 +50,7 @@ export function DashboardTab({
           canOpen={(target) => canOpenTab(target.tab)}
           onOpen={(target, groupId) => {
             if (target.tab === 'report' && groupId) onOpenGroupReport(groupId);
-            else onNavigateTab(target.tab);
+            else onNavigateTab(target.tab, target.filter);
           }}
         />
       </div>
@@ -161,13 +162,15 @@ export function DashboardTab({
             <h2 className="font-display text-2xl font-semibold text-fm-ink">
               รายชื่อกลุ่มบ้านทั้งหมด ({workspace.groups.length})
             </h2>
-            <button
-              type="button"
-              onClick={() => onNavigateTab('map')}
-              className="fm-btn fm-btn-secondary min-h-[48px] px-3.5 py-1.5 text-base"
-            >
-              ดูแผนที่
-            </button>
+            {canOpenTab('map') && (
+              <button
+                type="button"
+                onClick={() => onNavigateTab('map')}
+                className="fm-btn fm-btn-secondary min-h-[48px] px-3.5 py-1.5 text-base"
+              >
+                ดูแผนที่
+              </button>
+            )}
           </div>
 
           <div className="divide-y divide-fm-border">

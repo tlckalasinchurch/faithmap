@@ -1,6 +1,7 @@
 'use client';
 
 import { thaiLabel } from '@/lib/thai-labels';
+import { waitingText } from '@/lib/approval-queue';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createRetryKeyKeeper } from '@/lib/idempotency';
 import { apiRequest } from '@/lib/api-client';
@@ -306,6 +307,9 @@ function ReportEditor({
           <div className="space-y-2">
             <StatusBadge status={status} isBlocked={report?.isBlocked} isLate={listItem?.isLate} />
             {!caps.canEdit && <p className="text-lg">{MINI_STATUS_TH[status] ?? status}</p>}
+            {!caps.canEdit && listItem && waitingText(listItem.workflow) && (
+              <p className="text-lg font-semibold text-fm-ink">{waitingText(listItem.workflow)}</p>
+            )}
           </div>
           {!caps.canEdit && status === 'needs_revision' && report?.revisionReason && (
             <Notice tone="warn">ส่งกลับให้แก้ไข เหตุผล: {report.revisionReason}</Notice>

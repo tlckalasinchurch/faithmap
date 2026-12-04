@@ -276,8 +276,8 @@ export function DataIngestionTab({
       if (res?.batch) {
         setStatusMsg(
           res.idempotentHit
-            ? `พบ Batch เดิมในระบบแล้ว (${res.batch.batchCode}) — ไม่นำเข้าซ้ำ`
-            : `นำเข้าสู่พื้นที่พักข้อมูล (Staging) สำเร็จ: ${res.batch.batchCode}`
+            ? `พบชุดข้อมูลเดิมในระบบแล้ว (${res.batch.batchCode}) — ไม่นำเข้าซ้ำ`
+            : `นำเข้าสู่พื้นที่พักข้อมูลสำเร็จ: ${res.batch.batchCode}`
         );
         await loadOverview();
       }
@@ -335,14 +335,14 @@ export function DataIngestionTab({
 
   async function handleRollback(batchId: string) {
     const res = await postIngestion(
-      { action: 'rollback', batchId, reason: 'Rollback จากหน้าตรวจสอบข้อมูล' },
+      { action: 'rollback', batchId, reason: 'ยกเลิกจากหน้าตรวจสอบข้อมูล' },
       `rollback-${batchId}`
     );
     if (res?.batch) {
       setStatusMsg(
         res.archivedInsteadOfDeleted
           ? 'เก็บถาวร (Archive) กลุ่มที่มีรายงานแล้วแทนการลบ เพื่อรักษารายงานย้อนหลัง'
-          : 'ยกเลิก Batch (Rollback) เรียบร้อยแล้ว'
+          : 'ยกเลิกชุดข้อมูลนำเข้าเรียบร้อยแล้ว'
       );
       await loadOverview();
       await onRefreshWorkspace();
@@ -816,7 +816,7 @@ export function DataIngestionTab({
 
           <div className="fm-panel p-6">
             <h2 className="font-display text-xl font-semibold text-fm-ink">
-              ผูกบัญชีผู้ดูแลที่ยังไม่มี User ({overview?.unlinkedStewards.length ?? 0})
+              ผูกบัญชีผู้ดูแลที่ยังไม่มีบัญชีผู้ใช้ ({overview?.unlinkedStewards.length ?? 0})
             </h2>
             <p className="mt-1 text-base text-fm-ink-muted">
               ผู้ดูแลที่นำเข้าจากรายชื่อจริงสามารถมีบทบาทได้ก่อนมีบัญชีผู้ใช้ และผูกกับ User เมื่อพร้อมเข้าสู่ระบบ

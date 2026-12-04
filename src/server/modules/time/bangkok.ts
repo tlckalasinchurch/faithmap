@@ -102,6 +102,11 @@ export function isPastDeadline(now: Date, deadlineAt: Date): boolean {
   return now.getTime() > deadlineAt.getTime();
 }
 
+/** DEC-01: the Meeting Brief may be made from the scheduled time (Sunday 20:30 ICT) onwards. */
+export function isBriefDue(now: Date, briefScheduledAt: Date): boolean {
+  return now.getTime() >= briefScheduledAt.getTime();
+}
+
 export function formatThaiDateTime(date: Date | string | null | undefined): string {
   if (!date) return '-';
   const d = typeof date === 'string' ? new Date(date) : date;

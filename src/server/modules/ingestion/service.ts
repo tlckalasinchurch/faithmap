@@ -269,7 +269,7 @@ export async function stageImportBatch(
   actor: ActorContext,
   payload: ImportBatchPayload
 ) {
-  assertAdminOnly(actor, 'เฉพาะผู้ดูแลระบบเท่านั้นที่สามารถนำเข้าข้อมูลสู่ Staging ได้');
+  assertAdminOnly(actor, 'เฉพาะผู้ดูแลระบบเท่านั้นที่สามารถนำเข้าข้อมูลสู่พื้นที่พักข้อมูลได้');
   const preview = previewImportPayload(payload);
 
   const [existing] = await db
@@ -783,7 +783,7 @@ async function assertCanDecideIssue(
     }
     return;
   }
-  throw new AppError(403, 'ADMIN_REQUIRED', 'เฉพาะผู้ดูแลระบบเท่านั้นที่อนุมัติรายการ Staging ได้');
+  throw new AppError(403, 'ADMIN_REQUIRED', 'เฉพาะผู้ดูแลระบบเท่านั้นที่อนุมัติรายการในพื้นที่พักข้อมูลได้');
 }
 
 /**
@@ -953,7 +953,7 @@ export async function confirmCandidateLocation(
         throw new AppError(403, 'SCOPE_FORBIDDEN', 'ไม่มีสิทธิ์ยืนยันพิกัดนอกบอดี้ของตนเอง');
       }
     } else {
-      throw new AppError(403, 'ADMIN_REQUIRED', 'เฉพาะผู้ดูแลระบบเท่านั้นที่ยืนยันพิกัดใน Staging ได้');
+      throw new AppError(403, 'ADMIN_REQUIRED', 'เฉพาะผู้ดูแลระบบเท่านั้นที่ยืนยันพิกัดในพื้นที่พักข้อมูลได้');
     }
   }
 
@@ -1211,12 +1211,12 @@ export async function promoteStagingBatch(
   actor: ActorContext,
   batchId: string
 ) {
-  assertAdminOnly(actor, 'เฉพาะผู้ดูแลระบบเท่านั้นที่สามารถ Promote ข้อมูลเข้าสู่ระบบหลักได้');
+  assertAdminOnly(actor, 'เฉพาะผู้ดูแลระบบเท่านั้นที่สามารถย้ายข้อมูลเข้าทะเบียนจริงได้');
 
   const [batch] = await db.select().from(importBatches).where(eq(importBatches.id, batchId));
-  if (!batch) throw new AppError(404, 'BATCH_NOT_FOUND', 'ไม่พบ Import Batch ที่ระบุ');
+  if (!batch) throw new AppError(404, 'BATCH_NOT_FOUND', 'ไม่พบชุดข้อมูลนำเข้าที่ระบุ');
   if (batch.status === 'rolled_back') {
-    throw new AppError(409, 'BATCH_ROLLED_BACK', 'Batch นี้ถูก Rollback ไปแล้ว');
+    throw new AppError(409, 'BATCH_ROLLED_BACK', 'ชุดข้อมูลนี้ถูกยกเลิกไปแล้ว');
   }
 
   try {
@@ -1226,7 +1226,7 @@ export async function promoteStagingBatch(
       throw new AppError(
         409,
         'PROMOTION_CONFLICT',
-        'นำเข้าไม่สำเร็จ เพราะมีรหัสกลุ่มหรือรหัสสมาชิกซ้ำกับข้อมูลที่มีอยู่แล้ว ระบบยังไม่ได้บันทึกอะไรจาก Batch นี้'
+        'นำเข้าไม่สำเร็จ เพราะมีรหัสกลุ่มหรือรหัสสมาชิกซ้ำกับข้อมูลที่มีอยู่แล้ว ระบบยังไม่ได้บันทึกอะไรจากชุดข้อมูลนี้'
       );
     }
     throw err;
@@ -1540,10 +1540,10 @@ export async function rollbackImportBatch(
   batchId: string,
   reason: string
 ) {
-  assertAdminOnly(actor, 'เฉพาะผู้ดูแลระบบเท่านั้นที่สามารถ Rollback Import Batch ได้');
+  assertAdminOnly(actor, 'เฉพาะผู้ดูแลระบบเท่านั้นที่สามารถยกเลิกชุดข้อมูลนำเข้าได้');
 
   const [batch] = await db.select().from(importBatches).where(eq(importBatches.id, batchId));
-  if (!batch) throw new AppError(404, 'BATCH_NOT_FOUND', 'ไม่พบ Import Batch ที่ระบุ');
+  if (!batch) throw new AppError(404, 'BATCH_NOT_FOUND', 'ไม่พบชุดข้อมูลนำเข้าที่ระบุ');
 
   return db.transaction(async (tx) => {
     const tdb = tx as unknown as FaithMapDb;

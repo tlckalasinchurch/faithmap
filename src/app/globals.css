@@ -51,6 +51,15 @@ html {
   }
 }
 
+/* Below 768px a sticky header and a fixed bottom bar cover the edges: a focused control or a
+   scrolled-to message must stop clear of both. */
+@media (max-width: 767.98px) {
+  html {
+    scroll-padding-top: 5.5rem;
+    scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+  }
+}
+
 body {
   background-color: var(--fm-canvas);
   color: var(--fm-ink);

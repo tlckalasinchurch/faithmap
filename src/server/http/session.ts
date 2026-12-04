@@ -86,7 +86,7 @@ export async function requireAuth(
   ) {
     const csrfHeader = req.headers.get('x-faithmap-csrf');
     if (!csrfHeader || !actor.csrfTokenHash || hashSessionToken(csrfHeader) !== actor.csrfTokenHash) {
-      throw new AppError(403, 'CSRF_MISMATCH', 'โทเคนยืนยันคำขอ (CSRF) ไม่ถูกต้อง กรุณารีเฟรชหน้าจอ');
+      throw new AppError(403, 'CSRF_MISMATCH', 'ยืนยันคำขอไม่สำเร็จ กรุณาโหลดหน้าจอใหม่แล้วลองอีกครั้ง');
     }
   }
 

@@ -376,7 +376,7 @@ export async function assignLeadershipRole(
       throw new AppError(
         403,
         'ADMIN_REQUIRED',
-        'เฉพาะผู้ดูแลระบบเท่านั้นที่สามารถแต่งตั้งหัวหน้าบอดี้ (Body Leader) ได้'
+        'เฉพาะผู้ดูแลระบบเท่านั้นที่สามารถแต่งตั้งหัวหน้าบอดี้ได้'
       );
     }
     if (!input.bodyId || input.roleType !== 'body_leader') {
@@ -403,7 +403,7 @@ export async function assignLeadershipRole(
       throw new AppError(
         403,
         'ADMIN_REQUIRED',
-        'เฉพาะผู้ดูแลระบบเท่านั้นที่มอบหมายบทบาท "ผู้ได้รับมอบหมายอื่น" ได้ (DEC-09)'
+        'เฉพาะผู้ดูแลระบบเท่านั้นที่มอบหมายบทบาท "ผู้ได้รับมอบหมายอื่น" ได้'
       );
     }
   }
@@ -417,7 +417,7 @@ export async function assignLeadershipRole(
     throw new AppError(
       400,
       'USER_NOT_USABLE',
-      'ไม่สามารถมอบหมายบัญชีที่ยังไม่เปิดใช้งานหรือถูกระงับสิทธิ์ (ต้อง active และมีวิธีเข้าสู่ระบบ)'
+      'ไม่สามารถมอบหมายบัญชีที่ยังไม่เปิดใช้งานหรือถูกระงับสิทธิ์ (ต้องเป็นบัญชีที่ใช้งานอยู่และมีวิธีเข้าสู่ระบบ)'
     );
   }
 

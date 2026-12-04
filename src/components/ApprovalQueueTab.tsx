@@ -2,7 +2,7 @@
 
 import { thaiLabel } from '@/lib/thai-labels';
 import { PageHeader } from './ui/PageHeader';
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
   CheckCircle2,
   EyeOff,
@@ -13,43 +13,38 @@ import {
 import { apiRequest } from '@/lib/api-client';
 import { Notice } from './ui/Notice';
 import { formatPeriodLabel } from '@/lib/period-label';
+import { QUEUE_FILTERS, matchesQueueFilter, waitingText, type QueueFilter } from '@/lib/approval-queue';
+import { ConfirmDialog } from './ConfirmDialog';
 import type { ReportQueueItem, WorkspacePayload } from '@/lib/types';
 import { StatusBadge } from './StatusBadge';
 
 export function ApprovalQueueTab({
   workspace,
+  initialFilter = 'mine',
   onRefresh,
   onOpenReportForGroup,
+  onOpenGovernance,
 }: {
   workspace: WorkspacePayload;
+  initialFilter?: QueueFilter;
   onRefresh: () => Promise<void>;
   onOpenReportForGroup: (groupId: string) => void;
+  onOpenGovernance: () => void;
 }) {
   const [notesById, setNotesById] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [banner, setBanner] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'PENDING' | 'BLOCKED' | 'APPROVED'>('ALL');
+  const [results, setResults] = useState<Record<string, { type: 'ok' | 'err'; text: string }>>({});
+  const [statusFilter, setStatusFilter] = useState<QueueFilter>(initialFilter);
+  // A report just acted on stays in view, so its result is read where the button was pressed.
+  const [actedIds, setActedIds] = useState<ReadonlySet<string>>(new Set());
   const [reasonErrorId, setReasonErrorId] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<ReportQueueItem | null>(null);
+  const closeConfirm = useCallback(() => setConfirming(null), []);
   const noteInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
-  const filteredReports = workspace.reports.filter((r) => {
-    if (statusFilter === 'PENDING') {
-      return ['submitted', 'under_review'].includes(r.status) && !r.isBlocked;
-    }
-    if (statusFilter === 'BLOCKED') {
-      return r.isBlocked || r.status === 'needs_revision';
-    }
-    if (statusFilter === 'APPROVED') {
-      return r.status === 'approved';
-    }
-    return true;
-  });
-
-  const actor = workspace.actor;
-  const supervisorGroups = new Set(actor.supervisorGroupIds);
-  const bodyLeaderBodies = new Set(actor.bodyLeaderBodyIds);
-  const isAdmin =
-    actor.user.systemRole === 'admin' || actor.user.systemRole === 'super_admin';
+  const filteredReports = workspace.reports.filter(
+    (r) => actedIds.has(r.id) || matchesQueueFilter(r, statusFilter)
+  );
 
   async function runAction(
     report: ReportQueueItem,
@@ -57,22 +52,60 @@ export function ApprovalQueueTab({
     successMsg: string
   ) {
     setBusyId(report.id);
-    setBanner(null);
+    setResults(({ [report.id]: _old, ...rest }) => rest);
+    setActedIds((prev) => new Set(prev).add(report.id));
     try {
       await apiRequest('/api/v1/reports', {
         method: 'POST',
         body,
       });
-      setBanner({ type: 'ok', text: successMsg });
+      setResults((prev) => ({ ...prev, [report.id]: { type: 'ok', text: successMsg } }));
+      setNotesById((prev) => ({ ...prev, [report.id]: '' }));
       await onRefresh();
     } catch (err) {
-      setBanner({
-        type: 'err',
-        text: err instanceof Error ? err.message : 'ดำเนินการไม่สำเร็จ',
-      });
+      setResults((prev) => ({
+        ...prev,
+        [report.id]: { type: 'err', text: err instanceof Error ? err.message : 'ดำเนินการไม่สำเร็จ' },
+      }));
     } finally {
       setBusyId(null);
     }
+  }
+
+  /** Sending a report back needs a reason; say so beside the field instead of asking the server. */
+  function returnReport(report: ReportQueueItem, action: 'review' | 'approve') {
+    const reason = (notesById[report.id] ?? '').trim();
+    if (!reason) {
+      setReasonErrorId(report.id);
+      noteInputRefs.current[report.id]?.focus();
+      return;
+    }
+    void runAction(
+      report,
+      {
+        action,
+        reportId: report.id,
+        decision: 'request_revision',
+        notesOrReason: reason,
+        expectedVersion: report.version,
+      },
+      `ส่งกลับรายงาน ${report.groupName} ให้ผู้นำกลุ่มแก้ไขแล้ว`
+    );
+  }
+
+  function approve(report: ReportQueueItem) {
+    setConfirming(null);
+    void runAction(
+      report,
+      {
+        action: 'approve',
+        reportId: report.id,
+        decision: 'approve',
+        notesOrReason: (notesById[report.id] ?? '').trim() || 'อนุมัติ',
+        expectedVersion: report.version,
+      },
+      `อนุมัติรายงาน ${report.groupName} เรียบร้อยแล้ว`
+    );
   }
 
   return (
@@ -82,52 +115,44 @@ export function ApprovalQueueTab({
         description="เปิดรายงานที่รออยู่ อ่านแล้วกดผ่านหรือส่งกลับ หัวหน้าแคร์หรือผู้ประสานงานตรวจก่อน แล้วหัวหน้าบอดี้อนุมัติ"
       />
 
-      {banner && (
-        <Notice tone={banner.type === 'ok' ? 'success' : 'error'}>{banner.text}</Notice>
-      )}
-
       <div className="flex flex-wrap items-center gap-2">
-        {[
-          { id: 'ALL' as const, label: `ทั้งหมด (${workspace.reports.length})` },
-          { id: 'PENDING' as const, label: 'รอตรวจ / รออนุมัติ' },
-          { id: 'BLOCKED' as const, label: 'ติดขัด / ขอแก้ไข' },
-          { id: 'APPROVED' as const, label: 'อนุมัติแล้ว' },
-        ].map((f) => (
-          <button
-            key={f.id}
-            type="button"
-            onClick={() => setStatusFilter(f.id)}
-            aria-pressed={statusFilter === f.id}
-            className={`min-h-[48px] rounded-xl border border-fm-edge px-3.5 py-1.5 text-base font-semibold ${
-              statusFilter === f.id
-                ? 'bg-fm-accent-soft text-fm-ink'
-                : 'bg-fm-paper text-fm-ink'
-            }`}
-          >
-            {f.label}
-          </button>
-        ))}
+        {QUEUE_FILTERS.map((f) => {
+          const count = workspace.reports.filter((r) => matchesQueueFilter(r, f.id)).length;
+          return (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => {
+                setStatusFilter(f.id);
+                setActedIds(new Set());
+                setResults({});
+              }}
+              aria-pressed={statusFilter === f.id}
+              className={`min-h-[48px] rounded-xl border border-fm-edge px-3.5 py-1.5 text-base font-semibold text-fm-ink ${
+                statusFilter === f.id ? 'bg-fm-accent-soft' : 'bg-fm-paper'
+              }`}
+            >
+              {f.label} ({count})
+            </button>
+          );
+        })}
       </div>
 
       <section className="fm-panel divide-y divide-fm-border overflow-hidden">
         {filteredReports.length === 0 ? (
           <p className="p-8 text-center text-base font-bold text-fm-ink">
-            ไม่มีรายงานในหมวดนี้
+            {statusFilter === 'mine'
+              ? 'ตอนนี้ไม่มีรายงานที่รอคุณดำเนินการ ดูรายงานอื่นได้จากปุ่มด้านบน'
+              : 'ไม่มีรายงานในหมวดนี้'}
           </p>
         ) : (
         filteredReports.map((report) => {
-          const canReview =
-            supervisorGroups.has(report.groupId) &&
-            !report.isDraftHidden &&
-            !report.isBlocked &&
-            ['submitted', 'under_review'].includes(report.status);
-          const isSelfSubmitter = report.submittedByUserId === actor.user.id;
-          const canApproveRole =
-            (report.bodyId ? bodyLeaderBodies.has(report.bodyId) : false) &&
-            !report.isDraftHidden &&
-            ['submitted', 'under_review'].includes(report.status);
-
+          const w = report.workflow;
           const noteText = notesById[report.id] ?? '';
+          const canWrite = w.canForward || w.canReview || w.canReturn;
+          const waiting = waitingText(w);
+          const result = results[report.id];
+          const noteId = `fm-note-${report.id}`;
 
           return (
             <article key={report.id} className="bg-white p-6">
@@ -162,6 +187,8 @@ export function ApprovalQueueTab({
                   )}
                 </div>
               </div>
+
+              {waiting && <p className="mt-3 text-lg font-semibold text-fm-ink">{waiting}</p>}
 
               {report.isDraftHidden ? (
                 <div className="mt-4 flex items-center gap-3 rounded-xl border border-fm-edge bg-fm-paper-tint p-4 text-base font-bold text-fm-ink">
@@ -209,11 +236,16 @@ export function ApprovalQueueTab({
                       <strong className="font-semibold">คำอธิษฐาน:</strong> {report.prayerRequests}
                     </p>
                   )}
-                  {report.revisionReason && (
-                    <p className="rounded-xl border border-fm-edge bg-fm-warn-soft p-3 text-base font-bold text-fm-ink">
-                      <strong>เหตุผลส่งกลับแก้ไข:</strong> {report.revisionReason}
-                    </p>
-                  )}
+                  {report.revisionReason &&
+                    (report.status === 'needs_revision' ? (
+                      <p className="rounded-xl border border-fm-edge bg-fm-warn-soft p-3 text-base font-bold text-fm-ink">
+                        <strong>เหตุผลส่งกลับแก้ไข:</strong> {report.revisionReason}
+                      </p>
+                    ) : (
+                      <p className="text-base text-fm-ink-muted">
+                        ประวัติ: เคยส่งกลับแก้ไขด้วยเหตุผล “{report.revisionReason}” (แก้และส่งใหม่แล้ว)
+                      </p>
+                    ))}
                   {report.isBlocked && (
                     <div className="flex items-start gap-2.5 rounded-xl border border-fm-edge bg-fm-danger-soft p-3.5 text-base font-bold text-fm-danger-ink">
                       <ShieldAlert
@@ -221,157 +253,123 @@ export function ApprovalQueueTab({
                         aria-hidden="true"
                       />
                       <div>
-                        <strong>ติดปัญหาส่งต่อ:</strong> {thaiLabel(report.blockedReason ?? '')} —
-                        ต้องแก้ปัญหาหัวหน้าบอดี้ก่อนจึงจะปลดล็อกได้
+                        <strong>ติดปัญหาส่งต่อ:</strong> {thaiLabel(report.blockedReason ?? '')}
                       </div>
                     </div>
                   )}
                 </div>
               )}
 
-              {(canReview || canApproveRole || (isAdmin && report.isBlocked)) && (
-                <div className="mt-4 space-y-3 border-t border-fm-border pt-4">
-                  <input
-                    ref={(el) => {
-                      noteInputRefs.current[report.id] = el;
-                    }}
-                    type="text"
-                    aria-label="หมายเหตุการตรวจทาน หรือเหตุผลที่ส่งกลับ"
-                    value={noteText}
-                    onChange={(e) => {
-                      setReasonErrorId((prev) => (prev === report.id ? null : prev));
-                      setNotesById((prev) => ({ ...prev, [report.id]: e.target.value }));
-                    }}
-                    placeholder="หมายเหตุการตรวจทาน / เหตุผลในการส่งกลับขอแก้ไข…"
-                    className={`fm-input w-full ${
-                      reasonErrorId === report.id ? 'border-fm-danger ring-2 ring-fm-danger' : ''
-                    }`}
-                  />
-                  {reasonErrorId === report.id && (
-                    <p className="text-base font-semibold text-fm-danger">
-                      กรุณาระบุเหตุผลในการส่งกลับขอแก้ไขก่อนกดปุ่มนี้
-                    </p>
+              <div className="mt-4 space-y-3 border-t border-fm-border pt-4">
+                {w.selfSubmitted && (
+                  <p className="text-base font-semibold text-fm-danger-ink">
+                    ผู้ส่งรายงานตรวจหรืออนุมัติรายงานของตนเองไม่ได้
+                  </p>
+                )}
+                {w.canReturn && !w.canApprove && (
+                  <p className="text-base text-fm-ink-secondary">
+                    ปุ่มอนุมัติจะขึ้นเมื่อผ่านการตรวจทานแล้ว ระหว่างนี้ยังส่งกลับให้แก้ไขได้
+                  </p>
+                )}
+
+                {canWrite && (
+                  <div>
+                    <label htmlFor={noteId} className="mb-1.5 block text-lg font-semibold text-fm-ink">
+                      หมายเหตุ หรือเหตุผลที่ส่งกลับ (ต้องกรอกเมื่อส่งกลับ)
+                    </label>
+                    <input
+                      id={noteId}
+                      ref={(el) => {
+                        noteInputRefs.current[report.id] = el;
+                      }}
+                      type="text"
+                      value={noteText}
+                      aria-invalid={reasonErrorId === report.id}
+                      aria-describedby={reasonErrorId === report.id ? `${noteId}-error` : undefined}
+                      onChange={(e) => {
+                        setReasonErrorId((prev) => (prev === report.id ? null : prev));
+                        setNotesById((prev) => ({ ...prev, [report.id]: e.target.value }));
+                      }}
+                      className={`fm-input w-full ${
+                        reasonErrorId === report.id ? 'border-fm-danger ring-2 ring-fm-danger' : ''
+                      }`}
+                    />
+                    {reasonErrorId === report.id && (
+                      <p id={`${noteId}-error`} role="alert" className="mt-1 text-base font-semibold text-fm-danger">
+                        กรุณาระบุเหตุผลก่อนกดส่งกลับ
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {w.unblock && (
+                  <p className="text-base font-semibold text-fm-ink">
+                    {w.unblock.ready
+                      ? 'หัวหน้าบอดี้พร้อมอนุมัติแล้ว กดปลดล็อกเพื่อส่งต่อ'
+                      : report.blockedReason === 'PENDING_BODY_ASSIGNMENT' || w.unblock.reason === 'PENDING_BODY_ASSIGNMENT'
+                        ? 'ยังปลดล็อกไม่ได้: รายงานนี้ยังไม่ได้ผูกกับบอดี้ กรุณาจัดกลุ่มเข้าบอดี้ก่อน'
+                        : `ยังปลดล็อกไม่ได้: ${thaiLabel(w.unblock.reason ?? '')} กรุณามอบหมายหัวหน้าบอดี้ที่บัญชีใช้งานได้และไม่ใช่ผู้ส่งรายงานก่อน`}
+                  </p>
+                )}
+
+                <div className="flex flex-wrap gap-2.5">
+                  {w.canForward && (
+                    <button
+                      type="button"
+                      disabled={busyId === report.id}
+                      onClick={() =>
+                        runAction(
+                          report,
+                          {
+                            action: 'review',
+                            reportId: report.id,
+                            decision: 'forward',
+                            notesOrReason: noteText.trim() || 'ตรวจทานถูกต้อง',
+                            expectedVersion: report.version,
+                          },
+                          `ตรวจทานรายงาน ${report.groupName} และส่งต่อหัวหน้าบอดี้แล้ว`
+                        )
+                      }
+                      className="fm-btn fm-btn-primary text-base"
+                    >
+                      <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+                      <span>ผ่านการตรวจทาน → ส่งต่อหัวหน้าบอดี้</span>
+                    </button>
                   )}
-
-                  <div className="flex flex-wrap gap-2.5">
-                    {canReview && (
-                      <>
-                        <button
-                          type="button"
-                          disabled={busyId === report.id}
-                          onClick={() =>
-                            runAction(
-                              report,
-                              {
-                                action: 'review',
-                                reportId: report.id,
-                                decision: 'forward',
-                                notesOrReason: noteText || 'ตรวจทานถูกต้อง',
-                                expectedVersion: report.version,
-                              },
-                              `ตรวจทานรายงาน ${report.groupName} และส่งต่อหัวหน้าบอดี้แล้ว`
-                            )
-                          }
-                          className="fm-btn fm-btn-secondary text-base"
-                        >
-                          <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-                          <span>ผ่านการตรวจทาน → ส่งต่อหัวหน้าบอดี้</span>
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busyId === report.id}
-                          onClick={() => {
-                            if (!noteText.trim()) {
-                              setReasonErrorId(report.id);
-                              noteInputRefs.current[report.id]?.focus();
-                              return;
-                            }
-                            void runAction(
-                              report,
-                              {
-                                action: 'review',
-                                reportId: report.id,
-                                decision: 'request_revision',
-                                notesOrReason: noteText.trim(),
-                                expectedVersion: report.version,
-                              },
-                              `ส่งกลับรายงาน ${report.groupName} ให้ผู้นำกลุ่มแก้ไขแล้ว`
-                            );
-                          }}
-                          className="fm-btn bg-fm-warn text-base text-fm-ink"
-                        >
-                          <RotateCcw className="h-5 w-5" aria-hidden="true" />
-                          <span>ส่งกลับขอแก้ไข</span>
-                        </button>
-                      </>
-                    )}
-
-                    {canApproveRole && (
-                      <>
-                        {isSelfSubmitter ? (
-                          <span className="inline-flex min-h-[48px] items-center rounded-xl border border-fm-edge bg-fm-danger-soft px-4 text-base font-semibold text-fm-danger-ink">
-                            ผู้ส่งรายงานไม่สามารถอนุมัติรายงานของตนเองได้
-                          </span>
-                        ) : (
-                          <>
-                            <button
-                              type="button"
-                              disabled={busyId === report.id || report.isBlocked}
-                              onClick={() =>
-                                runAction(
-                                  report,
-                                  {
-                                    action: 'approve',
-                                    reportId: report.id,
-                                    decision: 'approve',
-                                    notesOrReason: noteText || 'อนุมัติ',
-                                    expectedVersion: report.version,
-                                  },
-                                  `อนุมัติรายงาน ${report.groupName} เรียบร้อยแล้ว`
-                                )
-                              }
-                              className="fm-btn fm-btn-primary text-base"
-                            >
-                              <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-                              <span>อนุมัติรายงาน</span>
-                            </button>
-                            <button
-                              type="button"
-                              disabled={busyId === report.id || report.isBlocked}
-                              onClick={() =>
-                                runAction(
-                                  report,
-                                  {
-                                    action: 'approve',
-                                    reportId: report.id,
-                                    decision: 'request_revision',
-                                    notesOrReason: noteText,
-                                    expectedVersion: report.version,
-                                  },
-                                  `หัวหน้าบอดี้ส่งกลับ ${report.groupName} เพื่อแก้ไขแล้ว`
-                                )
-                              }
-                              className="fm-btn bg-fm-warn text-base text-fm-ink"
-                            >
-                              <RotateCcw className="h-5 w-5" aria-hidden="true" />
-                              <span>ส่งกลับแก้ไข</span>
-                            </button>
-                          </>
-                        )}
-                      </>
-                    )}
-
-                    {isAdmin && report.isBlocked && (
+                  {w.canApprove && (
+                    <button
+                      type="button"
+                      disabled={busyId === report.id}
+                      onClick={() => setConfirming(report)}
+                      className="fm-btn fm-btn-primary text-base"
+                    >
+                      <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+                      <span>อนุมัติรายงาน</span>
+                    </button>
+                  )}
+                  {(w.canReview || w.canReturn) && (
+                    <button
+                      type="button"
+                      disabled={busyId === report.id}
+                      onClick={() => returnReport(report, w.canReturn ? 'approve' : 'review')}
+                      className="fm-btn bg-fm-warn text-base text-fm-ink"
+                    >
+                      <RotateCcw className="h-5 w-5" aria-hidden="true" />
+                      <span>ส่งกลับขอแก้ไข</span>
+                    </button>
+                  )}
+                  {w.unblock && (
+                    <>
                       <button
                         type="button"
-                        disabled={busyId === report.id}
+                        disabled={busyId === report.id || !w.unblock.ready}
                         onClick={() =>
                           runAction(
                             report,
                             {
                               action: 'unblock',
                               reportId: report.id,
-                              notes: noteText || 'ผู้ดูแลระบบตรวจสอบความพร้อมบอดี้แล้ว',
+                              notes: 'ผู้ดูแลระบบตรวจสอบความพร้อมบอดี้แล้ว',
                             },
                             `ปลดล็อกรายงาน ${report.groupName} เรียบร้อยแล้ว`
                           )
@@ -381,22 +379,41 @@ export function ApprovalQueueTab({
                         <Unlock className="h-5 w-5" aria-hidden="true" />
                         <span>ปลดล็อกให้ส่งต่อได้</span>
                       </button>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => onOpenReportForGroup(report.groupId)}
-                      className="fm-btn fm-btn-secondary text-base"
-                    >
-                      <span>เปิดหน้าแบบฟอร์ม</span>
-                    </button>
-                  </div>
+                      {!w.unblock.ready && (
+                        <button type="button" onClick={onOpenGovernance} className="fm-btn fm-btn-secondary text-base">
+                          ไปหน้าองค์กรและสิทธิ์
+                        </button>
+                      )}
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => onOpenReportForGroup(report.groupId)}
+                    className="fm-btn fm-btn-secondary text-base"
+                  >
+                    <span>เปิดดูรายงานของกลุ่ม</span>
+                  </button>
                 </div>
-              )}
+
+                {result && (
+                  <Notice tone={result.type === 'ok' ? 'success' : 'error'}>{result.text}</Notice>
+                )}
+              </div>
             </article>
           );
         }))}
       </section>
+
+      {confirming && (
+        <ConfirmDialog
+          title={`อนุมัติรายงานของ ${confirming.groupName}`}
+          confirmLabel="ยืนยันอนุมัติรายงาน"
+          onCancel={closeConfirm}
+          onConfirm={() => approve(confirming)}
+        >
+          <p>อนุมัติแล้วจะย้อนกลับไม่ได้</p>
+        </ConfirmDialog>
+      )}
     </div>
   );
 }
