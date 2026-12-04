@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isoDate } from '@/server/http/fields';
 
 const text = (max: number) => z.string().trim().max(max);
 const optText = (max: number) => text(max).nullable().optional();
@@ -23,7 +24,7 @@ export const pastoralActionSchema = z.discriminatedUnion('action', [
     lineUserId: optText(64),
     consentForContact: z.boolean(),
     visitType: z.enum(['new_visitor', 'returning_visitor']).optional(),
-    visitedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    visitedOn: isoDate.optional(),
     weeklyReportId: z.string().uuid().nullable().optional(),
     notes: optText(2000),
     createFollowUp: z.boolean().optional(),

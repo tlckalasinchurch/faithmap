@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
 import type { FaithMapDb } from '@/server/db/client';
 import {
   followUpItems,
@@ -366,7 +366,7 @@ export async function convertVisitorToMember(
     const [createdMember] = await tdb
       .insert(members)
       .values({
-        memberCode: `MEM-KSN-${String(Date.now()).slice(-6)}`,
+        memberCode: newMemberCode(),
         fullName: visitor.fullName,
         displayName: visitor.nickname || visitor.fullName.split(' ')[0] || visitor.fullName,
         phoneE164: visitor.phoneE164,
@@ -383,10 +383,15 @@ export async function convertVisitorToMember(
       isActive: true,
     });
 
-    await tdb
+    // Claim the visitor only if still unconverted: a second request at the same time rolls back here.
+    const claimed = await tdb
       .update(visitors)
       .set({ convertedMemberId: createdMember!.id, updatedAt: new Date() })
-      .where(eq(visitors.id, visitor.id));
+      .where(and(eq(visitors.id, visitor.id), isNull(visitors.convertedMemberId)))
+      .returning({ id: visitors.id });
+    if (claimed.length === 0) {
+      throw new AppError(409, 'ALREADY_CONVERTED', 'ผู้เยี่ยมท่านนี้ได้โอนย้ายเป็นสมาชิกแล้ว');
+    }
 
     await recordSecurityAudit(tdb, {
       actorUserId: actor.user.id,

@@ -14,6 +14,7 @@ import {
   reportingPeriods,
 } from '@/server/db/schema';
 import { AppError, isUniqueViolation } from '../errors';
+import { thaiLabel } from '@/lib/thai-labels';
 import { recordSecurityAudit } from '../audit/service';
 import {
   isAdmin,
@@ -531,7 +532,7 @@ export async function assignLeadershipRole(
     await dispatchNotification(tdb, {
       userId: input.userId,
       category: 'assignment_changed',
-      title: `คุณได้รับมอบหมายบทบาท ${input.roleType}`,
+      title: `คุณได้รับมอบหมายบทบาท ${thaiLabel(input.roleType)}`,
       body: `${actor.user.displayName} ได้มอบหมายบทบาทให้คุณในระบบ FaithMap`,
       relatedEntityType: 'assignment',
       relatedEntityId: created!.id,

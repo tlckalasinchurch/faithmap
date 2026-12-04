@@ -8,6 +8,7 @@ const LABELS: Record<string, string> = {
   care_leader: 'หัวหน้าแคร์',
   coordinator: 'ผู้ประสานงาน',
   group_leader: 'ผู้นำกลุ่ม',
+  other_authorized: 'ผู้ได้รับมอบหมายอื่น',
   member: 'สมาชิก',
   visitor: 'ผู้เยี่ยม',
   regular_attendee: 'ผู้ร่วมประจำ',

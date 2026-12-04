@@ -157,26 +157,39 @@ export function FaithMapApp() {
   }
 
   async function handleLogout() {
+    setErrorMsg(null);
+    setMenuOpen(false);
+    try {
+      // DEC-06: draft backups hold prayer requests and care notes; drop them before signing out.
+      await clearAllOfflineDrafts();
+      await apiRequest('/api/v1/auth', {
+        method: 'POST',
+        body: { action: 'logout' },
+      });
+    } catch {
+      // The session is still open: say so, or the person may walk away from a signed-in device.
+      setErrorMsg('ออกจากระบบไม่สำเร็จ บัญชียังเข้าใช้งานอยู่ กรุณาตรวจอินเทอร์เน็ตแล้วกดออกจากระบบอีกครั้ง');
+      return;
+    }
     setManualLoginScreen(true);
     if (typeof window !== 'undefined') {
       window.sessionStorage.setItem('fm_manual_login', '1');
     }
-    // DEC-06: draft backups hold prayer requests and care notes; drop them before signing out.
-    await clearAllOfflineDrafts();
-    await apiRequest('/api/v1/auth', {
-      method: 'POST',
-      body: { action: 'logout' },
-    });
     setWorkspace(null);
     await loadApp(undefined, true);
   }
 
   async function handleMarkAllRead() {
-    await apiRequest('/api/v1/insights', {
-      method: 'POST',
-      body: { action: 'mark_all_notifications_read' },
-    });
-    await loadApp();
+    try {
+      await apiRequest('/api/v1/insights', {
+        method: 'POST',
+        body: { action: 'mark_all_notifications_read' },
+      });
+      await loadApp();
+    } catch (err) {
+      closeInbox(); // the message is on the page behind the drawer
+      setErrorMsg(err instanceof Error ? err.message : 'ทำเครื่องหมายว่าอ่านแล้วไม่สำเร็จ');
+    }
   }
 
   if (loading && !auth) {
@@ -189,11 +202,44 @@ export function FaithMapApp() {
     );
   }
 
-  if (!auth || !auth.authenticated || !workspace) {
+  // A failed load is not a sign-out: say what happened and offer another try, not the login form.
+  if (!auth || (auth.authenticated && !workspace)) {
+    return (
+      <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center gap-4 px-4 py-8">
+        {errorMsg ? (
+          <>
+            <Notice tone="error">{errorMsg}</Notice>
+            <button
+              type="button"
+              className="fm-btn fm-btn-primary w-full text-lg"
+              onClick={() => {
+                setLoading(true);
+                void loadApp();
+              }}
+              disabled={loading}
+            >
+              {loading ? 'กำลังโหลด…' : 'ลองใหม่อีกครั้ง'}
+            </button>
+            {auth && (
+              <button type="button" className="fm-btn fm-btn-secondary w-full text-lg" onClick={handleLogout}>
+                ออกจากระบบ
+              </button>
+            )}
+          </>
+        ) : (
+          <div role="status" className="fm-panel px-6 py-4 text-lg font-semibold text-fm-ink">
+            กำลังโหลดข้อมูล…
+          </div>
+        )}
+      </main>
+    );
+  }
+
+  if (!auth.authenticated || !workspace) {
     return (
       <LoginView
-        demoEnabled={auth?.demoEnabled ?? true}
-        demoAccounts={auth?.demoAccounts ?? []}
+        demoEnabled={auth.demoEnabled}
+        demoAccounts={auth.demoAccounts}
         onAuthenticated={async () => {
           setManualLoginScreen(false);
           setLoading(true);

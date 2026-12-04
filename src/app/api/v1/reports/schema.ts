@@ -1,4 +1,12 @@
 import { z } from 'zod';
+import { isoDate } from '@/server/http/fields';
+
+// Far above any real house group, and inside the integer column.
+const headcount = z.number().int().min(0).max(100_000);
+// numeric(12,2). A blank field means zero. Text such as "abc" must not be stored as NaN.
+const offering = z
+  .union([z.number(), z.string().max(20)])
+  .refine((v) => Number(v) >= 0 && Number(v) < 1e10, 'invalid_amount');
 
 const attendanceItemSchema = z.object({
   memberId: z.string().uuid(),
@@ -8,13 +16,13 @@ const attendanceItemSchema = z.object({
 const reportPayloadSchema = z.object({
   meetingHeld: z.boolean(),
   notHeldReason: z.string().max(4000).nullable().optional(),
-  meetingDate: z.string().max(4000).nullable().optional(),
-  totalAttendees: z.number().int().min(0),
-  memberAttendees: z.number().int().min(0),
-  newVisitorsCount: z.number().int().min(0),
-  returningVisitorsCount: z.number().int().min(0),
-  childrenCount: z.number().int().min(0),
-  offeringAmountThb: z.union([z.number(), z.string()]).optional(),
+  meetingDate: z.union([z.literal(''), isoDate]).nullable().optional(),
+  totalAttendees: headcount,
+  memberAttendees: headcount,
+  newVisitorsCount: headcount,
+  returningVisitorsCount: headcount,
+  childrenCount: headcount,
+  offeringAmountThb: offering.optional(),
   summaryNotes: z.string().max(4000).nullable().optional(),
   prayerRequests: z.string().max(4000).nullable().optional(),
   careNeedsNotes: z.string().max(4000).nullable().optional(),

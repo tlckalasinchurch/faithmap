@@ -228,3 +228,9 @@ a {
     animation-iteration-count: 1 !important;
   }
 }
+
+/* MapLibre ships 29px controls; this project needs 48px touch targets. */
+.maplibregl-map .maplibregl-ctrl-group button {
+  width: 48px;
+  height: 48px;
+}
