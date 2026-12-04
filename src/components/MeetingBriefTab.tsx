@@ -2,9 +2,11 @@
 
 import { PageHeader } from './ui/PageHeader';
 import { useState } from 'react';
-import { Check, Copy, FileText, Lock, Printer, Sparkles } from '@/components/icons';
+import { Check, Copy, FileText, Lock, Sparkles } from '@/components/icons';
 import { apiRequest } from '@/lib/api-client';
 import { formatPeriodLabel } from '@/lib/period-label';
+import { thaiLabel } from '@/lib/thai-labels';
+import { formatThaiDateTime } from '@/server/modules/time/bangkok';
 import type { WorkspacePayload } from '@/lib/types';
 
 /** The stored brief is immutable; only its machine-made week code is reworded for reading. */
@@ -13,6 +15,13 @@ function overviewText(stored: unknown, week: Parameters<typeof formatPeriodLabel
   return !text || /^สรุป.*สัปดาห์ \d{4}-W\d+ \([^)]*\)$/.test(text)
     ? formatPeriodLabel(week)
     : text;
+}
+
+/** Briefs saved before the wording changed still hold system codes; they are reworded for reading only. */
+function plainText(stored: string): string {
+  return stored
+    .replace(/NO_ELIGIBLE_BODY_LEADER|ONLY_SUBMITTER_IS_BODY_LEADER|PENDING_BODY_ASSIGNMENT/g, thaiLabel)
+    .replace('เร่งแก้ปัญหา Blocked Workflow', 'เร่งแก้รายงานที่ติดปัญหาส่งต่อ');
 }
 
 export function MeetingBriefTab({
@@ -31,9 +40,12 @@ export function MeetingBriefTab({
 
   const brief =
     workspace.briefs.find((b) => b.id === selectedBriefId) || workspace.briefs[0];
-  const canGenerate =
-    workspace.actor.user.systemRole === 'admin' ||
-    workspace.actor.user.systemRole === 'super_admin';
+  // The server lets only admins make a brief by hand (canTriggerBrief), from 20:30 Sunday (DEC-01).
+  const isAdminUser =
+    workspace.actor.user.systemRole === 'admin' || workspace.actor.user.systemRole === 'super_admin';
+  const { selectedPeriod, briefDue } = workspace.overview;
+  const hasPeriodBrief = workspace.briefs.some((b) => b.periodId === selectedPeriod.id);
+  const canGenerate = isAdminUser && !hasPeriodBrief && briefDue;
 
   async function handleGenerateCurrentBrief() {
     setGenerating(true);
@@ -47,7 +59,7 @@ export function MeetingBriefTab({
         },
       });
       setSelectedBriefId(res.brief.id);
-      setFeedback('สร้างสรุปประชุมผู้บริหาร (Immutable Snapshot) เรียบร้อยแล้ว');
+      setFeedback('สร้างสรุปประชุมเรียบร้อยแล้ว บันทึกถาวรและแก้ไขไม่ได้');
       await onRefresh();
     } catch (err) {
       setFeedback(err instanceof Error ? err.message : 'ไม่สามารถสร้างสรุปประชุมได้');
@@ -118,8 +130,7 @@ export function MeetingBriefTab({
           )}
 
           {brief && (
-            <>
-              <button
+            <button
               type="button"
               onClick={handleCopySummary}
               className="fm-btn fm-btn-secondary text-base"
@@ -131,17 +142,6 @@ export function MeetingBriefTab({
               )}
               <span>{copied ? 'คัดลอกเข้า LINE แล้ว!' : 'คัดลอกส่งแชตผู้นำ'}</span>
             </button>
-
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="fm-btn fm-btn-secondary text-base"
-                title="พิมพ์หรือบันทึกเป็น PDF"
-              >
-                <Printer className="h-4 w-4" aria-hidden="true" />
-                <span>พิมพ์ / PDF</span>
-              </button>
-            </>
           )}
 
           {canGenerate && (
@@ -161,8 +161,15 @@ export function MeetingBriefTab({
           )}
       </PageHeader>
 
+      {!hasPeriodBrief && !briefDue && (
+        <p className="fm-panel p-4 text-lg text-fm-ink">
+          สรุปของ{formatPeriodLabel(selectedPeriod)} สร้างได้ตั้งแต่{' '}
+          <strong className="font-semibold">{formatThaiDateTime(selectedPeriod.briefScheduledAt)} น.</strong>
+        </p>
+      )}
+
       {feedback && (
-        <div className="fm-panel bg-fm-accent-soft p-4 text-base font-semibold text-fm-ink">
+        <div role="status" className="fm-panel bg-fm-accent-soft p-4 text-base font-semibold text-fm-ink">
           {feedback}
         </div>
       )}
@@ -170,12 +177,7 @@ export function MeetingBriefTab({
       {!brief ? (
         <div className="fm-panel p-8 text-center text-lg font-bold text-fm-ink-secondary">
           <FileText className="mx-auto mb-3 h-10 w-10 text-fm-ink" aria-hidden="true" />
-          <p className="text-fm-ink">ยังไม่มีเอกสารสรุปประชุมสำหรับรอบที่เลือก</p>
-          <p className="mt-2 text-base font-medium">
-            {canGenerate
-              ? 'กดปุ่ม “ออกรายงานสรุป” ด้านบนได้เมื่อถึงเวลาวันอาทิตย์ 20:30 น.'
-              : 'ระบบจะแสดงสรุปประชุมเมื่อผู้ดูแลระบบออกรายงานหรือถึงรอบประชุมวันอาทิตย์ 20:30 น.'}
-          </p>
+          <p>ยังไม่มีเอกสารสรุปประชุมสำหรับบทบาทของคุณหรือรอบที่เลือก</p>
         </div>
       ) : (
         <section className="fm-panel overflow-hidden">
@@ -194,18 +196,6 @@ export function MeetingBriefTab({
             </span>
           </div>
 
-          <p className="border-b border-fm-border bg-white px-6 py-3 text-base font-medium text-fm-ink-secondary">
-            {brief.viewScope === 'body'
-              ? `ข้อมูลเฉพาะบอดี้ของคุณ${brief.viewBodyNames && brief.viewBodyNames.length > 0 ? `: ${brief.viewBodyNames.join(', ')}` : ''}`
-              : brief.viewScope === 'organization_aggregate'
-                ? 'ข้อมูลภาพรวมทั้งองค์กร แสดงเป็นตัวเลข ไม่แสดงชื่อกลุ่มหรือข้อความจากรายงาน'
-                : 'ข้อมูลทั้งองค์กร'}
-          </p>
-          {brief.viewScope === 'body' && Object.keys(s).length <= 1 ? (
-            <p className="p-6 text-base font-semibold text-fm-ink-secondary">
-              สรุปฉบับนี้สร้างก่อนระบบแยกข้อมูลตามบอดี้ จึงยังไม่แสดงตัวเลขของบอดี้คุณ กรุณาติดต่อผู้ดูแลระบบ
-            </p>
-          ) : (
           <div className="grid divide-y divide-fm-border md:grid-cols-2 md:divide-y-0">
             <div className="border-b border-fm-border bg-white p-5 md:border-r">
               <h3 className="font-display text-lg font-semibold text-fm-ink">
@@ -264,7 +254,7 @@ export function MeetingBriefTab({
               </h3>
               <ul className="mt-2 list-disc space-y-1 pl-5 text-base font-bold text-fm-danger-ink">
                 {blockedList.length > 0 ? (
-                  blockedList.map((item, i) => <li key={i}>{item}</li>)
+                  blockedList.map((item, i) => <li key={i}>{plainText(item)}</li>)
                 ) : (
                   <li>ไม่มีรายการติดขัด</li>
                 )}
@@ -311,12 +301,11 @@ export function MeetingBriefTab({
               </h3>
               <ul className="mt-2 list-disc space-y-1 pl-5 text-base font-semibold text-fm-ink">
                 {actionDecisions.map((d, i) => (
-                  <li key={i}>{d}</li>
+                  <li key={i}>{plainText(d)}</li>
                 ))}
               </ul>
             </div>
           </div>
-          )}
         </section>
       )}
     </div>

@@ -24,6 +24,8 @@ import {
   isSupervisorForGroup,
 } from '../authz/policy';
 import { runFollowUpAutomationForReport } from '../pastoral-care/followup-automation';
+import { evaluateReportActions, isSupervisorReviewPending, workflowStep } from './actions';
+import { thaiLabel } from '@/lib/thai-labels';
 import { deliverQueuedLineDispatches, dispatchNotification } from '../notifications/service';
 import { isUsableAccount, type ActorContext } from '../identity/service';
 import { getBangkokParts, getMondaySundayPeriodBounds, isPastDeadline } from '../time/bangkok';
@@ -326,6 +328,44 @@ function projectReportForViewer(
   return { ...masked, privateNotesMasked: !canRead };
 }
 
+/** Which step a report is on, who it waits for, and what this reader may do (the queue shows only that). */
+async function describeWorkflow(
+  db: FaithMapDb,
+  actor: ActorContext,
+  report: typeof weeklyReports.$inferSelect,
+  names: Map<string, string>
+) {
+  const step = workflowStep(report);
+  const actions = evaluateReportActions(actor, report);
+  let waitingIds: string[] = [];
+  if (step === 'supervisor_review') {
+    const sup = await evaluateRequiresSupervisorReview(db, report.groupId);
+    waitingIds = sup.supervisorUserIds.filter((id) => id !== report.submittedByUserId);
+  } else if (step === 'body_approval') {
+    const ready = await evaluateBodyApprovalReadiness(db, report.bodyId, report.submittedByUserId);
+    waitingIds = ready.eligibleApproverUserIds;
+  } else if (step === 'leader_revision' && report.submittedByUserId) {
+    waitingIds = [report.submittedByUserId];
+  }
+
+  let unblock: { ready: boolean; reason: string | null } | null = null;
+  if (isAdmin(actor) && report.isBlocked && report.status !== 'approved') {
+    // The same check unblockReportByAdmin makes before it accepts.
+    const ready = await evaluateBodyApprovalReadiness(db, report.bodyId, report.submittedByUserId);
+    unblock = { ready: ready.ready, reason: ready.reasonIfNotReady };
+  }
+
+  const reviewDue = actions.canReview && isSupervisorReviewPending(report);
+  return {
+    step,
+    waitingFor: waitingIds.map((id) => names.get(id)).filter((n): n is string => Boolean(n)),
+    ...actions,
+    canForward: actions.canReview && !report.supervisorReviewedAt,
+    unblock,
+    actionRequired: actions.canApprove || reviewDue || unblock !== null,
+  };
+}
+
 export async function listReportsForPeriod(
   db: FaithMapDb,
   actor: ActorContext,
@@ -355,14 +395,18 @@ export async function listReportsForPeriod(
   const allUsers = await db.select({ id: users.id, displayName: users.displayName }).from(users);
   const userMap = new Map(allUsers.map((u) => [u.id, u.displayName]));
 
-  return rows
-    .filter((r) => canAccessGroup(actor, r.groupId, r.bodyId))
+  const visible = rows.filter((r) => canAccessGroup(actor, r.groupId, r.bodyId));
+  const workflows = new Map<string, Awaited<ReturnType<typeof describeWorkflow>>>();
+  for (const r of visible) workflows.set(r.id, await describeWorkflow(db, actor, r, userMap));
+
+  return visible
     .map((r) => {
       const grp = groupMap.get(r.groupId);
       const masked = projectReportForViewer(r, actor, grp);
       const body = r.bodyId ? bodyMap.get(r.bodyId) : undefined;
       return {
         ...masked,
+        workflow: workflows.get(r.id)!,
         groupName: grp?.nameTh ?? '-',
         groupCode: grp?.groupCode ?? '',
         district: grp?.district ?? '',
@@ -702,7 +746,7 @@ export async function saveDraftReport(
     throw new AppError(
       409,
       'INVALID_STATE_TRANSITION',
-      `ไม่สามารถบันทึกฉบับร่างได้เนื่องจากรายงานอยู่ในสถานะ ${existing.status}`
+      `ไม่สามารถบันทึกฉบับร่างได้เนื่องจากรายงานอยู่ในสถานะ “${thaiLabel(existing.status)}”`
     );
   }
 
@@ -826,7 +870,7 @@ export async function submitReport(
     throw new AppError(
       409,
       'INVALID_STATE_TRANSITION',
-      `รายงานนี้อยู่ในสถานะ ${existing.status} แล้ว`
+      `รายงานนี้อยู่ในสถานะ “${thaiLabel(existing.status)}” แล้ว`
     );
   }
 
@@ -963,8 +1007,8 @@ export async function submitReport(
         await dispatchNotification(tdb, {
           userId: admin.id,
           category: 'workflow_blocked',
-          title: `รายงานติดขัด (Blocked): ${grp.nameTh}`,
-          body: `ไม่สามารถส่งต่ออนุมัติได้ (${readiness.reasonIfNotReady}) กรุณาตรวจสอบผู้นำบอดี้และปลดล็อก`,
+          title: `รายงานติดปัญหาส่งต่อ: ${grp.nameTh}`,
+          body: `ส่งต่อเพื่ออนุมัติไม่ได้ (${thaiLabel(readiness.reasonIfNotReady ?? '')}) กรุณาตรวจสอบหัวหน้าบอดี้และปลดล็อก`,
           relatedEntityType: 'weekly_report',
           relatedEntityId: saved.id,
           dedupeKey: `blocked:${saved.id}:v${saved.version}`,
@@ -990,7 +1034,7 @@ export async function submitReport(
           userId: blId,
           category: 'approval_pending',
           title: `รายงานส่งตรงรออนุมัติ: ${grp.nameTh}`,
-          body: `กลุ่มนี้ไม่มีผู้ตรวจทานระดับแคร์ (CD-03) จึงส่งตรงถึงหัวหน้าบอดี้อนุมัติ`,
+          body: `กลุ่มนี้ไม่มีหัวหน้าแคร์หรือผู้ประสานงานตรวจทาน จึงส่งตรงถึงหัวหน้าบอดี้อนุมัติ`,
           relatedEntityType: 'weekly_report',
           relatedEntityId: saved.id,
           dedupeKey: `approve:${saved.id}:v${saved.version}`,
@@ -1041,104 +1085,109 @@ export async function reviewReportBySupervisor(
     throw new AppError(
       403,
       'SELF_APPROVAL_FORBIDDEN',
-      'ไม่อนุญาตให้ผู้ส่งรายงานตรวจทานรายงานของตนเอง (DEC-05)'
+      'ไม่อนุญาตให้ผู้ส่งรายงานตรวจทานรายงานของตนเอง'
     );
   }
   if (report.isBlocked) {
     throw new AppError(
       409,
       'REPORT_WORKFLOW_BLOCKED',
-      `รายงานนี้อยู่ในสถานะ Blocked (${report.blockedReason}) ต้องรอผู้ดูแลระบบปลดล็อกก่อน (CD-07)`
+      `รายงานนี้ติดปัญหาส่งต่อ (${thaiLabel(report.blockedReason ?? '')}) ต้องรอผู้ดูแลระบบปลดล็อกก่อน`
     );
   }
   if (expectedVersion !== undefined && report.version !== expectedVersion) {
     throw new AppError(409, 'VERSION_CONFLICT', 'เวอร์ชันรายงานมีการเปลี่ยนแปลงแล้ว');
   }
   if (!['submitted', 'under_review'].includes(report.status)) {
-    throw new AppError(409, 'INVALID_STATE_TRANSITION', `ไม่สามารถตรวจทานรายงานสถานะ ${report.status} ได้`);
+    throw new AppError(409, 'INVALID_STATE_TRANSITION', `ตรวจทานรายงานที่อยู่ในสถานะ “${thaiLabel(report.status)}” ไม่ได้`);
   }
 
-  const now = new Date();
-  const [grp] = await db
-    .select()
-    .from(houseMissionGroups)
-    .where(eq(houseMissionGroups.id, report.groupId));
+  // The change, its audit record and its notifications are saved together or not at all.
+  const result = await db.transaction(async (tx) => {
+    const tdb = tx as unknown as FaithMapDb;
+    const now = new Date();
+    const [grp] = await tdb
+      .select()
+      .from(houseMissionGroups)
+      .where(eq(houseMissionGroups.id, report.groupId));
 
-  if (action === 'request_revision') {
-    const reason = notesOrReason?.trim() ?? '';
-    if (!reason) {
-      throw new AppError(400, 'REVISION_REASON_REQUIRED', 'กรุณาระบุเหตุผลในการส่งกลับขอแก้ไข');
+    if (action === 'request_revision') {
+      const reason = notesOrReason?.trim() ?? '';
+      if (!reason) {
+        throw new AppError(400, 'REVISION_REASON_REQUIRED', 'กรุณาระบุเหตุผลในการส่งกลับขอแก้ไข');
+      }
+      const updated = await updateReportIfCurrent(tdb, report, {
+          status: 'needs_revision',
+          revisionRequestedByUserId: actor.user.id,
+          revisionRequestedAt: now,
+          revisionReason: reason,
+        }, ['submitted', 'under_review']);
+
+      await recordReportAudit(tdb, {
+        weeklyReportId: report.id,
+        periodId: report.periodId,
+        groupId: report.groupId,
+        eventType: 'revision_requested',
+        fromStatus: report.status,
+        toStatus: 'needs_revision',
+        actorUserId: actor.user.id,
+        actorRole: 'supervisor',
+        reason,
+      });
+
+      if (report.submittedByUserId) {
+        await dispatchNotification(tdb, {
+          userId: report.submittedByUserId,
+          category: 'needs_revision',
+          title: `รายงานถูกส่งกลับแก้ไข: ${grp?.nameTh ?? ''}`,
+          body: `${actor.user.displayName}: ${reason}`,
+          relatedEntityType: 'weekly_report',
+          relatedEntityId: report.id,
+          dedupeKey: `rev:${report.id}:v${updated!.version}`,
+          sendLine: true,
+        });
+      }
+      return updated!;
     }
-    const updated = await updateReportIfCurrent(db, report, {
-        status: 'needs_revision',
-        revisionRequestedByUserId: actor.user.id,
-        revisionRequestedAt: now,
-        revisionReason: reason,
+
+    const updated = await updateReportIfCurrent(tdb, report, {
+        status: 'under_review',
+        supervisorReviewedByUserId: actor.user.id,
+        supervisorReviewedAt: now,
+        supervisorNotes: notesOrReason?.trim() || 'ตรวจทานเรียบร้อย',
       }, ['submitted', 'under_review']);
 
-    await recordReportAudit(db, {
+    await recordReportAudit(tdb, {
       weeklyReportId: report.id,
       periodId: report.periodId,
       groupId: report.groupId,
-      eventType: 'revision_requested',
+      eventType: 'supervisor_reviewed',
       fromStatus: report.status,
-      toStatus: 'needs_revision',
+      toStatus: 'under_review',
       actorUserId: actor.user.id,
       actorRole: 'supervisor',
-      reason,
+      metadata: { supervisorNotes: updated!.supervisorNotes },
     });
 
-    if (report.submittedByUserId) {
-      await dispatchNotification(db, {
-        userId: report.submittedByUserId,
-        category: 'needs_revision',
-        title: `รายงานถูกส่งกลับแก้ไข: ${grp?.nameTh ?? ''}`,
-        body: `${actor.user.displayName}: ${reason}`,
+    const readiness = await evaluateBodyApprovalReadiness(tdb, report.bodyId, report.submittedByUserId);
+    for (const blId of readiness.eligibleApproverUserIds) {
+      await dispatchNotification(tdb, {
+        userId: blId,
+        category: 'approval_pending',
+        title: `ผ่านการตรวจทานแล้ว รออนุมัติ: ${grp?.nameTh ?? ''}`,
+        body: `${actor.user.displayName} ตรวจทานแล้ว พร้อมให้หัวหน้าบอดี้อนุมัติ`,
         relatedEntityType: 'weekly_report',
         relatedEntityId: report.id,
-        dedupeKey: `rev:${report.id}:v${updated!.version}`,
+        dedupeKey: `sup_ok:${report.id}:v${updated!.version}`,
         sendLine: true,
       });
     }
-    await deliverQueuedLineDispatches(db);
+
     return updated!;
-  }
-
-  const updated = await updateReportIfCurrent(db, report, {
-      status: 'under_review',
-      supervisorReviewedByUserId: actor.user.id,
-      supervisorReviewedAt: now,
-      supervisorNotes: notesOrReason?.trim() || 'ตรวจทานเรียบร้อย',
-    }, ['submitted', 'under_review']);
-
-  await recordReportAudit(db, {
-    weeklyReportId: report.id,
-    periodId: report.periodId,
-    groupId: report.groupId,
-    eventType: 'supervisor_reviewed',
-    fromStatus: report.status,
-    toStatus: 'under_review',
-    actorUserId: actor.user.id,
-    actorRole: 'supervisor',
-    metadata: { supervisorNotes: updated!.supervisorNotes },
   });
-
-  const readiness = await evaluateBodyApprovalReadiness(db, report.bodyId, report.submittedByUserId);
-  for (const blId of readiness.eligibleApproverUserIds) {
-    await dispatchNotification(db, {
-      userId: blId,
-      category: 'approval_pending',
-      title: `ผ่านการตรวจทานแล้ว รออนุมัติ: ${grp?.nameTh ?? ''}`,
-      body: `${actor.user.displayName} ตรวจทานแล้ว พร้อมให้หัวหน้าบอดี้อนุมัติ`,
-      relatedEntityType: 'weekly_report',
-      relatedEntityId: report.id,
-      dedupeKey: `sup_ok:${report.id}:v${updated!.version}`,
-      sendLine: true,
-    });
-  }
-
+  // Send LINE pushes only after the transaction has committed.
   await deliverQueuedLineDispatches(db);
-  return updated!;
+  return result;
 }
 
 export async function approveReportByBodyLeader(
@@ -1165,7 +1214,7 @@ export async function approveReportByBodyLeader(
     throw new AppError(
       403,
       'SELF_APPROVAL_FORBIDDEN',
-      'ห้ามผู้นำที่ส่งรายงานกดอนุมัติรายงานของตนเอง (DEC-05)'
+      'ห้ามผู้นำที่ส่งรายงานกดอนุมัติรายงานของตนเอง'
     );
   }
 
@@ -1174,7 +1223,7 @@ export async function approveReportByBodyLeader(
     throw new AppError(
       409,
       'REPORT_WORKFLOW_BLOCKED',
-      `รายงานนี้อยู่ในสถานะ Blocked (${report.blockedReason}) กรุณาให้ผู้ดูแลระบบปลดล็อกก่อน (CD-07)`
+      `รายงานนี้ติดปัญหาส่งต่อ (${thaiLabel(report.blockedReason ?? '')}) กรุณาให้ผู้ดูแลระบบปลดล็อกก่อน`
     );
   }
 
@@ -1183,97 +1232,102 @@ export async function approveReportByBodyLeader(
   }
 
   if (!['submitted', 'under_review'].includes(report.status)) {
-    throw new AppError(409, 'INVALID_STATE_TRANSITION', `ไม่สามารถอนุมัติรายงานในสถานะ ${report.status}`);
+    throw new AppError(409, 'INVALID_STATE_TRANSITION', `อนุมัติรายงานที่อยู่ในสถานะ “${thaiLabel(report.status)}” ไม่ได้`);
   }
 
-  const now = new Date();
-  const [grp] = await db
-    .select()
-    .from(houseMissionGroups)
-    .where(eq(houseMissionGroups.id, report.groupId));
+  // The change, its audit record and its notifications are saved together or not at all.
+  const result = await db.transaction(async (tx) => {
+    const tdb = tx as unknown as FaithMapDb;
+    const now = new Date();
+    const [grp] = await tdb
+      .select()
+      .from(houseMissionGroups)
+      .where(eq(houseMissionGroups.id, report.groupId));
 
-  if (action === 'request_revision') {
-    const reason = notesOrReason?.trim() ?? '';
-    if (!reason) {
-      throw new AppError(400, 'REVISION_REASON_REQUIRED', 'กรุณาระบุเหตุผลในการส่งกลับขอแก้ไข');
+    if (action === 'request_revision') {
+      const reason = notesOrReason?.trim() ?? '';
+      if (!reason) {
+        throw new AppError(400, 'REVISION_REASON_REQUIRED', 'กรุณาระบุเหตุผลในการส่งกลับขอแก้ไข');
+      }
+      const updated = await updateReportIfCurrent(tdb, report, {
+          status: 'needs_revision',
+          revisionRequestedByUserId: actor.user.id,
+          revisionRequestedAt: now,
+          revisionReason: reason,
+        }, ['submitted', 'under_review']);
+
+      await recordReportAudit(tdb, {
+        weeklyReportId: report.id,
+        periodId: report.periodId,
+        groupId: report.groupId,
+        eventType: 'revision_requested_by_body_leader',
+        fromStatus: report.status,
+        toStatus: 'needs_revision',
+        actorUserId: actor.user.id,
+        actorRole: 'body_leader',
+        reason,
+      });
+
+      if (report.submittedByUserId) {
+        await dispatchNotification(tdb, {
+          userId: report.submittedByUserId,
+          category: 'needs_revision',
+          title: `หัวหน้าบอดี้ส่งกลับขอแก้ไข: ${grp?.nameTh ?? ''}`,
+          body: reason,
+          relatedEntityType: 'weekly_report',
+          relatedEntityId: report.id,
+          dedupeKey: `bl_rev:${report.id}:v${updated!.version}`,
+          sendLine: true,
+        });
+      }
+      return updated!;
     }
-    const updated = await updateReportIfCurrent(db, report, {
-        status: 'needs_revision',
-        revisionRequestedByUserId: actor.user.id,
-        revisionRequestedAt: now,
-        revisionReason: reason,
+
+    // DEC-04: Sequential Supervisor Review Enforcement before Approval
+    if (isSupervisorReviewPending(report)) {
+      throw new AppError(
+        409,
+        'WORKFLOW_SUPERVISOR_REVIEW_REQUIRED',
+        'รายงานนี้ต้องผ่านการตรวจทานจากหัวหน้าแคร์หรือผู้ประสานงานก่อนจึงจะอนุมัติได้'
+      );
+    }
+
+    const updated = await updateReportIfCurrent(tdb, report, {
+        status: 'approved',
+        approvedByUserId: actor.user.id,
+        approvedAt: now,
       }, ['submitted', 'under_review']);
 
-    await recordReportAudit(db, {
+    await recordReportAudit(tdb, {
       weeklyReportId: report.id,
       periodId: report.periodId,
       groupId: report.groupId,
-      eventType: 'revision_requested_by_body_leader',
+      eventType: 'report_approved',
       fromStatus: report.status,
-      toStatus: 'needs_revision',
+      toStatus: 'approved',
       actorUserId: actor.user.id,
       actorRole: 'body_leader',
-      reason,
+      metadata: { supervisorReviewed: Boolean(report.supervisorReviewedAt) },
     });
 
     if (report.submittedByUserId) {
-      await dispatchNotification(db, {
+      await dispatchNotification(tdb, {
         userId: report.submittedByUserId,
-        category: 'needs_revision',
-        title: `หัวหน้าบอดี้ส่งกลับขอแก้ไข: ${grp?.nameTh ?? ''}`,
-        body: reason,
+        category: 'report_approved',
+        title: `รายงานได้รับการอนุมัติแล้ว: ${grp?.nameTh ?? ''}`,
+        body: `${actor.user.displayName} อนุมัติรายงานประจำสัปดาห์เรียบร้อย`,
         relatedEntityType: 'weekly_report',
         relatedEntityId: report.id,
-        dedupeKey: `bl_rev:${report.id}:v${updated!.version}`,
+        dedupeKey: `approved:${report.id}`,
         sendLine: true,
       });
     }
-    await deliverQueuedLineDispatches(db);
+
     return updated!;
-  }
-
-  // DEC-04: Sequential Supervisor Review Enforcement before Approval
-  if (report.requiresSupervisorReview && !report.supervisorReviewedAt) {
-    throw new AppError(
-      409,
-      'WORKFLOW_SUPERVISOR_REVIEW_REQUIRED',
-      'รายงานนี้ต้องผ่านการตรวจทานจากหัวหน้าแคร์หรือผู้ประสานงานก่อนจึงจะอนุมัติได้ (DEC-04)'
-    );
-  }
-
-  const updated = await updateReportIfCurrent(db, report, {
-      status: 'approved',
-      approvedByUserId: actor.user.id,
-      approvedAt: now,
-    }, ['submitted', 'under_review']);
-
-  await recordReportAudit(db, {
-    weeklyReportId: report.id,
-    periodId: report.periodId,
-    groupId: report.groupId,
-    eventType: 'report_approved',
-    fromStatus: report.status,
-    toStatus: 'approved',
-    actorUserId: actor.user.id,
-    actorRole: 'body_leader',
-    metadata: { supervisorReviewed: Boolean(report.supervisorReviewedAt) },
   });
-
-  if (report.submittedByUserId) {
-    await dispatchNotification(db, {
-      userId: report.submittedByUserId,
-      category: 'report_approved',
-      title: `รายงานได้รับการอนุมัติแล้ว: ${grp?.nameTh ?? ''}`,
-      body: `${actor.user.displayName} อนุมัติรายงานประจำสัปดาห์เรียบร้อย`,
-      relatedEntityType: 'weekly_report',
-      relatedEntityId: report.id,
-      dedupeKey: `approved:${report.id}`,
-      sendLine: true,
-    });
-  }
-
+  // Send LINE pushes only after the transaction has committed.
   await deliverQueuedLineDispatches(db);
-  return updated!;
+  return result;
 }
 
 export async function unblockReportByAdmin(
@@ -1283,13 +1337,13 @@ export async function unblockReportByAdmin(
   notes?: string | null
 ) {
   if (!isAdmin(actor)) {
-    throw new AppError(403, 'ADMIN_REQUIRED', 'เฉพาะผู้ดูแลระบบเท่านั้นที่สามารถปลดล็อกรายงาน Blocked ได้');
+    throw new AppError(403, 'ADMIN_REQUIRED', 'เฉพาะผู้ดูแลระบบเท่านั้นที่สามารถปลดล็อกรายงานที่ติดปัญหาได้');
   }
 
   const [report] = await db.select().from(weeklyReports).where(eq(weeklyReports.id, reportId));
   if (!report) throw new AppError(404, 'REPORT_NOT_FOUND', 'ไม่พบรายงานที่ระบุ');
   if (!report.isBlocked) {
-    throw new AppError(400, 'REPORT_NOT_BLOCKED', 'รายงานนี้ไม่ได้อยู่ในสถานะ Blocked');
+    throw new AppError(400, 'REPORT_NOT_BLOCKED', 'รายงานนี้ไม่ได้ติดปัญหาส่งต่อ');
   }
 
   const readiness = await evaluateBodyApprovalReadiness(db, report.bodyId, report.submittedByUserId);
@@ -1297,55 +1351,61 @@ export async function unblockReportByAdmin(
     throw new AppError(
       409,
       'REPORT_WORKFLOW_BLOCKED',
-      `ยังไม่สามารถปลดล็อกได้ (${readiness.reasonIfNotReady}) กรุณามอบหมาย Body Leader ที่บัญชี active และไม่ใช่ผู้ส่งรายงานให้กับบอดี้ก่อน`
+      `ยังปลดล็อกไม่ได้ (${thaiLabel(readiness.reasonIfNotReady ?? '')}) กรุณามอบหมายหัวหน้าบอดี้ที่บัญชีใช้งานได้และไม่ใช่ผู้ส่งรายงานก่อน`
     );
   }
 
-  const now = new Date();
-  const updated = await updateReportIfCurrent(db, report, {
-      isBlocked: false,
-      blockedReason: null,
-      blockedAt: null,
+  // The change, its audit record and its notifications are saved together or not at all.
+  const result = await db.transaction(async (tx) => {
+    const tdb = tx as unknown as FaithMapDb;
+    const now = new Date();
+    const updated = await updateReportIfCurrent(tdb, report, {
+        isBlocked: false,
+        blockedReason: null,
+        blockedAt: null,
+      });
+
+    await recordReportAudit(tdb, {
+      weeklyReportId: report.id,
+      periodId: report.periodId,
+      groupId: report.groupId,
+      eventType: 'workflow_unblocked',
+      fromStatus: report.status,
+      toStatus: report.status,
+      actorUserId: actor.user.id,
+      actorRole: actor.user.systemRole,
+      reason: notes?.trim() || 'ผู้ดูแลระบบตรวจแล้วว่ามีหัวหน้าบอดี้ที่อนุมัติได้ จึงปลดล็อก',
     });
 
-  await recordReportAudit(db, {
-    weeklyReportId: report.id,
-    periodId: report.periodId,
-    groupId: report.groupId,
-    eventType: 'workflow_unblocked',
-    fromStatus: report.status,
-    toStatus: report.status,
-    actorUserId: actor.user.id,
-    actorRole: actor.user.systemRole,
-    reason: notes?.trim() || 'Admin verified eligible Body Leader and unblocked workflow',
-  });
-
-  await recordSecurityAudit(db, {
-    actorUserId: actor.user.id,
-    action: 'report_unblocked',
-    targetType: 'weekly_report',
-    targetId: report.id,
-    reason: notes?.trim() || 'Resolved blocked workflow',
-  });
-
-  const [grp] = await db
-    .select()
-    .from(houseMissionGroups)
-    .where(eq(houseMissionGroups.id, report.groupId));
-
-  for (const blId of readiness.eligibleApproverUserIds) {
-    await dispatchNotification(db, {
-      userId: blId,
-      category: 'approval_pending',
-      title: `ปลดล็อกรายงานแล้ว รออนุมัติ: ${grp?.nameTh ?? ''}`,
-      body: `ผู้ดูแลระบบปลดล็อกรายงานเรียบร้อย สามารถเข้าตรวจและอนุมัติได้ทันที`,
-      relatedEntityType: 'weekly_report',
-      relatedEntityId: report.id,
-      dedupeKey: `unblocked:${report.id}:v${updated!.version}`,
-      sendLine: true,
+    await recordSecurityAudit(tdb, {
+      actorUserId: actor.user.id,
+      action: 'report_unblocked',
+      targetType: 'weekly_report',
+      targetId: report.id,
+      reason: notes?.trim() || 'แก้ปัญหาส่งต่อแล้ว',
     });
-  }
 
+    const [grp] = await tdb
+      .select()
+      .from(houseMissionGroups)
+      .where(eq(houseMissionGroups.id, report.groupId));
+
+    for (const blId of readiness.eligibleApproverUserIds) {
+      await dispatchNotification(tdb, {
+        userId: blId,
+        category: 'approval_pending',
+        title: `ปลดล็อกรายงานแล้ว รออนุมัติ: ${grp?.nameTh ?? ''}`,
+        body: `ผู้ดูแลระบบปลดล็อกรายงานเรียบร้อย สามารถเข้าตรวจและอนุมัติได้ทันที`,
+        relatedEntityType: 'weekly_report',
+        relatedEntityId: report.id,
+        dedupeKey: `unblocked:${report.id}:v${updated!.version}`,
+        sendLine: true,
+      });
+    }
+
+    return updated!;
+  });
+  // Send LINE pushes only after the transaction has committed.
   await deliverQueuedLineDispatches(db);
-  return updated!;
+  return result;
 }

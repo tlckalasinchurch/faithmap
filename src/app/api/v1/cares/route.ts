@@ -11,6 +11,7 @@ import {
   revokeCareAssignment,
   type CareStatus,
 } from '@/server/modules/cares/service';
+import { optionalUuidParam } from '@/server/http/fields';
 
 export const dynamic = 'force-dynamic';
 
@@ -60,7 +61,7 @@ export async function GET(req: NextRequest) {
   try {
     const { db, actor } = await requireAuth(req);
     const { searchParams } = new URL(req.url);
-    const bodyId = searchParams.get('bodyId');
+    const bodyId = optionalUuidParam(searchParams, 'bodyId');
     const statusParam = searchParams.get('status');
     const unassignedOnly = searchParams.get('unassignedOnly') === 'true';
     const q = searchParams.get('q');

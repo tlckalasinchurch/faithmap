@@ -13,21 +13,22 @@ import {
   submitReport,
   unblockReportByAdmin,
 } from '@/server/modules/reporting/service';
+import { optionalUuidParam } from '@/server/http/fields';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   try {
     const { db, actor } = await requireAuth(req);
-    const periodId = req.nextUrl.searchParams.get('periodId');
-    const groupId = req.nextUrl.searchParams.get('groupId');
+    const periodId = optionalUuidParam(req.nextUrl.searchParams, 'periodId');
+    const groupId = optionalUuidParam(req.nextUrl.searchParams, 'groupId');
 
     if (periodId && groupId) {
       const detail = await getReportDetailForGroup(db, actor, periodId, groupId);
       return NextResponse.json({ detail });
     }
 
-    const reports = await listReportsForPeriod(db, actor, periodId || undefined);
+    const reports = await listReportsForPeriod(db, actor, periodId);
     return NextResponse.json({ reports });
   } catch (err) {
     return handleRouteError(err);

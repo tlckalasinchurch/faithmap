@@ -3,6 +3,7 @@
 import { thaiLabel } from '@/lib/thai-labels';
 import { Notice } from './ui/Notice';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { apiRequest } from '@/lib/api-client';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -179,6 +180,7 @@ export function DataIngestionTab({
   const [overview, setOverview] = useState<IngestionOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [busyAction, setBusyAction] = useState<string | null>(null);
+  const [confirmRollbackId, setConfirmRollbackId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [activeSection, setActiveSection] = useState<'queue' | 'locations' | 'mappings' | 'import'>('queue');
@@ -196,9 +198,9 @@ export function DataIngestionTab({
     setLoading(true);
     setErrorMsg(null);
     try {
-      const res = await fetch('/api/v1/ingestion', { credentials: 'include' });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error?.message || 'โหลดข้อมูลตรวจสอบไม่สำเร็จ');
+      // Loosely typed on purpose: the defaults below cover anything missing.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const data = await apiRequest<any>('/api/v1/ingestion');
       setOverview({
         batches: data.batches ?? [],
         issues: data.issues ?? [],
@@ -243,15 +245,9 @@ export function DataIngestionTab({
     setErrorMsg(null);
     setStatusMsg(null);
     try {
-      const res = await fetch('/api/v1/ingestion', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error?.message || 'ดำเนินการไม่สำเร็จ');
-      return data;
+      // apiRequest sends the CSRF header; without it every write here is refused.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      return await apiRequest<any>('/api/v1/ingestion', { method: 'POST', body });
     } catch (e) {
       setErrorMsg(e instanceof Error ? e.message : 'เกิดข้อผิดพลาด');
       return null;
@@ -280,8 +276,8 @@ export function DataIngestionTab({
       if (res?.batch) {
         setStatusMsg(
           res.idempotentHit
-            ? `พบ Batch เดิมในระบบแล้ว (${res.batch.batchCode}) — ไม่นำเข้าซ้ำ`
-            : `นำเข้าสู่พื้นที่พักข้อมูล (Staging) สำเร็จ: ${res.batch.batchCode}`
+            ? `พบชุดข้อมูลเดิมในระบบแล้ว (${res.batch.batchCode}) — ไม่นำเข้าซ้ำ`
+            : `นำเข้าสู่พื้นที่พักข้อมูลสำเร็จ: ${res.batch.batchCode}`
         );
         await loadOverview();
       }
@@ -339,14 +335,14 @@ export function DataIngestionTab({
 
   async function handleRollback(batchId: string) {
     const res = await postIngestion(
-      { action: 'rollback', batchId, reason: 'Rollback จากหน้าตรวจสอบข้อมูล' },
+      { action: 'rollback', batchId, reason: 'ยกเลิกจากหน้าตรวจสอบข้อมูล' },
       `rollback-${batchId}`
     );
     if (res?.batch) {
       setStatusMsg(
         res.archivedInsteadOfDeleted
           ? 'เก็บถาวร (Archive) กลุ่มที่มีรายงานแล้วแทนการลบ เพื่อรักษารายงานย้อนหลัง'
-          : 'ยกเลิก Batch (Rollback) เรียบร้อยแล้ว'
+          : 'ยกเลิกชุดข้อมูลนำเข้าเรียบร้อยแล้ว'
       );
       await loadOverview();
       await onRefreshWorkspace();
@@ -820,7 +816,7 @@ export function DataIngestionTab({
 
           <div className="fm-panel p-6">
             <h2 className="font-display text-xl font-semibold text-fm-ink">
-              ผูกบัญชีผู้ดูแลที่ยังไม่มี User ({overview?.unlinkedStewards.length ?? 0})
+              ผูกบัญชีผู้ดูแลที่ยังไม่มีบัญชีผู้ใช้ ({overview?.unlinkedStewards.length ?? 0})
             </h2>
             <p className="mt-1 text-base text-fm-ink-muted">
               ผู้ดูแลที่นำเข้าจากรายชื่อจริงสามารถมีบทบาทได้ก่อนมีบัญชีผู้ใช้ และผูกกับ User เมื่อพร้อมเข้าสู่ระบบ
@@ -990,11 +986,20 @@ export function DataIngestionTab({
                         <button
                           type="button"
                           disabled={busyAction === `rollback-${b.id}`}
-                          onClick={() => handleRollback(b.id)}
+                          onClick={() => {
+                            // Undoing a batch can remove or archive registry rows: ask for a second tap.
+                            if (confirmRollbackId !== b.id) {
+                              setConfirmRollbackId(b.id);
+                              return;
+                            }
+                            setConfirmRollbackId(null);
+                            void handleRollback(b.id);
+                          }}
+                          onBlur={() => setConfirmRollbackId(null)}
                           className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-fm-edge bg-fm-paper px-3.5 text-base font-bold text-fm-danger"
                         >
                           <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                          <span>ยกเลิกชุดข้อมูลนี้</span>
+                          <span>{confirmRollbackId === b.id ? 'กดซ้ำเพื่อยืนยันยกเลิก' : 'ยกเลิกชุดข้อมูลนี้'}</span>
                         </button>
                       )}
                     </div>

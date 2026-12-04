@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
 import type { FaithMapDb } from '@/server/db/client';
 import {
   followUpItems,
@@ -68,7 +68,7 @@ export async function listScopedMembers(
         bodyId: grp.bodyId,
         membershipRole: gm.membershipRole,
         fullName: maskDisplayPiiName(m.fullName, m.displayName, unmasked),
-        displayName: m.displayName,
+        displayName: maskDisplayPiiName(m.displayName, m.displayName, unmasked),
         phone: unmasked ? m.phoneE164 : maskPhoneNumber(m.phoneE164),
         email: unmasked ? m.email : null,
         lineUserId: unmasked ? m.lineUserId : null,
@@ -219,7 +219,7 @@ export async function registerVisitor(
     throw new AppError(
       400,
       'VISITOR_CONSENT_REQUIRED',
-      'ต้องได้รับความยินยอมให้ติดต่อกลับ (PDPA Consent) ก่อนบันทึกเบอร์โทรศัพท์หรือ LINE ของผู้เยี่ยม (DEC-10)'
+      'ต้องได้รับความยินยอมให้ติดต่อกลับ ก่อนบันทึกเบอร์โทรศัพท์หรือ LINE ของผู้เยี่ยม'
     );
   }
 
@@ -322,8 +322,8 @@ export async function listScopedVisitors(
       const unmasked = canViewUnmaskedGroupPii(actor, grp?.id, grp?.bodyId);
       return {
         id: v.id,
-        fullName: maskDisplayPiiName(v.fullName, v.nickname || 'ผู้เยี่ยม', unmasked),
-        nickname: v.nickname,
+        fullName: maskDisplayPiiName(v.fullName, v.nickname || 'ผู้เยี่ยม', unmasked, 'ผู้เยี่ยม'),
+        nickname: unmasked ? v.nickname : null,
         phone: unmasked ? v.phoneE164 : maskPhoneNumber(v.phoneE164),
         lineUserId: unmasked ? v.lineUserId : null,
         consentForContact: v.consentForContact,
@@ -378,7 +378,7 @@ export async function convertVisitorToMember(
     const [createdMember] = await tdb
       .insert(members)
       .values({
-        memberCode: `MEM-KSN-${String(Date.now()).slice(-6)}`,
+        memberCode: newMemberCode(),
         fullName: visitor.fullName,
         displayName: visitor.nickname || visitor.fullName.split(' ')[0] || visitor.fullName,
         phoneE164: visitor.phoneE164,
@@ -395,10 +395,15 @@ export async function convertVisitorToMember(
       isActive: true,
     });
 
-    await tdb
+    // Claim the visitor only if still unconverted: a second request at the same time rolls back here.
+    const claimed = await tdb
       .update(visitors)
       .set({ convertedMemberId: createdMember!.id, updatedAt: new Date() })
-      .where(eq(visitors.id, visitor.id));
+      .where(and(eq(visitors.id, visitor.id), isNull(visitors.convertedMemberId)))
+      .returning({ id: visitors.id });
+    if (claimed.length === 0) {
+      throw new AppError(409, 'ALREADY_CONVERTED', 'ผู้เยี่ยมท่านนี้ได้โอนย้ายเป็นสมาชิกแล้ว');
+    }
 
     await recordSecurityAudit(tdb, {
       actorUserId: actor.user.id,

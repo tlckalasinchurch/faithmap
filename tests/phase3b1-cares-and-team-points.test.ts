@@ -248,6 +248,7 @@ describe('Phase 3B.1: Care Management, Team Field Points & Care-Scoped Authoriza
       expect(adminPoints).toHaveLength(23);
 
       expect(adminPoints[0]?.phone).not.toMatch(/^\*\*\*/);
+      expect(adminPoints[0]?.phone).toMatch(/\d/);
     } finally {
       await runtime.close();
     }

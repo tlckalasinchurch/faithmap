@@ -14,6 +14,7 @@ import {
   reportingPeriods,
 } from '@/server/db/schema';
 import { AppError, isUniqueViolation } from '../errors';
+import { thaiLabel } from '@/lib/thai-labels';
 import { recordSecurityAudit } from '../audit/service';
 import {
   isAdmin,
@@ -462,7 +463,7 @@ export async function assignLeadershipRole(
       throw new AppError(
         403,
         'ADMIN_REQUIRED',
-        'เฉพาะผู้ดูแลระบบเท่านั้นที่สามารถแต่งตั้งหัวหน้าบอดี้ (Body Leader) ได้'
+        'เฉพาะผู้ดูแลระบบเท่านั้นที่สามารถแต่งตั้งหัวหน้าบอดี้ได้'
       );
     }
     if (!input.bodyId || input.roleType !== 'body_leader') {
@@ -489,7 +490,7 @@ export async function assignLeadershipRole(
       throw new AppError(
         403,
         'ADMIN_REQUIRED',
-        'เฉพาะผู้ดูแลระบบเท่านั้นที่มอบหมายบทบาท "ผู้ได้รับมอบหมายอื่น" ได้ (DEC-09)'
+        'เฉพาะผู้ดูแลระบบเท่านั้นที่มอบหมายบทบาท "ผู้ได้รับมอบหมายอื่น" ได้'
       );
     }
   }
@@ -503,7 +504,7 @@ export async function assignLeadershipRole(
     throw new AppError(
       400,
       'USER_NOT_USABLE',
-      'ไม่สามารถมอบหมายบัญชีที่ยังไม่เปิดใช้งานหรือถูกระงับสิทธิ์ (ต้อง active และมีวิธีเข้าสู่ระบบ)'
+      'ไม่สามารถมอบหมายบัญชีที่ยังไม่เปิดใช้งานหรือถูกระงับสิทธิ์ (ต้องเป็นบัญชีที่ใช้งานอยู่และมีวิธีเข้าสู่ระบบ)'
     );
   }
 
@@ -618,7 +619,7 @@ export async function assignLeadershipRole(
     await dispatchNotification(tdb, {
       userId: input.userId,
       category: 'assignment_changed',
-      title: `คุณได้รับมอบหมายบทบาท ${input.roleType}`,
+      title: `คุณได้รับมอบหมายบทบาท ${thaiLabel(input.roleType)}`,
       body: `${actor.user.displayName} ได้มอบหมายบทบาทให้คุณในระบบ FaithMap`,
       relatedEntityType: 'assignment',
       relatedEntityId: created!.id,

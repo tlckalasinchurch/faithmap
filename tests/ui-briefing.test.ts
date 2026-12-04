@@ -234,8 +234,8 @@ describe('buildBriefing', () => {
       }),
       before
     );
-    expect(b.items.find((i) => i.kind === 'blocked')?.target).toEqual({ tab: 'approvals' });
-    expect(b.items.find((i) => i.kind === 'awaiting_review')?.target).toEqual({ tab: 'approvals' });
+    expect(b.items.find((i) => i.kind === 'blocked')?.target).toEqual({ tab: 'approvals', filter: 'blocked' });
+    expect(b.items.find((i) => i.kind === 'awaiting_review')?.target).toEqual({ tab: 'approvals', filter: 'pending' });
     // a blocked report is reported once, as blocked, and not again as waiting for review
     expect(b.items.find((i) => i.kind === 'awaiting_review')?.entries.map((e) => e.label)).toEqual(['บ้านเมตตา']);
     expect(b.items.find((i) => i.kind === 'needs_revision')?.target).toEqual({ tab: 'report' });

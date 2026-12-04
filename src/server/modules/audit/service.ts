@@ -100,7 +100,7 @@ export async function runWithIdempotency<T>(
       throw new AppError(
         409,
         'IDEMPOTENCY_CONFLICT',
-        'Idempotency-Key นี้ถูกใช้งานไปแล้วด้วยข้อมูลที่แตกต่างกัน'
+        'คำขอนี้เคยส่งไปแล้วด้วยข้อมูลที่ต่างกัน กรุณาโหลดหน้าจอใหม่แล้วลองอีกครั้ง'
       );
     }
     return {

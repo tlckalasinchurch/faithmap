@@ -13,6 +13,7 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
 } from '@/server/modules/notifications/service';
+import { optionalUuidParam } from '@/server/http/fields';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,7 +35,7 @@ export async function GET(req: NextRequest) {
   try {
     const { db, actor } = await requireAuth(req);
     const dataset = req.nextUrl.searchParams.get('export');
-    const periodId = req.nextUrl.searchParams.get('periodId') || undefined;
+    const periodId = optionalUuidParam(req.nextUrl.searchParams, 'periodId');
 
     if (dataset !== 'reports' && dataset !== 'visitors' && dataset !== 'attendance' && dataset !== 'brief') {
       throw new AppError(400, 'INVALID_EXPORT', 'รองรับเฉพาะ export=reports, visitors, attendance หรือ brief');

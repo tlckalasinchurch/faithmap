@@ -26,7 +26,8 @@ import {
 import { deliverQueuedLineDispatches, dispatchNotification } from '../notifications/service';
 import type { ActorContext } from '../identity/service';
 import { ensureActiveReportingPeriod } from '../reporting/service';
-import { getBangkokParts } from '../time/bangkok';
+import { getBangkokParts, isBriefDue } from '../time/bangkok';
+import { thaiLabel } from '@/lib/thai-labels';
 import {
   BRIEF_SCHEMA_VERSION,
   actionDecisionLines,
@@ -57,7 +58,8 @@ export async function getDashboardOverview(
   db: FaithMapDb,
   actor: ActorContext,
   requestedPeriodId?: string,
-  filterBodyId?: string
+  filterBodyId?: string,
+  now: Date = new Date()
 ) {
   await ensureActiveReportingPeriod(db);
 
@@ -163,6 +165,7 @@ export async function getDashboardOverview(
 
   return {
     selectedPeriod,
+    briefDue: isBriefDue(now, selectedPeriod.briefScheduledAt),
     periods,
     metrics,
     bodyBreakdown,
@@ -196,7 +199,7 @@ export async function generateMeetingBriefForPeriod(
   // DEC-01: the brief is made at the scheduled time (Sunday 20:30 ICT). It is immutable,
   // so an early brief would replace the official one with an incomplete one.
   const asOf = options.now ?? new Date();
-  if (asOf.getTime() < period.briefScheduledAt.getTime()) {
+  if (!isBriefDue(asOf, period.briefScheduledAt)) {
     throw new AppError(
       409,
       'BRIEF_TOO_EARLY',
@@ -241,7 +244,7 @@ export async function generateMeetingBriefForPeriod(
     .filter((r) => r.isBlocked)
     .map((r) => {
       const snap = snapshots.find((s) => s.groupId === r.groupId);
-      return `${snap?.groupNameSnapshot ?? r.groupId}: ${r.blockedReason}`;
+      return `${snap?.groupNameSnapshot ?? r.groupId}: ${thaiLabel(r.blockedReason ?? '')}`;
     });
 
   // DEC-06 (owner decision Q-2): the immutable brief never copies raw prayer text. Free text can name a person,
@@ -640,7 +643,7 @@ export async function exportScopedCsvData(
     const unmasked = canViewUnmaskedGroupPii(actor, grp?.id, grp?.bodyId);
     return [
       grp?.nameTh ?? '-',
-      maskDisplayPiiName(v.fullName, v.nickname || 'ผู้เยี่ยม', unmasked),
+      maskDisplayPiiName(v.fullName, v.nickname || 'ผู้เยี่ยม', unmasked, 'ผู้เยี่ยม'),
       unmasked ? v.phoneE164 ?? '' : maskPhoneNumber(v.phoneE164) ?? '',
       v.consentForContact,
       v.visitCount,

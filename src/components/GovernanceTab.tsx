@@ -9,6 +9,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { apiRequest } from '@/lib/api-client';
+import { thaiLabel } from '@/lib/thai-labels';
 import type { AssignmentRole, WorkspacePayload } from '@/lib/types';
 import { BodyManagementPanel } from './BodyManagementPanel';
 import { LineGovernancePanel } from './LineGovernancePanel';
@@ -221,20 +222,22 @@ export function GovernanceTab({
               </p>
             )}
 
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <select
-                aria-label="ระดับการมอบหมาย"
-                value={assignScope}
-                onChange={(e) => {
-                  const v = e.target.value as 'body' | 'group';
-                  setAssignScope(v);
-                  setAssignRole(v === 'body' ? 'body_leader' : 'care_leader');
-                }}
-                className="fm-input w-full min-w-0 font-bold"
-              >
-                <option value="group">ระดับกลุ่มพันธกิจบ้าน</option>
-                {isAdmin && <option value="body">ระดับบอดี้ (Body Leader)</option>}
-              </select>
+            <div className="grid max-w-2xl gap-4">
+              <label className="block min-w-0">
+                <span className="mb-1.5 block text-lg font-semibold text-fm-ink">ระดับการมอบหมาย</span>
+                <select
+                  value={assignScope}
+                  onChange={(e) => {
+                    const v = e.target.value as 'body' | 'group';
+                    setAssignScope(v);
+                    setAssignRole(v === 'body' ? 'body_leader' : 'care_leader');
+                  }}
+                  className="fm-input w-full font-bold"
+                >
+                  <option value="group">ระดับกลุ่มพันธกิจบ้าน</option>
+                  {isAdmin && <option value="body">ระดับบอดี้</option>}
+                </select>
+              </label>
 
               {assignScope === 'body' ? (
                 <select
@@ -553,7 +556,7 @@ export function GovernanceTab({
                     <span className="rounded bg-[#C8FF00] px-1.5 py-0.5 text-[#141413]">
                       {log.outcome}
                     </span>{' '}
-                    {log.action} · {log.targetType}
+                    {thaiLabel(log.action)} · {thaiLabel(log.targetType)}
                   </div>
                   <div className="mt-1 font-medium text-[#27272A]">
                     {new Date(log.createdAt).toLocaleString('th-TH')}{' '}

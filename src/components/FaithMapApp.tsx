@@ -25,6 +25,7 @@ import { AppSidebar } from './shell/AppSidebar';
 import { BottomNav } from './shell/BottomNav';
 import { NotificationDrawer } from './shell/NotificationDrawer';
 import { buildNavItems, resolveTab, type TabId } from './shell/nav';
+import type { QueueFilter } from '@/lib/approval-queue';
 
 /** One line under the person's name in the sidebar: what they are responsible for, in plain Thai. */
 function describeRole(actor: ActorPayload): string {
@@ -56,7 +57,9 @@ export function FaithMapApp() {
     return window.sessionStorage.getItem('fm_manual_login') === '1';
   });
 
-  const navigateTab = useCallback((tab: string) => {
+  const [queueFilter, setQueueFilter] = useState<QueueFilter>('mine');
+  const navigateTab = useCallback((tab: string, filter: QueueFilter = 'mine') => {
+    setQueueFilter(filter);
     setActiveTab(tab);
     if (typeof window !== 'undefined') {
       const url = new URL(window.location.href);
@@ -117,26 +120,39 @@ export function FaithMapApp() {
   }, [loadApp]);
 
   async function handleLogout() {
+    setErrorMsg(null);
+    setMenuOpen(false);
+    try {
+      // DEC-06: draft backups hold prayer requests and care notes; drop them before signing out.
+      await clearAllOfflineDrafts();
+      await apiRequest('/api/v1/auth', {
+        method: 'POST',
+        body: { action: 'logout' },
+      });
+    } catch {
+      // The session is still open: say so, or the person may walk away from a signed-in device.
+      setErrorMsg('ออกจากระบบไม่สำเร็จ บัญชียังเข้าใช้งานอยู่ กรุณาตรวจอินเทอร์เน็ตแล้วกดออกจากระบบอีกครั้ง');
+      return;
+    }
     setManualLoginScreen(true);
     if (typeof window !== 'undefined') {
       window.sessionStorage.setItem('fm_manual_login', '1');
     }
-    // DEC-06: draft backups hold prayer requests and care notes; drop them before signing out.
-    await clearAllOfflineDrafts();
-    await apiRequest('/api/v1/auth', {
-      method: 'POST',
-      body: { action: 'logout' },
-    });
     setWorkspace(null);
     await loadApp();
   }
 
   async function handleMarkAllRead() {
-    await apiRequest('/api/v1/insights', {
-      method: 'POST',
-      body: { action: 'mark_all_notifications_read' },
-    });
-    await loadApp();
+    try {
+      await apiRequest('/api/v1/insights', {
+        method: 'POST',
+        body: { action: 'mark_all_notifications_read' },
+      });
+      await loadApp();
+    } catch (err) {
+      closeInbox(); // the message is on the page behind the drawer
+      setErrorMsg(err instanceof Error ? err.message : 'ทำเครื่องหมายว่าอ่านแล้วไม่สำเร็จ');
+    }
   }
 
   if (loading && (!auth || (auth.authenticated && !workspace))) {
@@ -167,6 +183,7 @@ export function FaithMapApp() {
             <button
               type="button"
               className="fm-btn fm-btn-primary"
+              disabled={loading}
               onClick={() => {
                 setLoading(true);
                 void loadApp();
@@ -288,8 +305,10 @@ export function FaithMapApp() {
 
         {tab === 'approvals' && (
           <ApprovalQueueTab
-            key={`approvals-${actorKey}`}
+            key={queueFilter}
+            initialFilter={queueFilter}
             workspace={workspace}
+            onOpenGovernance={() => navigateTab('governance')}
             onRefresh={() => loadApp()}
             onOpenReportForGroup={(gid) => {
               setReportTargetGroupId(gid);

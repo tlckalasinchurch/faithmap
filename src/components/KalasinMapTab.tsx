@@ -7,7 +7,7 @@ import {
   Map as MapLibreMap,
   Marker as MapLibreMarker,
   NavigationControl,
-  type ErrorEvent as MapLibreErrorEvent,
+  setWorkerUrl,
   type StyleSpecification,
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -25,6 +25,7 @@ import type { GroupWithContext, WorkspacePayload } from '@/lib/types';
 import { apiRequest } from '@/lib/api-client';
 import type { TeamFieldPointView } from '@/server/modules/team-field-points/service';
 import { StatusBadge } from './StatusBadge';
+import { resolveLayerFilter, type LayerFilter } from '@/lib/map-layer';
 
 /** Names and phones arrive only from the authorized API, which masks phones for non-admins. */
 type FieldMissionPoint = {
@@ -33,10 +34,17 @@ type FieldMissionPoint = {
   team: string;
   coordinator: string;
   phone: string;
+  phoneMasked: boolean;
   latitude: number;
   longitude: number;
   mapsUrl: string;
 };
+
+// The library finds its worker relative to its own file, which a bundler moves; without this it
+// loads the page itself as the worker. The file is a copy kept equal by tests/ux-map-layer.test.ts.
+const MAP_WORKER_URL = '/maplibre/maplibre-gl-worker.mjs';
+const MAP_LOAD_TIMEOUT_MS = 15000;
+const MAP_FAILED_TEXT = 'แผนที่โหลดไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ต หรือใช้แผนผังแบบง่ายแทน';
 
 const KALASIN_PROVINCE_CENTER: [number, number] = [103.62, 16.56];
 
@@ -102,7 +110,8 @@ export function KalasinMapTab({
   const [pointsState, setPointsState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [pointsError, setPointsError] = useState('');
   const [mapMode, setMapMode] = useState<'maplibre' | 'schematic'>('maplibre');
-  const [layerFilter, setLayerFilter] = useState<'ALL' | 'GROUPS' | 'TEAM_G'>('ALL');
+  const [layerChoice, setLayerFilter] = useState<LayerFilter | null>(null);
+  const layerFilter = resolveLayerFilter(layerChoice, pointsState, fieldPoints.length);
   const [mapError, setMapError] = useState<string | null>(null);
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
@@ -126,6 +135,7 @@ export function KalasinMapTab({
           team: p.teamCode,
           coordinator: p.coordinatorName ?? '',
           phone: p.phone ?? '',
+          phoneMasked: p.phoneMasked,
           latitude: p.latitude,
           longitude: p.longitude,
           mapsUrl: p.mapsUrl ?? '',
@@ -201,8 +211,22 @@ export function KalasinMapTab({
 
     setMapError(null);
     let map: MapLibreMap | null = null;
+    let loaded = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let gone = false;
+    const fail = () => {
+      if (!gone && !loaded) setMapError(MAP_FAILED_TEXT);
+    };
 
     try {
+      setWorkerUrl(MAP_WORKER_URL);
+      // A worker that cannot be fetched fails silently inside the library, so check it here.
+      fetch(MAP_WORKER_URL, { method: 'HEAD' })
+        .then((res) => {
+          if (!res.ok || !res.headers.get('content-type')?.includes('javascript')) fail();
+        })
+        .catch(fail);
+      timer = setTimeout(fail, MAP_LOAD_TIMEOUT_MS);
       map = new MapLibreMap({
         container: mapContainerRef.current,
         style: OSM_RASTER_STYLE,
@@ -215,18 +239,19 @@ export function KalasinMapTab({
         'top-right'
       );
 
-      map.on('error', (event: MapLibreErrorEvent) => {
-        if (event?.error && !mapInstanceRef.current) {
-          setMapError('ไม่สามารถโหลดแผนที่ MapLibre ได้ในอุปกรณ์นี้');
-        }
+      map.on('load', () => {
+        loaded = true;
+        setMapError(null);
       });
 
       mapInstanceRef.current = map;
     } catch {
-      setMapError('อุปกรณ์หรือเบราว์เซอร์นี้ไม่รองรับ WebGL สำหรับแผนที่ MapLibre');
+      setMapError('อุปกรณ์นี้แสดงแผนที่จริงไม่ได้ กรุณาใช้แผนผังแบบง่ายแทน');
     }
 
     return () => {
+      gone = true;
+      clearTimeout(timer);
       markersRef.current.forEach((m) => m.remove());
       markersRef.current = [];
       if (map) {
@@ -383,39 +408,8 @@ export function KalasinMapTab({
     <div className="space-y-6">
       <PageHeader
         title="แผนที่กลุ่มบ้าน จังหวัดกาฬสินธุ์"
-        description={`เลือกจุดบนแผนที่หรือชื่อในรายการเพื่อดูรายละเอียด มีกลุ่มส่งรายงาน ${workspace.groups.length} กลุ่ม และจุดพันธกิจทีม G ${fieldPoints.length} จุด`}
+        description="แตะจุดบนแผนที่ หรือเลือกชื่อใต้แผนที่ เพื่อดูรายละเอียด"
       >
-          <div className="inline-flex flex-wrap gap-1 rounded-xl border border-fm-border bg-fm-paper p-1">
-            <button
-              type="button"
-              onClick={() => setMapMode('maplibre')}
-              className={`min-h-[48px] rounded-lg px-3.5 py-1.5 text-base font-semibold transition-transform ${
-                mapMode === 'maplibre'
-                  ? 'bg-fm-accent-soft text-fm-ink'
-                  : 'bg-fm-paper text-fm-ink-muted'
-              }`}
-            >
-              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                <Compass className="h-4 w-4" aria-hidden="true" />
-                <span>แผนที่จริง (MapLibre)</span>
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setMapMode('schematic')}
-              className={`min-h-[48px] rounded-lg px-3.5 py-1.5 text-base font-semibold transition-transform ${
-                mapMode === 'schematic'
-                  ? 'bg-fm-accent-soft text-fm-ink'
-                  : 'bg-fm-paper text-fm-ink-muted'
-              }`}
-            >
-              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                <Layers className="h-4 w-4" aria-hidden="true" />
-                <span>แผนผังแบบง่าย</span>
-              </span>
-            </button>
-          </div>
-
           <span className="fm-sticker bg-fm-accent-soft text-fm-ink">
             <MapPin className="h-4 w-4" aria-hidden="true" />
             <span>{totalVisible} จุดบนแผนที่</span>
@@ -427,18 +421,19 @@ export function KalasinMapTab({
           {pointsState === 'loading'
             ? 'กำลังโหลดจุดพันธกิจ…'
             : pointsState === 'failed'
-              ? pointsError
-              : 'ยังไม่มีจุดพันธกิจในระบบ กรุณาแจ้งผู้ดูแลระบบ'}
+              ? `${pointsError} · แสดงกลุ่มบ้านไว้ก่อน`
+              : 'ยังไม่มีจุดพันธกิจในระบบ จึงแสดงกลุ่มบ้านแทน กรุณาแจ้งผู้ดูแลระบบ'}
         </p>
       ) : null}
 
       {/* Layer Filter + Quick Jump Chips */}
-      <section className="fm-panel space-y-3 p-4">
+      <section className="fm-panel p-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-base font-semibold text-fm-ink">แสดงชั้นข้อมูล:</span>
+          <span className="sr-only text-base font-semibold text-fm-ink sm:not-sr-only">แสดงชั้นข้อมูล:</span>
           <button
             type="button"
             onClick={() => setLayerFilter('ALL')}
+            aria-pressed={layerFilter === 'ALL'}
             className={`min-h-[48px] rounded-xl border border-fm-edge px-3.5 py-1.5 text-base font-semibold ${
               layerFilter === 'ALL'
                 ? 'bg-fm-accent-soft text-fm-ink'
@@ -450,69 +445,34 @@ export function KalasinMapTab({
           <button
             type="button"
             onClick={() => setLayerFilter('TEAM_G')}
+            aria-pressed={layerFilter === 'TEAM_G'}
             className={`min-h-[48px] rounded-xl border border-fm-edge px-3.5 py-1.5 text-base font-semibold ${
               layerFilter === 'TEAM_G'
                 ? 'bg-fm-accent-soft text-fm-ink'
                 : 'bg-fm-paper text-fm-ink'
             }`}
           >
-            จุดพันธกิจจริง ทีม G ({fieldPoints.length})
+            จุดพันธกิจ ทีม G ({fieldPoints.length})
           </button>
           <button
             type="button"
             onClick={() => setLayerFilter('GROUPS')}
+            aria-pressed={layerFilter === 'GROUPS'}
             className={`min-h-[48px] rounded-xl border border-fm-edge px-3.5 py-1.5 text-base font-semibold ${
               layerFilter === 'GROUPS'
                 ? 'bg-fm-accent-soft text-fm-ink'
                 : 'bg-fm-paper text-fm-ink'
             }`}
           >
-            กลุ่มส่งรายงานประจำสัปดาห์ ({workspace.groups.length})
+            กลุ่มบ้าน ({workspace.groups.length})
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 border-t border-fm-border pt-3">
-          {visibleGroups.map((g) => {
-            const isSelected = selected?.kind === 'group' && selected.group.id === g.id;
-            return (
-              <button
-                key={g.id}
-                type="button"
-                onClick={() => setSelected({ kind: 'group', group: g })}
-                className={`min-h-[48px] rounded-xl border border-fm-border px-2.5 py-1 text-base font-semibold ${
-                  isSelected
-                    ? 'bg-fm-accent-soft text-fm-ink shadow-[2px_2px_0px_var(--fm-ink)]'
-                    : 'bg-fm-canvas text-fm-ink'
-                }`}
-              >
-                {shortLabel(g.nameTh)}
-              </button>
-            );
-          })}
-          {visibleFieldPoints.map((pt) => {
-            const isSelected = selected?.kind === 'field' && selected.point.no === pt.no;
-            return (
-              <button
-                key={`g-chip-${pt.no}`}
-                type="button"
-                onClick={() => setSelected({ kind: 'field', point: pt })}
-                className={`min-h-[48px] rounded-xl border border-fm-edge px-2.5 py-1 text-base font-semibold ${
-                  isSelected
-                    ? 'bg-fm-accent-soft text-fm-ink shadow-[2px_2px_0px_var(--fm-ink)]'
-                    : 'bg-fm-paper text-fm-ink'
-                }`}
-              >
-                <span className="mr-1 text-fm-info">G{pt.no}</span>
-                {pt.name}
-              </button>
-            );
-          })}
-        </div>
       </section>
 
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Main Map Viewport (8 cols) */}
-        <section className="fm-panel relative h-[540px] overflow-hidden bg-fm-canvas lg:col-span-8">
+        <section className="fm-panel relative h-[55svh] min-h-[320px] overflow-hidden bg-fm-canvas lg:col-span-8 lg:h-[540px]">
           {mapMode === 'maplibre' ? (
             <>
               <div ref={mapContainerRef} className="h-full w-full" />
@@ -782,7 +742,7 @@ export function KalasinMapTab({
 
               <div className="space-y-2.5 border-t border-fm-border bg-fm-canvas p-5">
                 {/* A masked number cannot be dialled, so no call button for it. */}
-                {selected.point.phone && !selected.point.phone.includes('*') && (
+                {selected.point.phone && !selected.point.phoneMasked && (
                   <a
                     href={`tel:${selected.point.phone.replace(/[^0-9+]/g, '')}`}
                     className="fm-btn fm-btn-primary flex w-full items-center justify-center gap-2 whitespace-nowrap text-base"
@@ -811,6 +771,76 @@ export function KalasinMapTab({
           )}
         </section>
       </div>
+
+      <section aria-label="เลือกจากรายชื่อ และรูปแบบแผนที่" className="fm-panel space-y-3 p-4">
+        <div className="inline-flex flex-wrap gap-1 rounded-xl border border-fm-border bg-fm-paper p-1">
+          <button
+            type="button"
+            onClick={() => setMapMode('maplibre')}
+            className={`min-h-[48px] rounded-lg px-3.5 py-1.5 text-base font-semibold transition-transform ${
+              mapMode === 'maplibre'
+                ? 'bg-fm-accent-soft text-fm-ink'
+                : 'bg-fm-paper text-fm-ink-muted'
+            }`}
+          >
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+              <Compass className="h-4 w-4" aria-hidden="true" />
+              <span>แผนที่จริง</span>
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setMapMode('schematic')}
+            className={`min-h-[48px] rounded-lg px-3.5 py-1.5 text-base font-semibold transition-transform ${
+              mapMode === 'schematic'
+                ? 'bg-fm-accent-soft text-fm-ink'
+                : 'bg-fm-paper text-fm-ink-muted'
+            }`}
+          >
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+              <Layers className="h-4 w-4" aria-hidden="true" />
+              <span>แผนผังแบบง่าย</span>
+            </span>
+          </button>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {visibleGroups.map((g) => {
+            const isSelected = selected?.kind === 'group' && selected.group.id === g.id;
+            return (
+              <button
+                key={g.id}
+                type="button"
+                onClick={() => setSelected({ kind: 'group', group: g })}
+                className={`min-h-[48px] rounded-xl border border-fm-border px-2.5 py-1 text-base font-semibold ${
+                  isSelected
+                    ? 'bg-fm-accent-soft text-fm-ink shadow-[2px_2px_0px_var(--fm-ink)]'
+                    : 'bg-fm-canvas text-fm-ink'
+                }`}
+              >
+                {shortLabel(g.nameTh)}
+              </button>
+            );
+          })}
+          {visibleFieldPoints.map((pt) => {
+            const isSelected = selected?.kind === 'field' && selected.point.no === pt.no;
+            return (
+              <button
+                key={`g-chip-${pt.no}`}
+                type="button"
+                onClick={() => setSelected({ kind: 'field', point: pt })}
+                className={`min-h-[48px] rounded-xl border border-fm-edge px-2.5 py-1 text-base font-semibold ${
+                  isSelected
+                    ? 'bg-fm-accent-soft text-fm-ink shadow-[2px_2px_0px_var(--fm-ink)]'
+                    : 'bg-fm-paper text-fm-ink'
+                }`}
+              >
+                <span className="mr-1 text-fm-info">G{pt.no}</span>
+                {pt.name}
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
       {unlocatedGroups.length > 0 && (
         <section

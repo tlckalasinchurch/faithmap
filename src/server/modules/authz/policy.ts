@@ -122,7 +122,7 @@ export function assertCanManageBodyScope(actor: ActorContext, bodyId: string | n
     throw new AppError(
       403,
       'SCOPE_FORBIDDEN',
-      'หัวหน้าบอดี้สามารถจัดการกลุ่มหรือมอบหมายหน้าที่ได้เฉพาะภายในบอดี้ของตนเองเท่านั้น (DEC-09)'
+      'หัวหน้าบอดี้สามารถจัดการกลุ่มหรือมอบหมายหน้าที่ได้เฉพาะภายในบอดี้ของตนเองเท่านั้น'
     );
   }
 }
@@ -143,18 +143,19 @@ export function canViewUnmaskedGroupPii(
   return false;
 }
 
+/** What a reader sees instead of a value DEC-06 keeps from them. No part of the value survives. */
+export const HIDDEN_BY_ROLE = 'ซ่อนไว้ตามสิทธิ์';
+
 export function maskPhoneNumber(phoneE164: string | null | undefined): string | null {
-  if (!phoneE164) return null;
-  if (phoneE164.length <= 4) return '****';
-  return `***-***-${phoneE164.slice(-4)}`;
+  return phoneE164 ? HIDDEN_BY_ROLE : null;
 }
 
 export function maskDisplayPiiName(
   fullName: string | null | undefined,
   displayName: string,
-  isUnmasked: boolean
+  isUnmasked: boolean,
+  kind: 'สมาชิก' | 'ผู้เยี่ยม' = 'สมาชิก'
 ): string {
   if (isUnmasked) return fullName || displayName;
-  const firstToken = displayName.split(/\s+/)[0] || 'สมาชิก';
-  return `${firstToken} (ปกปิด PII ตาม DEC-06)`;
+  return `${kind} (ซ่อนชื่อตามสิทธิ์)`;
 }

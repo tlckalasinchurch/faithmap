@@ -22,6 +22,7 @@ export function MiniApp() {
 
   const loadWorkspace = useCallback(async () => {
     const ws = await apiRequest<WorkspacePayload>('/api/v1/workspace');
+    setError(null);
     setData(ws);
     setPhase('app');
   }, []);
@@ -49,15 +50,19 @@ export function MiniApp() {
   }, [boot]);
 
   async function signOut() {
+    setError(null);
+    // DEC-06: no draft backup may outlive the session on a shared phone.
+    await clearAllOfflineDrafts();
     try {
       await apiRequest('/api/v1/auth', { method: 'POST', body: { action: 'logout' } });
-    } finally {
-      // DEC-06: no draft backup may outlive the session on a shared phone.
-      await clearAllOfflineDrafts();
-      setData(null);
-      setView('home');
-      setPhase('auth');
+    } catch {
+      // The session is still open, so do not show the signed-out screen.
+      setError('ออกจากระบบไม่สำเร็จ บัญชียังเข้าใช้งานอยู่ กรุณาตรวจอินเทอร์เน็ตแล้วกดออกจากระบบอีกครั้ง');
+      return;
     }
+    setData(null);
+    setView('home');
+    setPhase('auth');
   }
 
   return (
@@ -72,7 +77,7 @@ export function MiniApp() {
       </header>
 
       <main>
-        {error && phase !== 'app' && <div className="mb-4"><Notice tone="error">{error}</Notice></div>}
+        {error && <div className="mb-4"><Notice tone="error">{error}</Notice></div>}
         {phase === 'loading' && <Loading text="กำลังเปิดแอป…" />}
         {phase === 'auth' && <MiniAuth adapter={adapter} onSignedIn={loadWorkspace} />}
         {phase === 'app' && data && (

@@ -305,7 +305,7 @@ describe('FaithMap Core Business Workflows & Security Rules (CD-01..CD-10, DEC-0
       const pastorMembers = await listScopedMembers(runtime.db, pastor);
       expect(pastorMembers.length).toBeGreaterThan(0);
       expect(pastorMembers.every((m) => m.piiMasked)).toBe(true);
-      expect(pastorMembers.some((m) => m.phone?.includes('***'))).toBe(true);
+      expect(pastorMembers.some((m) => m.phone === 'ซ่อนไว้ตามสิทธิ์')).toBe(true);
 
       const leaderMembers = await listScopedMembers(runtime.db, leaderNonthan);
       expect(leaderMembers.every((m) => !m.piiMasked)).toBe(true);

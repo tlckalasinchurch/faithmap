@@ -3,16 +3,9 @@ import type { FaithMapDb } from '@/server/db/client';
 import { assignments, bodies, cares, houseMissionGroups, teamFieldPoints, users } from '@/server/db/schema';
 import { KALASIN_TEAM_G_POINTS } from '@/lib/kalasin-field-points';
 import { recordSecurityAudit } from '../audit/service';
-import { isAdmin } from '../authz/policy';
+import { HIDDEN_BY_ROLE, isAdmin, isMissionLeader, maskPhoneNumber } from '../authz/policy';
 import { AppError } from '../errors';
 import { isUsableAccount, type ActorContext } from '../identity/service';
-
-function maskPhone(phone: string | null): string | null {
-  if (!phone) return null;
-  const digits = phone.replace(/\D/g, '');
-  if (digits.length < 4) return '***';
-  return `***-***-${digits.slice(-4)}`;
-}
 
 export interface TeamFieldPointView {
   id: string;
@@ -21,6 +14,8 @@ export interface TeamFieldPointView {
   pointName: string;
   coordinatorName: string | null;
   phone: string | null;
+  /** True when the stored number is withheld from this reader. */
+  phoneMasked: boolean;
   latitude: number;
   longitude: number;
   mapsUrl: string | null;
@@ -110,8 +105,11 @@ export async function listTeamFieldPoints(
   const q = filters.q?.trim();
   if (q) {
     const pattern = `%${q}%`;
+    // A search must not confirm a name the reader is not shown.
     conditions.push(
-      or(ilike(teamFieldPoints.pointName, pattern), ilike(teamFieldPoints.coordinatorName, pattern))
+      isMissionLeader(actor)
+        ? ilike(teamFieldPoints.pointName, pattern)
+        : or(ilike(teamFieldPoints.pointName, pattern), ilike(teamFieldPoints.coordinatorName, pattern))
     );
   }
 
@@ -146,15 +144,18 @@ export async function listTeamFieldPoints(
   const eligibility = new Map<string, Set<string>>();
   for (const id of accountIds) eligibility.set(id, await bodiesWithActiveAssignment(db, id));
 
+  const hideNames = isMissionLeader(actor);
   return rows.map((r) => {
     const account = r.coordinatorUserId ? accounts.get(r.coordinatorUserId) : undefined;
+    const includeRawPhone = admin || isAssigned(r.coordinatorUserId, r.bodyId);
     return {
       id: r.id,
       teamCode: r.teamCode,
       pointNo: r.pointNo,
       pointName: r.pointName,
-      coordinatorName: r.coordinatorName ?? null,
-      phone: admin || isAssigned(r.coordinatorUserId, r.bodyId) ? r.phoneRaw ?? null : maskPhone(r.phoneRaw ?? null),
+      coordinatorName: r.coordinatorName ? (hideNames ? HIDDEN_BY_ROLE : r.coordinatorName) : null,
+      phone: includeRawPhone ? r.phoneRaw ?? null : maskPhoneNumber(r.phoneRaw),
+      phoneMasked: !includeRawPhone && Boolean(r.phoneRaw),
       latitude: r.latitude,
       longitude: r.longitude,
       mapsUrl: r.mapsUrl ?? null,

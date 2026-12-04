@@ -15,7 +15,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## 0. Commands & Code Architecture
 
 ### Repository layout caveat
-The repo root is the working app; CI (`.github/workflows/ci.yml`) runs here. `faithmap/` is a nested git repo recorded as a gitlink with no `.gitmodules`, and `faithmap-v3-wt/` is untracked. Do not edit them by mistake when working on the root app. `vercel.json` (with the cron schedule) currently exists only in `faithmap/`.
+The repo root is the working app; CI (`.github/workflows/ci.yml`) runs here. `faithmap/` is a nested git repo recorded as a gitlink with no `.gitmodules`, and the files under `faithmap-v3-wt/` are tracked by this repo (not untracked). Do not edit them by mistake when working on the root app. Branch-specific observation (2026-12-04, `redesign/faithmap-v4` vs `origin/main`): `redesign/faithmap-v4` has no root `vercel.json` (the copy with the cron schedule is in `faithmap/`), while `origin/main` has one at the root. That schedule calls `send_reminders`, which `origin/main`'s job route handles and this branch's does not.
 
 `AGENTS.md` warns that this Next.js version (16.x) has breaking changes. Before writing Next.js code, read the guides in `node_modules/next/dist/docs/`. `next dev` re-adds that block to `AGENTS.md`.
 
@@ -23,7 +23,7 @@ The repo root is the working app; CI (`.github/workflows/ci.yml`) runs here. `fa
 ```bash
 npm run dev            # next dev; with DATABASE_URL unset it uses local PGlite in .data/faithmap-pg
 npm run typecheck      # tsc --noEmit (`npm run lint` is the same command; there is no ESLint)
-npm test               # vitest run; the committed config uses the node environment and collects tests/**/*.test.ts
+npm test               # vitest run; the committed config uses the node environment and collects tests/**/*.test.ts and *.test.tsx
 npx vitest run tests/time-bangkok.test.ts       # one file
 npx vitest run tests/gate2-passkeys.test.ts -t "<test name>"   # one test
 npm run build
@@ -31,7 +31,7 @@ npm run db:migrate     # apply ./drizzle to DATABASE_URL (the only way a real Po
 npm run db:seed | db:bootstrap-admin | check:line-config
 npx drizzle-kit generate   # new migration from src/server/db/schema.ts → ./drizzle
 ```
-On this Windows checkout the `&` in the folder path breaks the `npx`/npm `.cmd` shims. Run tools through node directly: `node node_modules/vitest/vitest.mjs run [file]` and `node node_modules/typescript/bin/tsc --noEmit`. If the working tree's `vitest.config.mts` says `environment: 'jsdom'`, that comes from unfinished, uncommitted login-page work; `jsdom` is not a dependency, so add `--environment node` until that is settled.
+On this Windows checkout the `&` in the folder path breaks the `npx`/npm `.cmd` shims. Run tools through node directly: `node node_modules/vitest/vitest.mjs run [file]` and `node node_modules/typescript/bin/tsc --noEmit`.
 Testing against real PostgreSQL 16 (mirrors CI):
 - `FAITHMAP_TEST_DATABASE_URL=postgresql://…/faithmap_test…` is required. The database name must contain `faithmap_test`, because the helper drops and recreates the `public` schema.
 - With that variable set, `npm test` also runs `tests/real-postgres.test.ts`.
@@ -47,6 +47,17 @@ Testing against real PostgreSQL 16 (mirrors CI):
 - **Scheduled jobs.** `POST /api/internal/jobs/[jobName]` is guarded by `CRON_SECRET` (`server/http/cron-auth.ts`) and handles `cutoff_check`, `generate_meeting_brief` and `cleanup_auth_data`.
 - **Tests.** Tests are named by gate or phase (`gateN-*`, `phaseN-*`) to match the docs' acceptance gates. Route-level tests use `tests/helpers/route-test-db.ts`, which gives each suite an isolated temp PGlite or the scratch Postgres. Passkey tests use `helpers/software-authenticator.ts`.
 - **Env names** are listed in `.env.example`. `FAITHMAP_DEMO_MODE` enables the demo account switcher and seed. `LINE_OA_CHANNEL_ACCESS_TOKEN` unset means LINE messages are simulated in a delivery log.
+
+### Browser checks
+`scripts/e2e-mini.mjs` and `scripts/e2e-mini-report.mjs` need a dev server started with
+`NEXT_PUBLIC_FAITHMAP_MOCK_LIFF=true FAITHMAP_DEMO_MODE=true npx next dev -p 3100`
+(on this Windows checkout, set the variables in the shell and run Next through `node`),
+then `node scripts/e2e-mini.mjs <outDir>`. They load `playwright`, which is neither listed in `package.json` nor installed in `node_modules`.
+
+### Rules that span files
+- **Field-point personal data:** `src/lib/kalasin-field-points.ts` holds real names and phone numbers. Within `src/`, only `src/server/**` may import it; the UI uses `/api/v1/team-field-points` (guarded by `tests/client-no-field-point-data.test.ts`).
+- **Navigation:** `components/shell/nav.ts` builds menus from role and assignments. It only controls what is shown; the API enforces permissions. When removing a screen from a role, check in-app links to it.
+- **Design system:** `DESIGN.md` documents the UI system; its tokens are copied from `src/app/globals.css` and `tailwind.config.ts`. `tests/ui-design-tokens.test.ts` keeps the colours in those two files identical; it does not check `DESIGN.md`. Where `DESIGN.md` and `.claude/rules/03-ui-ux-design-standards.md` differ, report it.
 
 ---
 

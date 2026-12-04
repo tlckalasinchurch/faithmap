@@ -58,6 +58,8 @@ export type BriefingKind =
 
 export interface BriefingTarget {
   tab: 'approvals' | 'report' | 'pastoral' | 'brief';
+  /** Which list the approval queue opens on, so the screen shows what the item counted. */
+  filter?: 'pending' | 'blocked' | 'late';
 }
 
 export interface BriefingEntry {
@@ -140,7 +142,7 @@ export function buildBriefing(input: BriefingInput, now: Date): Briefing {
       headline: `${metrics.blockedReports} กลุ่มส่งรายงานแล้ว แต่ยังไม่มีหัวหน้าบอดี้ที่อนุมัติได้`,
       ...limited(blocked.map((r) => ({ groupId: r.groupId, label: r.groupName, sub: null }))),
       actionLabel: 'ดูรายงานที่ติดปัญหา',
-      target: { tab: 'approvals' },
+      target: { tab: 'approvals', filter: 'blocked' },
     });
   }
 
@@ -155,7 +157,7 @@ export function buildBriefing(input: BriefingInput, now: Date): Briefing {
       headline: `${awaiting.length} รายงานรอตรวจหรือรออนุมัติ`,
       ...limited(awaiting.map((r) => ({ groupId: r.groupId, label: r.groupName, sub: null }))),
       actionLabel: 'เปิดรายการรอตรวจ',
-      target: { tab: 'approvals' },
+      target: { tab: 'approvals', filter: 'pending' },
     });
   }
 
@@ -204,7 +206,7 @@ export function buildBriefing(input: BriefingInput, now: Date): Briefing {
       headline: `${metrics.lateReports} กลุ่มส่งรายงานหลัง 20:00 น.`,
       ...limited(late.map((r) => ({ groupId: r.groupId, label: r.groupName, sub: null }))),
       actionLabel: 'ดูรายงานที่ส่งช้า',
-      target: { tab: 'approvals' },
+      target: { tab: 'approvals', filter: 'late' },
     });
   }
 
