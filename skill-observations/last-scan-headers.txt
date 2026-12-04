@@ -17,3 +17,41 @@ reference:
 commands_verified: run - the CRLF restore script compared each backup file with its edited copy and rewrote 7 files back to CRLF, after which the component diff showed only real changes
 next_actor:
 ---
+# 0002-nav-visibility-link-audit.md
+id: 2
+title: "Restricting which screens a role sees must audit every in-app link that targets a removed screen"
+status: open
+type: open-source
+skill: [frontend-ui-engineering]
+proposes_skill: []
+target_file: []
+siblings_checked: "no family registry exists (skill-observations/skill-families.md absent); impeccable also covers navigation work but was not added — assumed, its IA guidance not read this session"
+area: "navigation / information-architecture changes"
+date: 2026-12-03
+session_context: "FaithMap role-based navigation: filtering one shared tab list per role"
+parked_until:
+resolved:
+resolution:
+reference:
+commands_verified: "run - vitest tests/ui-shell-nav.test.ts 11 passed; full suite 338 passed; Playwright 5 roles x 2 widths showed no dead briefing buttons after the fix"
+next_actor:
+---
+# 0003-ux-audit-exercise-writes.md
+id: 3
+title: "A render-only UX probe sweep and service-level tests both miss screens whose writes are always refused"
+status: open
+type: open-source
+skill: [ux-ui-audit]
+proposes_skill: []
+target_file: []
+siblings_checked: "no family registry exists (skill-observations/skill-families.md absent)"
+area: "audit method / write paths and failed requests"
+date: 2026-12-04
+session_context: "FaithMap audit; tests/client-uses-api-client.test.ts"
+parked_until:
+resolved:
+resolution:
+reference:
+commands_verified: "headless Chromium over CDP: ingestion rollback POST returned 403 CSRF_MISMATCH before the fix, status rolled_back after; request interception showed silent logout failures"
+next_actor:
+---
