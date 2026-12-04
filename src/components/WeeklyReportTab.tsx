@@ -983,7 +983,6 @@ export function WeeklyReportTab({
               type="button"
               onClick={() => {
                 if (!meetingHeld && !notHeldReason.trim()) {
-                  setSaveState('error');
                   setStatusMessage('กรุณาระบุเหตุผลที่งดประชุมก่อนดำเนินการต่อ');
                   return;
                 }

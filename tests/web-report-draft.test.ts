@@ -18,7 +18,7 @@ const blank: WebReportForm = {
 const filled: WebReportForm = {
   meetingHeld: false, notHeldReason: 'ฝนตก', meetingDate: '2026-12-02', totalAttendees: 9, memberAttendees: 6,
   newVisitorsCount: 2, returningVisitorsCount: 1, childrenCount: 3, offeringAmountThb: '150',
-  summaryNotes: 'สรุป', prayerRequests: 'อธิษฐาน', careNeedsNotes: 'เยี่ยม', attendance: { a: 'absent', b: 'excused' },
+  summaryNotes: 'สรุป', prayerRequests: 'อธิษฐาน', careNeedsNotes: 'เยี่ยม', attendance: { a: 'absent', b: 'leave' },
 };
 const ids = ['a', 'b'];
 
