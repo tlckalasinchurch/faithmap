@@ -312,7 +312,7 @@ describe('Q-8: team field point mapping', () => {
     return points;
   }
 
-  it('validation: refuses inactive or unknown Body, inactive user, a coordinator outside the Body, and a coordinator without a Body', async () => {
+  it('validation: refuses inactive or unknown Body, inactive user, and a coordinator without a Body; a coordinator outside the Body is allowed (Q-10 relaxed)', async () => {
     await withDb(async (rt, admin) => {
       const points = await mapAll(rt, admin, SEED_IDS.bodies.north);
       const pid = points[0]!.id;
@@ -324,15 +324,18 @@ describe('Q-8: team field point mapping', () => {
       await expect(assignTeamFieldPoint(rt.db, admin, { pointId: pid, bodyId: wrongBody, coordinatorUserId: null })).rejects.toMatchObject({ code: 'BODY_INVALID' });
       await rt.db.update(schema.bodies).set({ status: 'active' }).where(eq(schema.bodies.id, wrongBody));
 
-      await expect(assignTeamFieldPoint(rt.db, admin, { pointId: pid, bodyId: wrongBody, coordinatorUserId: coordId })).rejects.toMatchObject({ code: 'COORDINATOR_OUT_OF_SCOPE' });
+      // Q-10 (owner decided 2026-12-05, relaxed): any usable account may be linked, even without an
+      // assignment in the point's Body.
+      await expect(assignTeamFieldPoint(rt.db, admin, { pointId: pid, bodyId: wrongBody, coordinatorUserId: coordId })).resolves.toMatchObject({ bodyId: wrongBody, coordinatorUserId: coordId });
       await expect(assignTeamFieldPoint(rt.db, admin, { pointId: pid, bodyId: null, coordinatorUserId: coordId })).rejects.toMatchObject({ code: 'COORDINATOR_NEEDS_BODY' });
       await expect(assignTeamFieldPoint(rt.db, admin, { pointId: '00000000-0000-4000-8000-000000000000', bodyId: null, coordinatorUserId: null })).rejects.toMatchObject({ code: 'POINT_NOT_FOUND' });
 
       await rt.db.update(schema.users).set({ status: 'suspended' }).where(eq(schema.users.id, coordId));
       await expect(assignTeamFieldPoint(rt.db, admin, { pointId: pid, bodyId: coordBody!, coordinatorUserId: coordId })).rejects.toMatchObject({ code: 'COORDINATOR_INVALID' });
-      // Nothing was written by the refused calls.
+      // The refused calls changed nothing; the allowed link from above stands.
       const [row] = await rt.db.select().from(schema.teamFieldPoints).where(eq(schema.teamFieldPoints.id, pid));
-      expect(row!.coordinatorUserId).toBeNull();
+      expect(row!.coordinatorUserId).toBe(coordId);
+      expect(row!.bodyId).toBe(wrongBody);
     });
   });
 
@@ -360,7 +363,7 @@ describe('Q-8: team field point mapping', () => {
     });
   });
 
-  it('a deleted coordinator account clears the link and exposes nothing; a revoked or suspended coordinator loses access', async () => {
+  it('a revoked assignment no longer removes access; a suspended coordinator loses access (Q-10 relaxed)', async () => {
     await withDb(async (rt, admin) => {
       const coordId = SEED_IDS.users.leaderNongkung;
       const [bodyId] = [...(await bodiesWithActiveAssignment(rt.db, coordId))];
@@ -368,11 +371,19 @@ describe('Q-8: team field point mapping', () => {
       const pid = points[0]!.id;
       await assignTeamFieldPoint(rt.db, admin, { pointId: pid, bodyId: bodyId!, coordinatorUserId: coordId });
 
-      // Revoked assignment: access ends at once, with no admin action. The admin screen shows the account as not eligible.
+      // Revoked assignment: the account stays usable, so it keeps reading the point. The admin screen
+      // still shows the account as eligible (Q-10, owner decided 2026-12-05, relaxed).
       await rt.db.update(schema.assignments).set({ effectiveTo: new Date() }).where(eq(schema.assignments.userId, coordId));
-      await expect(listTeamFieldPoints(rt.db, await actorFor(rt, coordId))).rejects.toMatchObject({ status: 403 });
+      expect((await listTeamFieldPoints(rt.db, await actorFor(rt, coordId))).map((p) => p.id)).toEqual([pid]);
       const asAdmin = (await listTeamFieldPoints(rt.db, admin)).find((p) => p.id === pid)!;
-      expect(asAdmin.coordinatorEligible).toBe(false);
+      expect(asAdmin.coordinatorEligible).toBe(true);
+
+      // Suspended account: access ends at once, with no admin action. The admin screen shows the
+      // account as not eligible.
+      await rt.db.update(schema.users).set({ status: 'suspended' }).where(eq(schema.users.id, coordId));
+      await expect(listTeamFieldPoints(rt.db, await actorFor(rt, coordId))).rejects.toMatchObject({ status: 403 });
+      const asAdminAfterSuspend = (await listTeamFieldPoints(rt.db, admin)).find((p) => p.id === pid)!;
+      expect(asAdminAfterSuspend.coordinatorEligible).toBe(false);
     });
   });
 

@@ -27,13 +27,14 @@ export interface TeamFieldPointView {
   bodyName: string | null;
   coordinatorAccountName: string | null;
   coordinatorAccountStatus: string | null;
-  /** Admin only. True when the linked account can still read the point (active and has an assignment in the Body). */
+  /** Admin only. True when the linked account can still read the point (a usable account: active with a login method). Q-10 (owner decided 2026-12-05, relaxed): no assignment in the Body is required. */
   coordinatorEligible: boolean | null;
 }
 
 /**
  * Body ids in which the user holds an active leadership assignment (direct, through a care, or through a group).
- * A coordinator account can read a point only while this holds for the point's Body.
+ * NOTE (Q-10, owner decided 2026-12-05): a coordinator account no longer needs an active assignment in the
+ * point's Body to read it — access now depends only on the account being usable (active).
  */
 export async function bodiesWithActiveAssignment(db: FaithMapDb, userId: string): Promise<Set<string>> {
   const rows = await db
@@ -119,16 +120,22 @@ export async function listTeamFieldPoints(
     .where(conditions.length > 0 ? and(...conditions) : undefined)
     .orderBy(asc(teamFieldPoints.teamCode), asc(teamFieldPoints.pointNo));
 
-  // Read-time checks. A Body Leader reads only the points of an active Body. A coordinator reads a point only while the
-  // account still holds an active assignment in the point's Body. A revoked steward loses access without any admin action.
+  // Read-time checks. A Body Leader reads only the points of an active Body. A coordinator reads a point while the
+  // linked account is usable (active). A suspended account loses access; a revoked assignment does not (Q-10,
+  // owner decided 2026-12-05, relaxed).
   const activeBodies = new Map(
     (await db.select({ id: bodies.id, nameTh: bodies.nameTh, status: bodies.status }).from(bodies)).map((b) => [b.id, b])
   );
   const isOwnBody = (bodyId: string | null) =>
     Boolean(bodyId && actor.bodyLeaderBodyIds.has(bodyId) && activeBodies.get(bodyId)?.status === 'active');
-  const myBodies = admin ? new Set<string>() : await bodiesWithActiveAssignment(db, actor.user.id);
   const isAssigned = (userId: string | null, bodyId: string | null) =>
-    Boolean(userId && userId === actor.user.id && bodyId && myBodies.has(bodyId) && activeBodies.get(bodyId)?.status === 'active');
+    Boolean(
+      userId &&
+        userId === actor.user.id &&
+        actor.user.status === 'active' &&
+        bodyId &&
+        activeBodies.get(bodyId)?.status === 'active'
+    );
   const rows = admin ? all : all.filter((r) => isOwnBody(r.bodyId) || isAssigned(r.coordinatorUserId, r.bodyId));
 
   if (!admin && rows.length === 0 && actor.bodyLeaderBodyIds.size === 0) {
@@ -141,8 +148,13 @@ export async function listTeamFieldPoints(
       ? (await db.select().from(users).where(inArray(users.id, accountIds))).map((u) => [u.id, u])
       : []
   );
-  const eligibility = new Map<string, Set<string>>();
-  for (const id of accountIds) eligibility.set(id, await bodiesWithActiveAssignment(db, id));
+  // Eligibility (admin only): the coordinator account is usable (active, has a login method). No assignment in the
+  // Body is required (Q-10, owner decided 2026-12-05, relaxed).
+  const eligibility = new Map<string, boolean>();
+  for (const id of accountIds) {
+    const acc = accounts.get(id);
+    eligibility.set(id, acc ? await isUsableAccount(db, acc) : false);
+  }
 
   const hideNames = isMissionLeader(actor);
   return rows.map((r) => {
@@ -165,10 +177,7 @@ export async function listTeamFieldPoints(
       bodyName: admin && r.bodyId ? activeBodies.get(r.bodyId)?.nameTh ?? null : null,
       coordinatorAccountName: admin ? account?.displayName ?? null : null,
       coordinatorAccountStatus: admin ? account?.status ?? null : null,
-      coordinatorEligible:
-        admin && r.coordinatorUserId
-          ? Boolean(account && account.status === 'active' && r.bodyId && eligibility.get(account.id)?.has(r.bodyId))
-          : null,
+      coordinatorEligible: admin && r.coordinatorUserId ? Boolean(account && eligibility.get(account.id)) : null,
     };
   });
 }
@@ -196,21 +205,15 @@ export async function assignTeamFieldPoint(
     }
   }
   if (input.coordinatorUserId) {
-    // A coordinator link needs a Body, because the account reads the point only inside that Body.
+    // A coordinator link needs a Body, because the point must be mapped to a Body before anyone but an admin
+    // can read it (mapping gate). Q-10 (owner decided 2026-12-05): any usable account may be linked — no
+    // assignment in the Body is required.
     if (!input.bodyId) {
       throw new AppError(400, 'COORDINATOR_NEEDS_BODY', 'ต้องเลือกบอดี้ก่อนกำหนดผู้ประสานงาน');
     }
     const [user] = await db.select().from(users).where(eq(users.id, input.coordinatorUserId));
     if (!user || !(await isUsableAccount(db, user))) {
       throw new AppError(400, 'COORDINATOR_INVALID', 'ไม่พบบัญชีผู้ประสานงานที่ใช้งานอยู่');
-    }
-    const inBody = await bodiesWithActiveAssignment(db, user.id);
-    if (!inBody.has(input.bodyId)) {
-      throw new AppError(
-        400,
-        'COORDINATOR_OUT_OF_SCOPE',
-        'ผู้ประสานงานต้องมีหน้าที่ที่ใช้งานอยู่ในบอดี้เดียวกับจุดนี้'
-      );
     }
   }
 
