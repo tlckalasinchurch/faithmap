@@ -1,3 +1,4 @@
+import ExcelJS from 'exceljs';
 import { and, desc, eq, inArray, lte } from 'drizzle-orm';
 import type { FaithMapDb } from '@/server/db/client';
 import {
@@ -430,12 +431,30 @@ export function csvEscape(val: unknown): string {
   return s;
 }
 
-export async function exportScopedCsvData(
+export type ExportDataset = 'reports' | 'visitors' | 'attendance' | 'brief';
+export type ExportFormat = 'csv' | 'xlsx' | 'pdf';
+
+/**
+ * One scoped export dataset: the same rows, scope and audit for CSV, XLSX and PDF-printable
+ * (DEC-25, Q-14). Draft reports are excluded and PII is masked exactly as in the CSV export,
+ * whichever format the caller renders.
+ */
+interface ScopedExportData {
+  dataset: ExportDataset;
+  headers: string[];
+  rows: unknown[][];
+  filenameBase: string;
+  targetType: string;
+  targetId: string | null;
+  metadata: Record<string, unknown>;
+}
+
+async function buildScopedExportData(
   db: FaithMapDb,
   actor: ActorContext,
-  dataset: 'reports' | 'visitors' | 'attendance' | 'brief',
+  dataset: ExportDataset,
   periodId?: string
-): Promise<{ filename: string; csv: string }> {
+): Promise<ScopedExportData> {
   const allGroups = await db.select().from(houseMissionGroups);
   const groupMap = new Map(allGroups.map((g) => [g.id, g]));
   const allBodies = await db.select().from(bodies);
@@ -460,53 +479,44 @@ export async function exportScopedCsvData(
       (r) => r.status !== 'draft' && canAccessGroup(actor, r.groupId, r.bodyId)
     );
 
-    const header = [
-      'GroupCode',
-      'GroupName',
-      'BodyName',
-      'Status',
-      'MeetingHeld',
-      'TotalAttendees',
-      'MemberAttendees',
-      'NewVisitors',
-      'ReturningVisitors',
-      'Late',
-      'Blocked',
-      'BlockedReason',
-    ].join(',');
-
-    const lines = scoped.map((r) => {
-      const grp = groupMap.get(r.groupId);
-      const body = r.bodyId ? bodyMap.get(r.bodyId) : undefined;
-      return [
-        grp?.groupCode ?? '',
-        grp?.nameTh ?? '',
-        body?.nameTh ?? 'รอจัดสรรบอดี้',
-        r.status,
-        r.meetingHeld,
-        r.totalAttendees,
-        r.memberAttendees,
-        r.newVisitorsCount,
-        r.returningVisitorsCount,
-        r.isLate,
-        r.isBlocked,
-        r.blockedReason ?? '',
-      ]
-        .map(csvEscape)
-        .join(',');
-    });
-
-    await recordSecurityAudit(db, {
-      actorUserId: actor.user.id,
-      action: 'csv_export_reports',
+    return {
+      dataset,
+      headers: [
+        'GroupCode',
+        'GroupName',
+        'BodyName',
+        'Status',
+        'MeetingHeld',
+        'TotalAttendees',
+        'MemberAttendees',
+        'NewVisitors',
+        'ReturningVisitors',
+        'Late',
+        'Blocked',
+        'BlockedReason',
+      ],
+      rows: scoped.map((r) => {
+        const grp = groupMap.get(r.groupId);
+        const body = r.bodyId ? bodyMap.get(r.bodyId) : undefined;
+        return [
+          grp?.groupCode ?? '',
+          grp?.nameTh ?? '',
+          body?.nameTh ?? 'รอจัดสรรบอดี้',
+          r.status,
+          r.meetingHeld,
+          r.totalAttendees,
+          r.memberAttendees,
+          r.newVisitorsCount,
+          r.returningVisitorsCount,
+          r.isLate,
+          r.isBlocked,
+          r.blockedReason ?? '',
+        ];
+      }),
+      filenameBase: `faithmap-reports-${new Date().toISOString().slice(0, 10)}`,
       targetType: 'weekly_report',
       targetId: targetPeriodId ?? null,
-      metadata: { rowCount: lines.length },
-    });
-
-    return {
-      filename: `faithmap-reports-${new Date().toISOString().slice(0, 10)}.csv`,
-      csv: `\uFEFF${[header, ...lines].join('\r\n')}`,
+      metadata: { rowCount: scoped.length },
     };
   }
 
@@ -541,45 +551,36 @@ export async function exportScopedCsvData(
             .where(inArray(attendanceRecords.weeklyReportId, reportIds))
         : [];
 
-    const header = [
-      'GroupCode',
-      'GroupName',
-      'MemberCode',
-      'MemberName',
-      'AttendanceStatus',
-      'Notes',
-      'RecordedAt',
-    ].join(',');
-
-    const lines = records.map((att) => {
-      const rep = reportMap.get(att.weeklyReportId);
-      const grp = rep ? groupMap.get(rep.groupId) : undefined;
-      const mem = memberMap.get(att.memberId);
-      const unmasked = canViewUnmaskedGroupPii(actor, grp?.id, grp?.bodyId);
-      return [
-        grp?.groupCode ?? '',
-        grp?.nameTh ?? '',
-        mem?.memberCode ?? '',
-        mem ? maskDisplayPiiName(mem.fullName, mem.displayName, unmasked) : '',
-        att.attendanceStatus,
-        unmasked ? att.notes ?? '' : '',
-        att.createdAt.toISOString(),
-      ]
-        .map(csvEscape)
-        .join(',');
-    });
-
-    await recordSecurityAudit(db, {
-      actorUserId: actor.user.id,
-      action: 'csv_export_attendance',
+    return {
+      dataset,
+      headers: [
+        'GroupCode',
+        'GroupName',
+        'MemberCode',
+        'MemberName',
+        'AttendanceStatus',
+        'Notes',
+        'RecordedAt',
+      ],
+      rows: records.map((att) => {
+        const rep = reportMap.get(att.weeklyReportId);
+        const grp = rep ? groupMap.get(rep.groupId) : undefined;
+        const mem = memberMap.get(att.memberId);
+        const unmasked = canViewUnmaskedGroupPii(actor, grp?.id, grp?.bodyId);
+        return [
+          grp?.groupCode ?? '',
+          grp?.nameTh ?? '',
+          mem?.memberCode ?? '',
+          mem ? maskDisplayPiiName(mem.fullName, mem.displayName, unmasked) : '',
+          att.attendanceStatus,
+          unmasked ? att.notes ?? '' : '',
+          att.createdAt.toISOString(),
+        ];
+      }),
+      filenameBase: `faithmap-attendance-${new Date().toISOString().slice(0, 10)}`,
       targetType: 'attendance_record',
       targetId: targetPeriodId ?? null,
-      metadata: { rowCount: lines.length },
-    });
-
-    return {
-      filename: `faithmap-attendance-${new Date().toISOString().slice(0, 10)}.csv`,
-      csv: `\uFEFF${[header, ...lines].join('\r\n')}`,
+      metadata: { rowCount: records.length },
     };
   }
 
@@ -596,38 +597,32 @@ export async function exportScopedCsvData(
     const view = buildMeetingBriefView(targetBrief, actor);
     const m = (view.metricsJson ?? {}) as Record<string, unknown>;
 
-    const header = ['Section', 'Item', 'Value'].join(',');
-    const lines: string[] = [
-      ['Metadata', 'BriefId', view.id],
-      ['Metadata', 'GeneratedAt', view.generatedAt instanceof Date ? view.generatedAt.toISOString() : String(view.generatedAt)],
-      ['Metadata', 'Scope', view.viewScope],
-      ['Section1', 'ActiveBodies', m.activeBodies ?? ''],
-      ['Section2', 'ActiveGroups', m.activeGroups ?? ''],
-      ['Section3', 'ExpectedReports', m.expectedReports ?? ''],
-      ['Section4', 'SubmittedReports', m.submittedReports ?? ''],
-      ['Section4', 'ApprovedReports', m.approvedReports ?? ''],
-      ['Section4', 'MissingReports', m.missingReports ?? ''],
-      ['Section5', 'HeldMeetings', m.heldMeetings ?? ''],
-      ['Section5', 'ConfirmedNotHeld', m.confirmedNotHeld ?? ''],
-      ['Section6', 'LateReports', m.lateReports ?? ''],
-      ['Section7', 'BlockedReports', m.blockedReports ?? ''],
-      ['Section8', 'PeriodAttendance', m.periodAttendance ?? ''],
-      ['Section8', 'NewVisitors', m.newVisitors ?? ''],
-      ['Section8', 'ReturningVisitors', m.returningVisitors ?? ''],
-      ['Section8', 'OpenFollowUps', m.openFollowUps ?? ''],
-    ].map((row) => row.map(csvEscape).join(','));
-
-    await recordSecurityAudit(db, {
-      actorUserId: actor.user.id,
-      action: 'csv_export_brief',
+    return {
+      dataset,
+      headers: ['Section', 'Item', 'Value'],
+      rows: [
+        ['Metadata', 'BriefId', view.id],
+        ['Metadata', 'GeneratedAt', view.generatedAt instanceof Date ? view.generatedAt.toISOString() : String(view.generatedAt)],
+        ['Metadata', 'Scope', view.viewScope],
+        ['Section1', 'ActiveBodies', m.activeBodies ?? ''],
+        ['Section2', 'ActiveGroups', m.activeGroups ?? ''],
+        ['Section3', 'ExpectedReports', m.expectedReports ?? ''],
+        ['Section4', 'SubmittedReports', m.submittedReports ?? ''],
+        ['Section4', 'ApprovedReports', m.approvedReports ?? ''],
+        ['Section4', 'MissingReports', m.missingReports ?? ''],
+        ['Section5', 'HeldMeetings', m.heldMeetings ?? ''],
+        ['Section5', 'ConfirmedNotHeld', m.confirmedNotHeld ?? ''],
+        ['Section6', 'LateReports', m.lateReports ?? ''],
+        ['Section7', 'BlockedReports', m.blockedReports ?? ''],
+        ['Section8', 'PeriodAttendance', m.periodAttendance ?? ''],
+        ['Section8', 'NewVisitors', m.newVisitors ?? ''],
+        ['Section8', 'ReturningVisitors', m.returningVisitors ?? ''],
+        ['Section8', 'OpenFollowUps', m.openFollowUps ?? ''],
+      ],
+      filenameBase: `faithmap-brief-${new Date().toISOString().slice(0, 10)}`,
       targetType: 'meeting_brief',
       targetId: targetBrief.id,
       metadata: { scope },
-    });
-
-    return {
-      filename: `faithmap-brief-${new Date().toISOString().slice(0, 10)}.csv`,
-      csv: `\uFEFF${[header, ...lines].join('\r\n')}`,
     };
   }
 
@@ -637,32 +632,126 @@ export async function exportScopedCsvData(
     return grp ? canAccessGroup(actor, grp.id, grp.bodyId) : isGlobalMetricsReader(actor);
   });
 
-  const header = ['OriginGroup', 'Name', 'Phone', 'ConsentForContact', 'VisitCount'].join(',');
-  const lines = scopedVisitors.map((v) => {
-    const grp = v.firstOriginGroupId ? groupMap.get(v.firstOriginGroupId) : undefined;
-    const unmasked = canViewUnmaskedGroupPii(actor, grp?.id, grp?.bodyId);
-    return [
-      grp?.nameTh ?? '-',
-      maskDisplayPiiName(v.fullName, v.nickname || 'ผู้เยี่ยม', unmasked, 'ผู้เยี่ยม'),
-      unmasked ? v.phoneE164 ?? '' : maskPhoneNumber(v.phoneE164) ?? '',
-      v.consentForContact,
-      v.visitCount,
-    ]
-      .map(csvEscape)
-      .join(',');
-  });
+  return {
+    dataset,
+    headers: ['OriginGroup', 'Name', 'Phone', 'ConsentForContact', 'VisitCount'],
+    rows: scopedVisitors.map((v) => {
+      const grp = v.firstOriginGroupId ? groupMap.get(v.firstOriginGroupId) : undefined;
+      const unmasked = canViewUnmaskedGroupPii(actor, grp?.id, grp?.bodyId);
+      return [
+        grp?.nameTh ?? '-',
+        maskDisplayPiiName(v.fullName, v.nickname || 'ผู้เยี่ยม', unmasked, 'ผู้เยี่ยม'),
+        unmasked ? v.phoneE164 ?? '' : maskPhoneNumber(v.phoneE164) ?? '',
+        v.consentForContact,
+        v.visitCount,
+      ];
+    }),
+    filenameBase: `faithmap-visitors-${new Date().toISOString().slice(0, 10)}`,
+    targetType: 'visitor',
+    targetId: null,
+    metadata: { rowCount: scopedVisitors.length, piiMaskedApplied: isGlobalMetricsReader(actor) },
+  };
+}
 
+/** One audit record per export, whatever the format. The action names the format (`csv_export_*`). */
+async function auditExport(db: FaithMapDb, actor: ActorContext, format: ExportFormat, data: ScopedExportData) {
   await recordSecurityAudit(db, {
     actorUserId: actor.user.id,
-    action: 'csv_export_visitors',
-    targetType: 'visitor',
-    metadata: { rowCount: lines.length, piiMaskedApplied: isGlobalMetricsReader(actor) },
+    action: `${format}_export_${data.dataset}`,
+    targetType: data.targetType,
+    targetId: data.targetId,
+    metadata: data.metadata,
   });
+}
 
+export async function exportScopedCsvData(
+  db: FaithMapDb,
+  actor: ActorContext,
+  dataset: ExportDataset,
+  periodId?: string
+): Promise<{ filename: string; csv: string }> {
+  const data = await buildScopedExportData(db, actor, dataset, periodId);
+  await auditExport(db, actor, 'csv', data);
+  const header = data.headers.join(',');
+  const lines = data.rows.map((row) => row.map(csvEscape).join(','));
   return {
-    filename: `faithmap-visitors-${new Date().toISOString().slice(0, 10)}.csv`,
+    filename: `${data.filenameBase}.csv`,
     csv: `\uFEFF${[header, ...lines].join('\r\n')}`,
   };
+}
+
+/** DEC-25 (Q-14, owner decided 2026-12-05): the same scoped rows as CSV, as an XLSX workbook. */
+export async function exportScopedXlsxData(
+  db: FaithMapDb,
+  actor: ActorContext,
+  dataset: ExportDataset,
+  periodId?: string
+): Promise<{ filename: string; xlsx: Buffer }> {
+  const data = await buildScopedExportData(db, actor, dataset, periodId);
+  await auditExport(db, actor, 'xlsx', data);
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet('Export');
+  sheet.addRow(data.headers);
+  for (const row of data.rows) {
+    sheet.addRow(row.map((v) => (v === null || v === undefined ? '' : v)));
+  }
+  const buffer = await workbook.xlsx.writeBuffer();
+  return { filename: `${data.filenameBase}.xlsx`, xlsx: Buffer.from(buffer) };
+}
+
+/**
+ * DEC-25 (Q-14, owner decided 2026-12-05). PDF format (owner default, NOT confirmed):
+ * a printable HTML document with print CSS — open it and print it, or choose Save as PDF in the
+ * print dialog. A real PDF file (for example pdfkit) can replace this during review.
+ */
+export async function exportScopedPrintableHtmlData(
+  db: FaithMapDb,
+  actor: ActorContext,
+  dataset: ExportDataset,
+  periodId?: string
+): Promise<{ filename: string; html: string }> {
+  const data = await buildScopedExportData(db, actor, dataset, periodId);
+  await auditExport(db, actor, 'pdf', data);
+  return { filename: `${data.filenameBase}.html`, html: renderPrintableHtml(data) };
+}
+
+function renderPrintableHtml(data: ScopedExportData): string {
+  const esc = (v: unknown): string =>
+    String(v ?? '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;');
+  const head = data.headers.map((h) => `<th>${esc(h)}</th>`).join('');
+  const body = data.rows
+    .map((row) => `<tr>${row.map((cell) => `<td>${esc(cell)}</td>`).join('')}</tr>`)
+    .join('\n');
+  return `<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>${esc(data.filenameBase)}</title>
+<style>
+  body { font-family: sans-serif; color: #111; margin: 24px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p { font-size: 13px; color: #555; margin: 0 0 16px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { border: 1px solid #999; padding: 6px 8px; text-align: left; }
+  th { background: #eee; }
+  @media print { body { margin: 0; } }
+</style>
+</head>
+<body>
+<h1>${esc(data.filenameBase)}</h1>
+<p>FaithMap export — open this file and print it, or choose Save as PDF in the print dialog.</p>
+<table>
+<thead><tr>${head}</tr></thead>
+<tbody>
+${body}
+</tbody>
+</table>
+</body>
+</html>`;
 }
 
 /**

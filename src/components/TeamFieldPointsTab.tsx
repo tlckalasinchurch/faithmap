@@ -35,7 +35,6 @@ const ERROR_TEXT: Record<string, string> = {
   BODY_INVALID: 'บอดี้นี้ไม่ได้ใช้งานอยู่ กรุณาเลือกบอดี้อื่น',
   COORDINATOR_INVALID: 'บัญชีนี้ยังไม่ใช้งาน กรุณาเลือกบัญชีอื่น',
   COORDINATOR_NEEDS_BODY: 'ต้องเลือกบอดี้ก่อนเลือกผู้ประสานงาน',
-  COORDINATOR_OUT_OF_SCOPE: 'ผู้ประสานงานคนนี้ไม่มีหน้าที่ในบอดี้ที่เลือก กรุณาเลือกคนอื่นหรือให้หน้าที่ก่อน',
 };
 
 /**
@@ -208,7 +207,7 @@ export function TeamFieldPointsTab({ workspace }: { workspace: WorkspacePayload 
               </p>
               {p.coordinatorUserId && p.coordinatorEligible === false && (
                 <p className="mt-2 text-base font-extrabold text-[#881337]" role="status">
-                  บัญชีผู้ประสานงาน ({p.coordinatorAccountName ?? 'ไม่พบบัญชี'}) ใช้งานไม่ได้หรือไม่มีหน้าที่ในบอดี้นี้แล้ว จึงยังเปิดดูจุดนี้ไม่ได้
+                  บัญชีผู้ประสานงาน ({p.coordinatorAccountName ?? 'ไม่พบบัญชี'}) ใช้งานไม่ได้แล้ว จึงยังเปิดดูจุดนี้ไม่ได้
                 </p>
               )}
               <div className="mt-3 grid gap-3 md:grid-cols-2">

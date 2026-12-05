@@ -13,14 +13,14 @@ Code paths are under `src/server/modules/` unless a full path is shown. Tests ar
 |---|---|---|---|
 | FR-01.1 organization settings (timezone, week, deadline, brief) | The rules are constants in `time/bangkok.ts` (locked by `DEC-01`, `DEC-02`). The table `organization_settings` exists and is seeded but **no code reads it** | `time-bangkok.test.ts` | **Partial.** Values are fixed, not configurable. This follows the locked decisions. The unused table is a known gap (G-12) |
 | FR-01.2 create, view, update, archive Body | `organization/service.ts` `createBody`, `updateBody`, `listBodiesWithLeaders`; API `organization` actions `create_body`, `update_body`; screen `BodyManagementPanel` (Governance tab) | `gate19` (Body management, 3 tests); `scripts/e2e-admin-screens.mjs` | Verified (local). Before this round **no way existed to create a Body** in an empty production database (G-01) |
-| FR-01.3 no delete of a Body with groups or reports | No delete path exists. `updateBody` refuses inactive or archived while an active group exists (`BODY_HAS_ACTIVE_GROUPS`). FK from groups to bodies restricts delete | `gate19` | Verified (local). Rule interpretation: `DEC-22` (Q-12 pending) |
+| FR-01.3 no delete of a Body with groups or reports | No delete path exists. `updateBody` refuses inactive or archived while an active group exists (`BODY_HAS_ACTIVE_GROUPS`). FK from groups to bodies restricts delete | `gate19` | Verified (local). Rule interpretation: `DEC-22` (Q-12 confirmed by owner 2026-12-05) |
 
 ## FR-02 House Mission Group
 
 | ID | Implementation | Test | Status |
 |---|---|---|---|
 | FR-02.1 one Body per group | `houseMissionGroups.bodyId`; `createGroup` | `phase2`, `gate1` | Verified (local) |
-| FR-02.2 attributes (code, name, Body, day/time, address, coordinates, notes, photo, start, status) | Schema `house_mission_groups`; `createGroup` | `phase3b2-1` | **Partial.** No photo upload (Q-16). `started_on` is not stored; the period snapshot uses the group status |
+| FR-02.2 attributes (code, name, Body, day/time, address, coordinates, notes, photo, start, status) | Schema `house_mission_groups`; `createGroup` | `phase3b2-1` | **Partial.** Photo upload implemented via Vercel Blob (Q-16 decided 2026-12-05). `started_on` is not stored; the period snapshot uses the group status |
 | FR-02.3 transfer with date, actor, reason, history | `organization/service.ts` `transferGroupToBody`; table `group_body_transfers` | `workflow-and-constraints`, `gate10` | Verified (local) |
 | FR-02.4 list active groups without a Group Leader | `components/DashboardTab.tsx` (derived from the scoped group list) | `scripts/e2e-admin-screens.mjs` (layout only) | **Partial.** Shown on the dashboard; no server-side list or test of the rule itself |
 
@@ -49,7 +49,7 @@ Code paths are under `src/server/modules/` unless a full path is shown. Tests ar
 | FR-05.1 visit history | `registerVisitor`, `recordVisitorReturn`; table `visitor_visits` | `gate18` | Verified (local). Welcomer and follow-up owner fields are not stored |
 | FR-05.2 consent gate (`DEC-10`) | DB check `visitors_pdpa_consent_chk`; service check `VISITOR_CONSENT_REQUIRED` | `db-schema`, `workflow-and-constraints` | Verified (local) |
 | FR-05.3 lifecycle | `visitors.followup_status`; `updateVisitorFollowupStatus` (forward only); events set it | `gate18` | Verified (local). No screen button for manual moves (G-13) |
-| FR-05.4 follow-up if a first-time visitor does not return | `pastoral-care/followup-automation.ts` | `gate18` (3 tests) | Verified (local). Rule interpretation: `DEC-21` (Q-11 pending) |
+| FR-05.4 follow-up if a first-time visitor does not return | `pastoral-care/followup-automation.ts` | `gate18` (3 tests) | Verified (local). Rule interpretation: `DEC-21` (Q-11 confirmed by owner 2026-12-05) |
 | FR-05.5 no login without consent and conversion | `convertVisitorToMember` | `workflow-and-constraints` | Verified (local) |
 
 ## FR-06 Attendance
@@ -59,7 +59,7 @@ Code paths are under `src/server/modules/` unless a full path is shown. Tests ar
 | FR-06.1 statuses present, absent, leave, online | Schema check `attendance_status_chk`; `reports/schema.ts`; forms. Migration 0005 converts `excused` to `leave` | `gate18` | Verified (local) (`DEC-20`). The data step is tested as text order only, not on old rows |
 | FR-06.2 one record per member per report | Unique index `attendance_records_report_member_uidx`; `assertAttendanceBelongsToGroup` | `gate2-legacy-routes-authz` | Verified (local) |
 | FR-06.3 unknown is not absent | Missing groups are counted as missing, never as absent; automation treats a week without a report as a break | `workflow-and-constraints`, `gate16`, `gate18` | Verified (local) |
-| FR-06.4 absence follow-ups | `followup-automation.ts` (2 weeks: Group Leader; 3 or more: Supervisor or Body Leader) | `gate18` (4 tests) | Verified (local). `DEC-21` pending (Q-11) |
+| FR-06.4 absence follow-ups | `followup-automation.ts` (2 weeks: Group Leader; 3 or more: Supervisor or Body Leader) | `gate18` (4 tests) | Verified (local). `DEC-21` confirmed by owner 2026-12-05 |
 | FR-06.5 never label a member inactive; note restricted | No such field; absence notes masked (`DEC-06`) | `gate13` | Verified (local) |
 
 ## FR-07 Weekly report
@@ -67,7 +67,7 @@ Code paths are under `src/server/modules/` unless a full path is shown. Tests ar
 | ID | Implementation | Test | Status |
 |---|---|---|---|
 | FR-07.1 one report per group and period | Unique index `weekly_reports_period_group_uidx` | `real-postgres`, `gate2-legacy-routes-authz` | Verified (local, PostgreSQL 16) |
-| FR-07.2 content and derived counts | Content columns and `contentFields` (`reporting/service.ts`); member attendance derived from marks (`normalizeCounts`) | `gate21`, `gate18` | **Partial.** Photos and "meeting leader" are not stored (Q-16). Visibility: `DEC-23` (Q-15 pending) |
+| FR-07.2 content and derived counts | Content columns and `contentFields` (`reporting/service.ts`); member attendance derived from marks (`normalizeCounts`) | `gate21`, `gate18` | **Partial.** Photos implemented via Vercel Blob (Q-16 decided 2026-12-05); "meeting leader" is not stored. Visibility: `DEC-23` (Q-15 confirmed by owner 2026-12-05) |
 | FR-07.3 autosave, offline buffer, indicator | `components/WeeklyReportTab.tsx`, `lib/offline-drafts.ts`; server `saveDraftReport` | `workflow-and-constraints` (server); `scripts/e2e-mini-report.mjs` (screen) | Verified (local). IndexedDB on a real phone was not tested |
 | FR-07.4 draft across devices | Draft stored on the server | `workflow-and-constraints` | Verified (local) |
 | FR-07.5 draft privacy | `maskDraftReportForViewer` | `workflow-and-constraints`, `gate21` | Verified (local) |
@@ -82,7 +82,7 @@ Code paths are under `src/server/modules/` unless a full path is shown. Tests ar
 | FR-08.2 sequential supervisor review | `reviewReportBySupervisor`, `evaluateRequiresSupervisorReview`; DB check `wr_sequential_review_chk` | `workflow-and-constraints`, `gate6` | Verified (local) |
 | FR-08.3 revision loop | `submitReport` on `needs_revision` | `workflow-and-constraints` | Verified (local) |
 | FR-08.4 final approval, no self approval | `approveReportByBodyLeader`; DB check `wr_no_self_approval_chk` | `workflow-and-constraints`, `db-schema` | Verified (local) |
-| FR-08.5 blocked handling | Block and admin alert on submit; `unblockReportByAdmin` | `workflow-and-constraints` | **Partial.** Unblock is manual; the PRD also says it resolves automatically (Q-13 pending) |
+| FR-08.5 blocked handling | Block and admin alert on submit; `unblockReportByAdmin`; auto-unblock on Body Leader assignment/reactivation (`autoUnblockReportsForBody`) | `workflow-and-constraints`, `q13-auto-unblock` | Auto-unblock added (Q-13 decided 2026-12-05, `DEC-24`); manual admin unblock kept. Approval is never automatic (`CD-08`) |
 | FR-08.6 immutable audit | Tables `report_audit_events`, `security_audit_logs` with triggers | `db-schema`, `real-postgres`, `gate5` | Verified (local) |
 
 ## FR-09 Follow-ups
@@ -101,7 +101,7 @@ Code paths are under `src/server/modules/` unless a full path is shown. Tests ar
 | FR-10.3 immutable brief at Sunday 20:30 | `generateMeetingBriefForPeriod`; job route `generate_meeting_brief`; role views (`DEC-19`) | `gate2-legacy-routes-authz`, `gate16`, `gate17` | Verified (local). **No scheduler exists** (open decision B-2), so the brief is not made automatically in any environment |
 | FR-11.1 in-app inbox and LINE OA | `notifications/service.ts` | `api-and-security` | **Partial.** Inbox verified (local). LINE push is **simulated** when no token is set. Real LINE push is **Not verified** |
 | FR-11.2 triggers | Submit, review, approve, blocked, follow-up assigned, cutoff, weekend reminder (`executeReminderJob`) | `api-and-security`, `gate18`, `gate19` | Verified (local). Reminder and cutoff jobs need a scheduler (B-2) |
-| FR-12.1 scoped CSV, XLSX, PDF; audit | `insights/service.ts` `exportScopedCsvData` (CSV, audited) | `gate10` | **Partial.** CSV only (Q-14) |
+| FR-12.1 scoped CSV, XLSX, PDF; audit | `insights/service.ts` `exportScopedCsvData` (CSV, audited), `exportScopedXlsxData`, `exportScopedPrintableHtmlData` (PDF-printable) | `gate10`, `q14-export-formats` | CSV + XLSX + PDF-printable (Q-14 decided 2026-12-05, `DEC-25`). PDF is a printable HTML document; a real PDF file is not confirmed by the owner — flagged for review |
 | FR-13.1 LINE Login | `line-identity/*`, `/api/v1/line` | `gate3`, `gate4`, `gate11`, `gate12` | Verified (local, with a mock verifier and the mock LIFF). **Not verified with real LINE** |
 | FR-13.2 LIFF mini-app and LINE messaging | `/mini`, `components/mini/*` | `gate4`, `gate6`, `scripts/e2e-mini*.mjs` (84 and 52 checks) | **Not verified** on a real device or in LINE |
 

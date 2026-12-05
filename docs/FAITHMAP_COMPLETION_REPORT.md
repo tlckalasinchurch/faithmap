@@ -2,11 +2,13 @@
 
 Date: 2026-11-15. Branch `claude/vigilant-noether-4fn1g1`. PR #1 is a **draft** and is **not merged**.
 
+> **State correction — 2026-12-05:** PR #1 merged 2026-11-16 and PR #2 merged 2026-12-04. Owner decisions Q-10 to Q-16 were decided 2026-12-05; implementation is in PR `owner-decisions/q10-q16`.
+
 ## 1. Verdict
 
 | Status | Result | Reason |
 |---|---|---|
-| CODE COMPLETE (approved development scope) | **Yes, with listed exceptions** | All FR items have code and tests except the items in `FAITHMAP_GAP_LIST.md` sections B and C. Seven items need an owner decision (Q-10 to Q-16) |
+| CODE COMPLETE (approved development scope) | **Yes, with listed exceptions** | All FR items have code and tests except the items in `FAITHMAP_GAP_LIST.md` sections B and C. Owner decisions Q-10 to Q-16 were decided 2026-12-05 and implemented in PR `owner-decisions/q10-q16` (docs + code). Local gates could not be run on that route; CI is the verification |
 | PREVIEW VERIFIED | **No** | No Preview was tested with a database or LINE. Vercel Authentication blocks LINE users on Preview |
 | DATABASE VERIFIED | **No** | Tested on PGlite 18.6 and local PostgreSQL 16.15 only. Neon was not written to |
 | LINE LIFF VERIFIED | **No** | Mock LIFF and a mock verifier only |
@@ -19,7 +21,7 @@ Date: 2026-11-15. Branch `claude/vigilant-noether-4fn1g1`. PR #1 is a **draft** 
 
 | # | Requirement | Status | Evidence |
 |---|---|---|---|
-| 1 | Every approved requirement has an implementation | Mostly | `FAITHMAP_REQUIREMENT_TRACEABILITY.md`. Partial or open: FR-01.1, FR-02.2 (photos, start date), FR-02.4 (client only), FR-07.2 (photos), FR-08.5 (manual unblock), FR-11.1 (LINE push simulated), FR-12.1 (CSV only) |
+| 1 | Every approved requirement has an implementation | Mostly | `FAITHMAP_REQUIREMENT_TRACEABILITY.md`. Partial or open: FR-01.1, FR-02.2 (start date not stored), FR-02.4 (client only), FR-07.2 ("meeting leader" not stored), FR-11.1 (LINE push simulated) |
 | 2 | Critical workflows work end to end | Locally | Report, review, approval, blocked, follow-up, visitor and brief flows are covered by service and route tests on PostgreSQL 16, plus browser flows on the mock LIFF (52 and 84 checks). Not end to end through LINE |
 | 3 | Authorization and privacy verified | Locally | `gate7`, `gate10`, `gate13`, `gate15` to `gate21`; a privacy leak (G-02) found and fixed |
 | 4 | Migrations reviewed and safe | Reviewed, not run on Neon | `FAITHMAP_MIGRATION_EXECUTION_PLAN.md` (6 migrations, expected counts measured, rollback, data steps) |
@@ -35,7 +37,7 @@ Earlier in the same effort: restricted free text, count-only and body-scoped Mee
 
 ## 4. Q-10 (explicit resolution)
 
-Q-10 is **not decided by the owner**. I did not change its business logic. The code keeps the strict interim rule that I added earlier (usable account with an active assignment in the point's Body). It is recorded as an open decision with its options in `FAITHMAP_DECISION_REGISTER.md` section 5. The strict rule is fail closed: it can only deny, never grant, so it exposes nothing while the decision is open. **Owner action:** choose S (keep) or R (any usable account).
+Q-10 is **decided by the owner (2026-12-05): R (relaxed)** — any usable account may be linked as coordinator of a team field point. The code in PR `owner-decisions/q10-q16` implements the relaxed rule (the strict interim rule — usable account with an active assignment in the point's Body — is removed). `DEC-17` and `FAITHMAP_DECISION_REGISTER.md` section 5 record the decision.
 
 ## 5. Test evidence and CI
 
@@ -45,7 +47,7 @@ See `FAITHMAP_TEST_REPORT.md`. Local: typecheck 0; 329 tests on PGlite; 329 on P
 
 | Area | Ready? | Blocker or risk |
 |---|---|---|
-| Code and tests | Locally yes | Open decisions Q-10 to Q-16 |
+| Code and tests | Locally yes | Owner decisions Q-10 to Q-16 decided 2026-12-05; implemented in PR `owner-decisions/q10-q16`. Lockfile must be regenerated (`npm install`) before merge: `package.json` adds `exceljs` + `@vercel/blob` |
 | Database | **No** | Roles, pooler and migrations 0000 to 0005 not applied anywhere. Data steps of 0005 not tested on old rows (there are none yet) |
 | Environment variables | **No** | None set for Preview or Production |
 | Authentication with LINE | **No** | Never tested with real LINE. Vercel Authentication blocks LINE users on Preview. Production protection decision open |

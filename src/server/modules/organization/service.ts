@@ -24,6 +24,7 @@ import {
   assertCanManageBodyScope,
 } from '../authz/policy';
 import { deliverQueuedLineDispatches, dispatchNotification } from '../notifications/service';
+import { autoUnblockReportsForBody } from '../reporting/service';
 import {
   isUsableAccount,
   type AccountStatus,
@@ -631,6 +632,11 @@ export async function assignLeadershipRole(
   });
   // Send LINE pushes only after the transaction has committed.
   await deliverQueuedLineDispatches(db);
+  // DEC-24 (Q-13, owner decided 2026-12-05): assigning or reactivating a Body Leader auto-unblocks
+  // Blocked reports in that Body whose approval is now possible. This never approves a report (CD-08).
+  if (input.scopeType === 'body' && input.roleType === 'body_leader' && input.bodyId) {
+    await autoUnblockReportsForBody(db, input.bodyId, actor);
+  }
   return assigned;
 }
 

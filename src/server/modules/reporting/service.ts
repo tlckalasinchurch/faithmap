@@ -24,6 +24,7 @@ import {
   isSupervisorForGroup,
 } from '../authz/policy';
 import { runFollowUpAutomationForReport } from '../pastoral-care/followup-automation';
+import { listReportPhotos } from '../photos/service';
 import { evaluateReportActions, isSupervisorReviewPending, workflowStep } from './actions';
 import { thaiLabel } from '@/lib/thai-labels';
 import { deliverQueuedLineDispatches, dispatchNotification } from '../notifications/service';
@@ -459,6 +460,10 @@ export async function getReportDetailForGroup(
         .from(attendanceRecords)
         .where(eq(attendanceRecords.weeklyReportId, report.id));
 
+  // DEC-26 (Q-16): report photos. listReportPhotos hides the URLs from a pastor (DEC-06),
+  // like the restricted text above.
+  const photos = masked.isDraftHidden ? [] : await listReportPhotos(db, actor, report.id);
+
   const auditRows = masked.isDraftHidden
     ? []
     : await db
@@ -492,6 +497,7 @@ export async function getReportDetailForGroup(
     report: masked,
     attendanceRecords: visibleAttendance,
     auditEvents: visibleAuditEvents,
+    photos,
   };
 }
 
@@ -1330,6 +1336,72 @@ export async function approveReportByBodyLeader(
   return result;
 }
 
+/**
+ * Shared core of unblockReportByAdmin and autoUnblockReportsForBody (DEC-24, Q-13).
+ * Clears the blocked flag, writes the workflow + security audit records and notifies the eligible
+ * approvers. The report status never changes — an unblock is never an approval (CD-08).
+ */
+async function unblockReportCore(
+  db: FaithMapDb,
+  report: typeof weeklyReports.$inferSelect,
+  readiness: BodyApprovalReadiness,
+  actor: ActorContext,
+  opts: { auditReason: string; securityReason: string; notificationBody: string }
+) {
+  // The change, its audit record and its notifications are saved together or not at all.
+  const result = await db.transaction(async (tx) => {
+    const tdb = tx as unknown as FaithMapDb;
+    const updated = await updateReportIfCurrent(tdb, report, {
+      isBlocked: false,
+      blockedReason: null,
+      blockedAt: null,
+    });
+
+    await recordReportAudit(tdb, {
+      weeklyReportId: report.id,
+      periodId: report.periodId,
+      groupId: report.groupId,
+      eventType: 'workflow_unblocked',
+      fromStatus: report.status,
+      toStatus: report.status,
+      actorUserId: actor.user.id,
+      actorRole: actor.user.systemRole,
+      reason: opts.auditReason,
+    });
+
+    await recordSecurityAudit(tdb, {
+      actorUserId: actor.user.id,
+      action: 'report_unblocked',
+      targetType: 'weekly_report',
+      targetId: report.id,
+      reason: opts.securityReason,
+    });
+
+    const [grp] = await tdb
+      .select()
+      .from(houseMissionGroups)
+      .where(eq(houseMissionGroups.id, report.groupId));
+
+    for (const blId of readiness.eligibleApproverUserIds) {
+      await dispatchNotification(tdb, {
+        userId: blId,
+        category: 'approval_pending',
+        title: `ปลดล็อกรายงานแล้ว รออนุมัติ: ${grp?.nameTh ?? ''}`,
+        body: opts.notificationBody,
+        relatedEntityType: 'weekly_report',
+        relatedEntityId: report.id,
+        dedupeKey: `unblocked:${report.id}:v${updated.version}`,
+        sendLine: true,
+      });
+    }
+
+    return updated;
+  });
+  // Send LINE pushes only after the transaction has committed.
+  await deliverQueuedLineDispatches(db);
+  return result;
+}
+
 export async function unblockReportByAdmin(
   db: FaithMapDb,
   actor: ActorContext,
@@ -1355,57 +1427,39 @@ export async function unblockReportByAdmin(
     );
   }
 
-  // The change, its audit record and its notifications are saved together or not at all.
-  const result = await db.transaction(async (tx) => {
-    const tdb = tx as unknown as FaithMapDb;
-    const now = new Date();
-    const updated = await updateReportIfCurrent(tdb, report, {
-        isBlocked: false,
-        blockedReason: null,
-        blockedAt: null,
-      });
-
-    await recordReportAudit(tdb, {
-      weeklyReportId: report.id,
-      periodId: report.periodId,
-      groupId: report.groupId,
-      eventType: 'workflow_unblocked',
-      fromStatus: report.status,
-      toStatus: report.status,
-      actorUserId: actor.user.id,
-      actorRole: actor.user.systemRole,
-      reason: notes?.trim() || 'ผู้ดูแลระบบตรวจแล้วว่ามีหัวหน้าบอดี้ที่อนุมัติได้ จึงปลดล็อก',
-    });
-
-    await recordSecurityAudit(tdb, {
-      actorUserId: actor.user.id,
-      action: 'report_unblocked',
-      targetType: 'weekly_report',
-      targetId: report.id,
-      reason: notes?.trim() || 'แก้ปัญหาส่งต่อแล้ว',
-    });
-
-    const [grp] = await tdb
-      .select()
-      .from(houseMissionGroups)
-      .where(eq(houseMissionGroups.id, report.groupId));
-
-    for (const blId of readiness.eligibleApproverUserIds) {
-      await dispatchNotification(tdb, {
-        userId: blId,
-        category: 'approval_pending',
-        title: `ปลดล็อกรายงานแล้ว รออนุมัติ: ${grp?.nameTh ?? ''}`,
-        body: `ผู้ดูแลระบบปลดล็อกรายงานเรียบร้อย สามารถเข้าตรวจและอนุมัติได้ทันที`,
-        relatedEntityType: 'weekly_report',
-        relatedEntityId: report.id,
-        dedupeKey: `unblocked:${report.id}:v${updated!.version}`,
-        sendLine: true,
-      });
-    }
-
-    return updated!;
+  return unblockReportCore(db, report, readiness, actor, {
+    auditReason: notes?.trim() || 'ผู้ดูแลระบบตรวจแล้วว่ามีหัวหน้าบอดี้ที่อนุมัติได้ จึงปลดล็อก',
+    securityReason: notes?.trim() || 'แก้ปัญหาส่งต่อแล้ว',
+    notificationBody: 'ผู้ดูแลระบบปลดล็อกรายงานเรียบร้อย สามารถเข้าตรวจและอนุมัติได้ทันที',
   });
-  // Send LINE pushes only after the transaction has committed.
-  await deliverQueuedLineDispatches(db);
-  return result;
+}
+
+/**
+ * DEC-24 (Q-13, owner decided 2026-12-05). Auto-unblock: when a Body Leader is assigned or
+ * reactivated for a Body, every Blocked report in that Body whose approval is now possible is
+ * unblocked. A report whose only usable Body Leader is its submitter stays blocked. The report
+ * status never changes — an unblock is never an approval (CD-08).
+ */
+export async function autoUnblockReportsForBody(
+  db: FaithMapDb,
+  bodyId: string,
+  actor: ActorContext
+): Promise<{ unblockedReportIds: string[] }> {
+  const blocked = await db
+    .select()
+    .from(weeklyReports)
+    .where(and(eq(weeklyReports.bodyId, bodyId), eq(weeklyReports.isBlocked, true)));
+  const unblockedReportIds: string[] = [];
+  for (const report of blocked) {
+    if (report.status === 'approved') continue;
+    const readiness = await evaluateBodyApprovalReadiness(db, bodyId, report.submittedByUserId);
+    if (!readiness.ready) continue;
+    await unblockReportCore(db, report, readiness, actor, {
+      auditReason: 'ปลดล็อกอัตโนมัติเมื่อแต่งตั้งหัวหน้าบอดี้ที่อนุมัติได้',
+      securityReason: 'ปลดล็อกอัตโนมัติเมื่อแต่งตั้งหัวหน้าบอดี้',
+      notificationBody: 'ระบบปลดล็อกรายงานอัตโนมัติเมื่อแต่งตั้งหัวหน้าบอดี้แล้ว สามารถเข้าตรวจและอนุมัติได้ทันที',
+    });
+    unblockedReportIds.push(report.id);
+  }
+  return { unblockedReportIds };
 }

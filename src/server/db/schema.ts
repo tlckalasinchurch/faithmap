@@ -676,6 +676,39 @@ export const weeklyReports = pgTable(
   ]
 );
 
+/**
+ * DEC-26 (Q-16, owner decided 2026-12-05): photos attached to a weekly report, stored in
+ * Vercel Blob. Report photos are Restricted Data like `summary_notes` (DEC-06): only stewards,
+ * the Body Leader and admins see them; a pastor does not. Group photos keep using the
+ * `group_photo_url` column on `house_mission_groups` (set to the Blob URL after upload).
+ */
+export const reportPhotos = pgTable(
+  'report_photos',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    weeklyReportId: uuid('weekly_report_id')
+      .notNull()
+      .references(() => weeklyReports.id, { onDelete: 'cascade' }),
+    blobUrl: text('blob_url').notNull(),
+    blobPathname: text('blob_pathname').notNull(),
+    contentType: text('content_type').notNull(),
+    sizeBytes: integer('size_bytes').notNull(),
+    consentGiven: boolean('consent_given').notNull().default(false),
+    uploadedByUserId: uuid('uploaded_by_user_id').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('report_photos_report_idx').on(t.weeklyReportId),
+    check(
+      'report_photos_content_type_chk',
+      sql`${t.contentType} IN ('image/jpeg', 'image/png', 'image/webp')`
+    ),
+    check('report_photos_size_chk', sql`${t.sizeBytes} > 0 AND ${t.sizeBytes} <= 5242880`),
+  ]
+);
+
 export const attendanceRecords = pgTable(
   'attendance_records',
   {

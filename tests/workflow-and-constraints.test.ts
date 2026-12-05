@@ -194,7 +194,8 @@ describe('FaithMap Core Business Workflows & Security Rules (CD-01..CD-10, DEC-0
         unblockReportByAdmin(runtime.db, admin, ytReport!.id, 'unblock prematurely')
       ).rejects.toMatchObject({ code: 'REPORT_WORKFLOW_BLOCKED', status: 409 });
 
-      // Admin assigns active standby leader as Body South's Body Leader, unblocks, then approves!
+      // Admin assigns active standby leader as Body South's Body Leader. DEC-24 (Q-13): the
+      // assignment auto-unblocks the report, so a manual unblock now fails as already unblocked.
       await assignLeadershipRole(runtime.db, admin, {
         userId: standbySouth.user.id,
         scopeType: 'body',
@@ -203,22 +204,24 @@ describe('FaithMap Core Business Workflows & Security Rules (CD-01..CD-10, DEC-0
         isPrimary: true,
       });
 
-      const unblockedYt = await unblockReportByAdmin(
-        runtime.db,
-        admin,
-        ytReport!.id,
-        'แต่งตั้งกัญญาเป็นหัวหน้าบอดี้ใต้แล้ว'
-      );
-      expect(unblockedYt.isBlocked).toBe(false);
+      const [autoUnblockedYt] = await runtime.db
+        .select()
+        .from(weeklyReports)
+        .where(eq(weeklyReports.id, ytReport!.id));
+      expect(autoUnblockedYt!.isBlocked).toBe(false);
+
+      await expect(
+        unblockReportByAdmin(runtime.db, admin, ytReport!.id, 'แต่งตั้งกัญญาเป็นหัวหน้าบอดี้ใต้แล้ว')
+      ).rejects.toMatchObject({ code: 'REPORT_NOT_BLOCKED', status: 400 });
 
       const refreshedStandby = await loadActor(runtime.db, standbySouth.user.id);
       const approvedYt = await approveReportByBodyLeader(
         runtime.db,
         refreshedStandby,
-        unblockedYt.id,
+        autoUnblockedYt!.id,
         'approve',
         'อนุมัติหลังปลดล็อก',
-        unblockedYt.version
+        autoUnblockedYt!.version
       );
       expect(approvedYt.status).toBe('approved');
     } finally {
