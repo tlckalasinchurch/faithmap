@@ -24,6 +24,7 @@ import {
   isSupervisorForGroup,
 } from '../authz/policy';
 import { runFollowUpAutomationForReport } from '../pastoral-care/followup-automation';
+import { listReportPhotos } from '../photos/service';
 import { evaluateReportActions, isSupervisorReviewPending, workflowStep } from './actions';
 import { thaiLabel } from '@/lib/thai-labels';
 import { deliverQueuedLineDispatches, dispatchNotification } from '../notifications/service';
@@ -459,6 +460,10 @@ export async function getReportDetailForGroup(
         .from(attendanceRecords)
         .where(eq(attendanceRecords.weeklyReportId, report.id));
 
+  // DEC-26 (Q-16): report photos. listReportPhotos hides the URLs from a pastor (DEC-06),
+  // like the restricted text above.
+  const photos = masked.isDraftHidden ? [] : await listReportPhotos(db, actor, report.id);
+
   const auditRows = masked.isDraftHidden
     ? []
     : await db
@@ -492,6 +497,7 @@ export async function getReportDetailForGroup(
     report: masked,
     attendanceRecords: visibleAttendance,
     auditEvents: visibleAuditEvents,
+    photos,
   };
 }
 
