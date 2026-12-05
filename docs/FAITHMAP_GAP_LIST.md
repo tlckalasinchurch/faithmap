@@ -21,17 +21,17 @@ Method: PRD (`FR-01` to `FR-13`) and Decision Register read against the code, th
 | G-15 | Medium | Desktop screens had text under 16 px and controls under 48 px (NFR). Map pins and map zoom buttons too | Sizes raised; CSS for map buttons | `scripts/e2e-admin-screens.mjs` (89 checks) |
 | G-16 | Medium | Docs claimed states that are no longer true ("no Vercel project", "no pull request", 4 migrations) | State-correction boxes added (`FAITHMAP_MASTER_EXECUTION_STATUS.md`, `FAITHMAP_INFRASTRUCTURE_AUDIT.md`, `FAITHMAP_NEON_SECURITY_AUDIT.md`) | review |
 
-## B. Open: needs an owner decision (the code shows the interim behavior)
+## B. Owner decisions Q-10 to Q-16 — DECIDED 2026-12-05 (implemented in PR `owner-decisions/q10-q16`)
 
-| ID | Item | Interim behavior | Decision |
+| ID | Item | Decided behavior | Status |
 |---|---|---|---|
-| Q-10 | Who may be a field point coordinator | Strict: usable account with an active assignment in the point's Body. **Not changed** | Owner |
-| Q-11 | Absence streak and visitor rules (`DEC-21`) | As written in `DEC-21` | Owner |
-| Q-12 | Body status rule (`DEC-22`) | Refuse inactive while an active group exists | Owner |
-| Q-13 | Blocked report: automatic or manual resolve | Manual (admin) | Owner |
-| Q-14 | XLSX and PDF export | CSV only | Owner (dependency) |
-| Q-15 | Visibility of the new report content fields (`DEC-23`) | Free text and location restricted from the pastor | Owner |
-| Q-16 | Photos (group, report) | Not implemented; no file storage | Owner |
+| Q-10 | Who may be a field point coordinator | Relaxed: any usable account may be a coordinator (no active assignment in the Body required) | Decided 2026-12-05; code + tests updated in this PR |
+| Q-11 | Absence streak and visitor rules (`DEC-21`) | As written in `DEC-21` | Confirmed 2026-12-05; code already matched, no change |
+| Q-12 | Body status rule (`DEC-22`) | Refuse inactive while an active group exists | Confirmed 2026-12-05; code already matched, no change |
+| Q-13 | Blocked report: automatic or manual resolve | Auto-unblock when a Body Leader is assigned or reactivated; manual admin unblock kept | Decided 2026-12-05; implemented in this PR (`DEC-24`) |
+| Q-14 | XLSX and PDF export | CSV + XLSX + PDF-printable (HTML print) | Decided 2026-12-05; implemented in this PR (`DEC-25`). Lockfile must be regenerated (`npm install`) before merge — see PR |
+| Q-15 | Visibility of the new report content fields (`DEC-23`) | Free text and location restricted from the pastor | Confirmed 2026-12-05; code already matched, no change |
+| Q-16 | Photos (group, report) | Vercel Blob storage, 5 MB, JPEG/PNG/WebP, consent required | Decided 2026-12-05; implemented in this PR (`DEC-26`). Live upload needs `BLOB_READ_WRITE_TOKEN` |
 
 ## C. Open: known limits, no decision needed to start
 
